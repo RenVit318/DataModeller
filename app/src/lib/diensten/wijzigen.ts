@@ -41,6 +41,7 @@ import { waardelijst } from './keuzelijsten';
 import { lijst, sjabloon, sjabloonNaam, vulIn } from './sjablonen';
 import { iriNaarPad, lokaleNaam, padNaarIri, type Specificatie } from './specificatie';
 import { NS, t } from './termen';
+import { zinEis } from './teruglezen';
 import type {
   AfleidingsregelInvoer,
   AfspraakInvoer,
@@ -92,7 +93,7 @@ const AQUO: Record<string, RDF.NamedNode> = {
 const MANIFEST = 'tests/manifest.ttl';
 
 const bestaat = (s: Specificatie, x: string): boolean =>
-  s.spec.getQuads(x, null, null, null).length > 0 || s.spec.getQuads(null, null, x, null).length > 0 || s.geheugen.partijen.has(x);
+  s.spec.getQuads(x, null, null, null).length > 0 || s.spec.getQuads(null, null, x, null).length > 0;
 
 /** A new IRI in the namespace of the specification. */
 const nieuweIri = (s: Specificatie, lokaal: string, teken = '-'): string => s.namespace + uniek(lokaal, (k) => !bestaat(s, s.namespace + k), teken);
@@ -117,9 +118,24 @@ function prefixen(s: Specificatie, extern: boolean): string {
 
 /** Derive sh:condition, sh:order and dct:requires (PSA 4.7) and rebuild the index. */
 export function rondAf(s: Specificatie): void {
+  // The index still describes the state before the change.
+  const voorheen = new Map([...s.attributen.values()].map((a) => [a.iri, a.gegevensverzameling]));
   s.indexeer();
   pasAfhankelijkhedenToe(s.spec, leidAfhankelijkhedenAf(leesAfhankelijkheidsinvoer(s.spec, s.analyse)));
+  bewaarGegevensverzamelingen(s, voorheen);
   s.indexeer();
+}
+
+/**
+ * dm:gegevensverzameling in the working file only while an attribute is in no node shape
+ * (ADR 0006): drop it once a shape gives the data collection; write it when a change takes
+ * the attribute out of its last shape, so the attribute keeps its data collection.
+ */
+function bewaarGegevensverzamelingen(s: Specificatie, voorheen: Map<string, string | null>): void {
+  for (const a of s.attributen.values()) {
+    if (a.uitShape) zet(s.werkbestand, a.iri, t('dm', 'gegevensverzameling'), null);
+    else if (!a.gegevensverzameling && voorheen.get(a.iri)) zetIri(s.werkbestand, a.iri, t('dm', 'gegevensverzameling'), voorheen.get(a.iri) ?? null);
+  }
 }
 
 // --- node shapes ------------------------------------------------------------------------------
@@ -192,10 +208,11 @@ export function wijzigAfspraak(s: Specificatie, invoer: AfspraakInvoer): Gewijzi
   return { id: dataproduct.value, ids: [pakket.value, gdo.value, dataproduct.value], onderdelen: ['afspraak', 'export'] };
 }
 
-/** A party has no triples of its own in the package; its IRI comes from the name. */
+/** A party is a foaf:Agent with foaf:name in the package (ADR 0006); its IRI comes from the name. */
 export function maakPartij(s: Specificatie, naam: string): Gewijzigd {
   const id = nieuweIri(s, partijnaam(naam));
-  s.geheugen.partijen.set(id, naam.trim());
+  voegToe(s.spec, id, t('rdf', 'type'), t('foaf', 'Agent'));
+  voegToe(s.spec, id, t('foaf', 'name'), getypt(naam.trim(), 'string'));
   return { id, ids: [id], onderdelen: ['afspraak'] };
 }
 
@@ -348,7 +365,7 @@ export function variabelenaamVoor(s: Specificatie, naam: string): string {
 
 export function maakAttribuut(s: Specificatie, invoer: AttribuutInvoer): Gewijzigd {
   const id = s.namespace + variabelenaamVoor(s, invoer.naam);
-  if (invoer.gegevensverzameling) s.geheugen.gegevensverzameling.set(id, invoer.gegevensverzameling);
+  zetIri(s.werkbestand, id, t('dm', 'gegevensverzameling'), invoer.gegevensverzameling || null);
   schrijfAttribuut(s, id, definitieIri(id), invoer);
   return { id, ids: [id], onderdelen: ['attribuut', 'gegevensverzameling'] };
 }
@@ -359,7 +376,7 @@ export function wijzigAttribuut(s: Specificatie, id: Id, invoer: AttribuutInvoer
   const def = info.definitie ?? definitieIri(id);
   const oud = info.gegevensverzameling;
   schrijfAttribuut(s, id, def, invoer);
-  s.geheugen.gegevensverzameling.set(id, invoer.gegevensverzameling);
+  zetIri(s.werkbestand, id, t('dm', 'gegevensverzameling'), invoer.gegevensverzameling || null);
   if (oud && invoer.gegevensverzameling && oud !== invoer.gegevensverzameling) {
     // Move the definition to the node shapes of the new data collection, in the same streams.
     for (const shape of s.spec.getSubjects(t('sh', 'property'), def, null)) {
@@ -432,11 +449,6 @@ export function wijzigVariabelenaam(s: Specificatie, id: Id, naam: string): Gewi
     hernoem(store, id, nieuw);
     if (def && def === definitieIri(id)) hernoem(store, def, definitieIri(nieuw));
   }
-  const gv = s.geheugen.gegevensverzameling.get(id);
-  if (gv) {
-    s.geheugen.gegevensverzameling.delete(id);
-    s.geheugen.gegevensverzameling.set(nieuw, gv);
-  }
   return { id: nieuw, ids: [id, nieuw, ...aangepast], onderdelen: ['attribuut', 'stroom', 'eis', 'afleidingsregel', 'testgegevens'], aangepast: [...aangepast] };
 }
 
@@ -449,7 +461,7 @@ export function verwijderAttribuut(s: Specificatie, id: Id): Gewijzigd {
     verwijderVerwijzingen(s.spec, info.definitie);
   }
   verwijderBron(s.spec, id);
-  s.geheugen.gegevensverzameling.delete(id);
+  verwijderBron(s.werkbestand, id);
   for (const shape of [...s.stromen.map((x) => x.iri), s.dataproduct?.value ?? '']) if (shape) ruimShapesOp(s, shape);
   return { id, ids: [id, ...betrokken], onderdelen: ['attribuut', 'gegevensverzameling', 'stroom', 'eis', 'afleidingsregel', 'afspraak'] };
 }
@@ -531,8 +543,7 @@ function schrijfEis(s: Specificatie, id: string, invoer: EisInvoer): void {
   zetTekst(s.spec, id, t('dct', 'description'), invoer.doel);
   zetIri(s.spec, id, t('dqv', 'inDimension'), invoer.dimensie);
   zet(s.werkbestand, id, t('dm', 'voorwaarde'), null);
-  if (soort) s.geheugen.soort.set(id, soort.id);
-  else s.geheugen.soort.delete(id);
+  zetIri(s.werkbestand, id, t('dct', 'type'), soort?.id ?? null);
 
   // Place it in the node shape of its stream (shapes.ttl or shapes-extern.ttl, PSA 5.1).
   s.spec.removeQuads(s.spec.getQuads(null, t('sh', 'property'), iri(id), null));
@@ -588,7 +599,8 @@ export function wijzigEis(s: Specificatie, id: Id, invoer: EisInvoer): Gewijzigd
 
 export function bevestigZin(s: Specificatie, id: Id, bevestigd: boolean): Gewijzigd {
   if (!s.eisen.has(id)) throw dienstFout('onbekend-id', 'Onbekende eis.');
-  s.geheugen.zinBevestigd.set(id, bevestigd);
+  // The sentence itself, so the tick goes off by itself when the requirement changes (ADR 0006).
+  zet(s.werkbestand, id, t('dm', 'bevestigdeZin'), bevestigd ? getypt(zinEis(s, id), 'string') : null);
   return { id, ids: [id], onderdelen: ['eis'] };
 }
 
@@ -599,8 +611,6 @@ export function verwijderEis(s: Specificatie, id: Id): Gewijzigd {
   verwijderBron(s.spec, id);
   verwijderVerwijzingen(s.spec, id);
   verwijderBron(s.werkbestand, id);
-  s.geheugen.soort.delete(id);
-  s.geheugen.zinBevestigd.delete(id);
   for (const x of s.stromen) ruimShapesOp(s, x.iri);
   return { id, ids: [id, ...betrokken, ...(pad ? [pad] : [])], onderdelen: ['eis', 'stroom', 'attribuut', 'afleidingsregel', 'testgeval'] };
 }
