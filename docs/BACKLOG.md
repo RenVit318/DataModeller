@@ -29,6 +29,7 @@ Beheer: procesmanager · Stand: 16 december 2026 · Doel: PoC (PSA hoofdstuk 1)
 | DM-015 | Testgevallen per PoC-soort controle (formaat, lengte, bereik, consistentie, referentie, externe beoordeling) met randgevallen | Tester | 2 | DM-004 | Manifest uitgebreid; `tools/conformiteit.py` slaagt | Open |
 | DM-016 | NORA-IRI's en aantallen (O1), QUDT-valuta (O5), Aquo in RDF (O7), keuze over DPROD (O3) | Architect | 3 | | Voorstel-PR aan Rens | Open |
 | DM-017 | Meting N4 en N1 | Tester | 4 | DM-014 | Gemeten tijden bij de omvang uit N4 en een leeg netwerklog | Open |
+| DM-018 | GitHub-regels: ruleset op `main`, verplichte checks, PR-poort met automatisch mergen van routinewerk, PR-sjabloon | Architect | 1 | | Ruleset actief; `pr-poort` geeft op routine-PR's groen en op gevoelige PR's rood met reden; ADR 0002 | Open |
 
 ## Na de PoC
 
