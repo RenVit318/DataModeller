@@ -3,19 +3,22 @@
 // `bekijk*`, the metashapes and the messages, `controleer` and `afhankelijkheden`.
 // DM-008 added the test runner; DM-009 local storage (opslag.ts, momentopname.ts) and the
 // files from and to disk (schijf.ts): every change is kept locally before its promise
-// resolves. Export (exportStatus, exporteer) follows in its own package. DM-035 added the
+// resolves. DM-041 added the export (export.ts: exportStatus, exporteer). DM-035 added the
 // choice lists (grootheden, eenheden, waardelijsten, dimensies) from the app configuration;
 // the NORA dimensions there are provisional until O1 (DM-025).
 import { FUNCTIENAMEN } from '../kern/formule';
 import { alsSoortControle, leesCatalogus } from './catalogus';
+import { blokkadeTekst, exportBlokkades, exportStatus, testBlokkades, versieBlokkade } from './export';
 import { dienstFout } from './fout';
+import { genereerPakket } from './genereren';
 import * as kl from './keuzelijsten';
 import { controleerFormule } from './formules';
 import { bepaalMeldingen, eigenMeldingen, telTekst } from './meldingen';
 import { momentopname } from './momentopname';
 import { type Opslag, standaardOpslag } from './opslag';
 import { bewaarOpSchijf, leesBestanden } from './schijf';
-import { slug } from './schrijven';
+import { getypt, slug, zet } from './schrijven';
+import { DataFactory } from 'n3';
 import { lokaleNaam, Specificatie } from './specificatie';
 import { samenvattingAfhankelijkheden, waaromBerekend } from './teksten';
 import { t } from './termen';
@@ -79,12 +82,8 @@ export type Leesdiensten = Pick<
   | 'bewaarExport'
 >;
 
-/** Everything of `Diensten` but what other packages build (see the top of this file). */
-export type Dienstenlaag = Omit<
-  Diensten,
-  | 'exportStatus'
-  | 'exporteer'
->;
+/** All of `Diensten` (API 3.11). */
+export type Dienstenlaag = Diensten;
 
 const ALLE: Wijziging['onderdelen'] = ['afspraak', 'stroom', 'gegevensverzameling', 'attribuut', 'eis', 'afleidingsregel', 'testgeval', 'testgegevens', 'export'];
 
@@ -457,6 +456,51 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
     }),
     afhankelijkheden: lees((s) => afhankelijkheden(s)),
     samenvattingAfhankelijkheden: lees((s) => samenvattingAfhankelijkheden(afhankelijkheden(s))),
+
+    // 3.10 -----------------------------------------------------------------------------------
+    exportStatus: lees((s) => exportStatus(s)),
+    exporteer(gekozen) {
+      // In the queue of changes: the export works on the state at its start (API 1 point 4),
+      // and afterwards keeps the version in the specification like any change.
+      return naElkaar(async () => {
+        const s = huidig();
+        const versieNu = versie;
+        const nummer = gekozen.trim();
+        const fout = versieBlokkade(s, nummer);
+        if (fout) return { ok: false as const, blokkades: [fout], testRun: null, samenvatting: blokkadeTekst([fout]) };
+        const datum = nu().toISOString().slice(0, 10);
+        const g = genereerPakket(s, { versie: nummer, datum });
+        const blokkades = exportBlokkades(s, g);
+        // All test cases run before an export (PSA 8.8); without a package they cannot.
+        if (!g.ok) return { ok: false as const, blokkades, testRun: null, samenvatting: blokkadeTekst(blokkades) };
+        const run = await draaiTestgevallen(s, versieNu, {}, g);
+        laatsteRun = run;
+        blokkades.push(...testBlokkades(s, run));
+        if (blokkades.length > 0) {
+          return { ok: false as const, blokkades, testRun: metStand(run) ?? run, samenvatting: blokkadeTekst(blokkades) };
+        }
+        // The exported version and date become those of the specification (vorigeVersie).
+        const k = s.kopie();
+        const pakket = k.pakket?.value;
+        if (pakket) {
+          zet(k.spec, pakket, t('dcat', 'version'), DataFactory.literal(nummer));
+          zet(k.spec, pakket, t('dct', 'issued'), getypt(datum, 'date'));
+        }
+        w.rondAf(k);
+        k.meldingen = await bepaalMeldingen(k);
+        await bewaar(k);
+        spec = k;
+        meld(['export', 'afspraak'], pakket ? [pakket] : []);
+        // Only the version changed, which no test case checks: the run still holds.
+        laatsteRun = { ...run, versie };
+        return {
+          ok: true as const,
+          export: { versie: nummer, pakket: g.pakket, werkbestand: g.werkbestand },
+          testRun: metStand(laatsteRun) ?? run,
+          samenvatting: `Versie ${nummer} geëxporteerd; ${run.samenvatting.charAt(0).toLowerCase()}${run.samenvatting.slice(1).replace(/\.$/, '')}.`,
+        };
+      });
+    },
   };
   intern.set(diensten, () => spec);
   return diensten;
