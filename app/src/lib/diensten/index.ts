@@ -5,7 +5,7 @@
 // files from and to disk (schijf.ts): every change is kept locally before its promise
 // resolves. DM-041 added the export (export.ts: exportStatus, exporteer). DM-035 added the
 // choice lists (grootheden, eenheden, waardelijsten, dimensies) from the app configuration;
-// the NORA dimensions there are the full framework with NORA's IRIs (DM-025, ADR 0009).
+// the NORA dimensions there are the full framework with NORA's IRIs (DM-025, ADR 0013).
 import { FUNCTIENAMEN } from '../kern/formule';
 import { alsSoortControle, type CatalogusSoort, leesCatalogus } from './catalogus';
 import { blokkadeTekst, exportBlokkades, exportStatus, testBlokkades, versieBlokkade } from './export';

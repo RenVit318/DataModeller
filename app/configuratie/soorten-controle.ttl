@@ -6,7 +6,7 @@
 # Opbouw per soort (ADR 0004):
 #   skos:prefLabel, skos:definition   naam en uitleg in de app
 #   dm:constraintComponent            de SHACL constraint component(en) in het pakket
-#   dm:standaardDimensie              advies voor dqv:inDimension (een NORA-kwaliteitsattribuut, ADR 0009)
+#   dm:standaardDimensie              advies voor dqv:inDimension (een NORA-kwaliteitsattribuut, ADR 0013)
 #   dm:stroomtype                     bij welk soort stroom de eis hoort (Bericht: shapes.ttl,
 #                                     Opvraging of Deskundigenbeoordeling: shapes-extern.ttl)
 #   sh:parameter                      de velden van het formulier, in sh:order:

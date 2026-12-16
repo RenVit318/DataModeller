@@ -5,7 +5,7 @@
 # is alfabetisch op naam. Het symbool achter een getal in een zin staat in zinnen.ttl.
 #
 # NORA: het Raamwerk gegevenskwaliteit met alle 9 kwaliteitsdimensies en 32 kwaliteitsattributen,
-# met de IRI's, namen en definities die NORA zelf publiceert (O1, DM-025, ADR 0009). Bron: de
+# met de IRI's, namen en definities die NORA zelf publiceert (O1, DM-025, ADR 0013). Bron: de
 # RDF/Turtle-export van noraonline.nl (api.php, action smartrdfpublish, opgehaald 16-12-2026) en de
 # overzichten Alle_kwaliteitsdimensies en Alle_kwaliteitsattributen (Engelse namen en definities).
 # NORA typeert beide niveaus als dqv:Dimension met skos:broader; de app volgt PSA B25:
