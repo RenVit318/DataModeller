@@ -1,0 +1,18 @@
+# Shapes van wat de afnemer ontvangt.
+# Gemaakt met de DataModeller.
+
+@prefix ex: <https://example.org/melkvee#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+<>
+    a owl:Ontology ;
+    rdfs:label "Outputshapes Specificatie Emissie-KPI melkvee"@nl ;
+    owl:imports <model.ttl> .
+
+ex:Output-Melkveebedrijf
+    a sh:NodeShape ;
+    rdfs:label "Melkveebedrijf in de output"@nl ;
+    sh:targetClass ex:Melkveebedrijf ;
+    sh:property ex:def-ammoniakemissie_per_hectare , ex:def-methaanvoetafdruk_per_kg_melk , ex:def-ubn .
