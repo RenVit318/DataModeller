@@ -1,8 +1,14 @@
 # Werkbestand van de app: alleen wat de app nodig heeft om te bewerken.
 # Gaat NIET mee in het specificatiepakket. Dit is de enige plek waar dm: voorkomt.
+# dct:type is de gekozen soort controle uit de catalogus van de app (ADR 0006).
 
-@prefix dm: <https://w3id.org/datamodeller#> .
-@prefix ex: <https://example.org/diertransport#> .
+@prefix dm:    <https://w3id.org/datamodeller#> .
+@prefix dct:   <http://purl.org/dc/terms/> .
+@prefix soort: <https://w3id.org/datamodeller/soort-controle#> .
+@prefix ex:    <https://example.org/diertransport#> .
 
 ex:afl-gemiddeld-gewicht  dm:formule   "totaalgewicht / aantal_dieren" .
-ex:eis-gewicht-per-dier   dm:voorwaarde "gemiddeld_gewicht_per_dier <= 1000" .
+ex:eis-gewicht-per-dier   dm:voorwaarde "gemiddeld_gewicht_per_dier <= 1000" ;
+                          dct:type soort:Consistentiecontrole .
+ex:eis-aantal-dieren      dct:type soort:Bereikcontrole .
+ex:eis-diernummer-bestaat dct:type soort:Referentiecontrole .

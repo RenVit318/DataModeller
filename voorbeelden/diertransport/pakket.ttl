@@ -11,6 +11,7 @@
 @prefix dcat:   <http://www.w3.org/ns/dcat#> .
 @prefix dct:    <http://purl.org/dc/terms/> .
 @prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix foaf:   <http://xmlns.com/foaf/0.1/> .
 
 # Pakket
 
@@ -56,3 +57,17 @@ ex:stroom-ienr a dcat:Dataset ;
     dct:type stroom:Opvraging ;
     dct:publisher ex:IenR-register ;
     dct:conformsTo ex:Extern-Dier .
+
+# Partijen (DCAT-AP: een foaf:Agent met foaf:name)
+
+ex:Datamodelleur a foaf:Agent ;
+    foaf:name "Datamodelleur" .
+
+ex:Vervoerder a foaf:Agent ;
+    foaf:name "Vervoerder" .
+
+ex:Toezichthouder a foaf:Agent ;
+    foaf:name "Toezichthouder" .
+
+ex:IenR-register a foaf:Agent ;
+    foaf:name "I&R-register" .

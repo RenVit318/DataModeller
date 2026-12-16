@@ -202,7 +202,7 @@ describe('3.2 afspraak', () => {
   });
 
   it('partijen', async () => {
-    expect((await d.partijen()).map((p) => p.naam)).toEqual(['Datamodelleur', 'IenR-register', 'Toezichthouder', 'Vervoerder']);
+    expect((await d.partijen()).map((p) => p.naam)).toEqual(['Datamodelleur', 'I&R-register', 'Toezichthouder', 'Vervoerder']);
   });
 });
 
