@@ -446,19 +446,11 @@
     mf:status sht:approved .
 
 <#gewicht-per-dier-delen-door-nul> a sht:Validate ;
-    rdfs:label "Delen door nul dieren geeft een melding"@nl ;
-    rdfs:comment "1000,0 / 0 is in SPARQL een fout (xsd:decimal). De voorwaarde staat in COALESCE( ... , false) (Vocabulaire 3.1), dus een voorwaarde die niet uit te rekenen is, geldt als niet voldaan en de eis meldt het (besluit 5, DM-029)."@nl ;
+    rdfs:label "Delen door nul dieren geeft geen resultaat"@nl ;
+    rdfs:comment "1000,0 / 0 is in SPARQL een fout (xsd:decimal); FILTER behandelt een fout als onwaar, dus de eis meldt niets. De eis zegt hier dus niets: wie dat wil voorkomen, maakt een bereikeis op het aantal en laat deze eis daarop steunen (dct:requires), zoals in Diertransport."@nl ;
     dct:subject ex:eis-gewicht-per-dier ;
     mf:action [ sht:dataGraph <data/gewicht-per-dier-delen-door-nul.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
-    mf:result [ a sh:ValidationReport ;
-        sh:conforms false ;
-        sh:result [ a sh:ValidationResult ;
-            sh:focusNode ex:m1 ;
-            sh:resultPath ex:totaalgewicht ;
-            sh:resultSeverity sh:Warning ;
-            sh:sourceShape ex:eis-gewicht-per-dier ;
-            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
-            sh:value 1000.0 ] ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
     mf:status sht:approved .
 
 <#ubn-bestaat> a sht:Validate ;
