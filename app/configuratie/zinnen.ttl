@@ -1,0 +1,224 @@
+# Zinssjablonen: configuratie van de app (PSA 7, B4; API 1 punt 6; DM-013).
+# Gaat NIET mee in het specificatiepakket.
+#
+# De app leest hiermee definities, eisen, afleidingsregels, formules en meldingen terug in
+# gewoon Nederlands. Elke formele regel krijgt zo een zin naast de beschrijving van de
+# gebruiker (PSA 7, 8.5). Er wordt geen taalmodel gebruikt.
+#
+# Notatie: dezelfde Mustache-deelverzameling als sjablonen.ttl (ADR 0004):
+#   {{naam}}                  waarde invullen, zonder escaping
+#   {{#naam}} ... {{/naam}}   bij een lijst: per element; bij ja/nee of tekst: alleen als ja of niet leeg
+#   {{^naam}} ... {{/naam}}   alleen als de lijst leeg is, de waarde nee of de tekst leeg
+# Een onbekende naam is een fout. Elke waarde die een sjabloon noemt, geeft de app dus altijd
+# mee, zo nodig leeg of nee.
+#
+# Afspraak met de dienstenlaag (DM-013): de diensten vullen de sjablonen met gewone gegevens,
+# zonder RDF. Welke gegevens elk sjabloon krijgt, staat in rdfs:comment. Algemene regels:
+#   - Namen in een zin beginnen met een kleine letter ("aantal dieren", "diertransport"),
+#     tenzij het eerste woord nog een hoofdletter heeft ("BSN", "I&R-register"). De eerste letter van
+#     een hele zin maakt de app een hoofdletter.
+#   - Getallen met een decimale komma; bij een hoeveelheid of bedrag de eenheid
+#     erachter ("1000 kg"), uit de tabel Eenheden onderaan.
+#   - Lijsten van namen komen als tekst ("aantal dieren en totaalgewicht"), gemaakt met
+#     zin:lijst.
+#   - Er is geen lidwoord bekend (de of het). De zinnen gebruiken daarom "een" of geen lidwoord.
+#
+# De zinnen volgen het voorbeeld in PSA 8.5: een eis leest terug wanneer hij een melding geeft.
+# De sjablonen beheert de ontwerper; tests: app/src/lib/diensten/zinnen.test.ts.
+
+@prefix zin:  <https://w3id.org/datamodeller/zin#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+
+# --- Algemeen ---------------------------------------------------------------------------------
+
+zin:lijst
+    rdfs:comment "Namen samenvoegen: a, b en c. Waarden: lijst (naam, met de plaats: tussen, voorlaatste)."@nl ;
+    rdf:value "{{#lijst}}{{naam}}{{#tussen}}, {{/tussen}}{{#voorlaatste}} en {{/voorlaatste}}{{/lijst}}" .
+
+zin:of-lijst
+    rdfs:comment "Delen van een zin samenvoegen met 'of'. Waarden: lijst (tekst, eerste)."@nl ;
+    rdf:value "{{#lijst}}{{^eerste}} of {{/eerste}}{{tekst}}{{/lijst}}" .
+
+zin:oordeel-Blokkade      rdf:value "een blokkade" .
+zin:oordeel-Waarschuwing  rdf:value "een waarschuwing" .
+zin:oordeel-Informatie    rdf:value "een melding ter informatie" .
+
+# --- Kwaliteitseis (PSA 4.3, 8.5) ------------------------------------------------------------
+
+zin:eis
+    rdfs:label "Teruggelezen zin van een kwaliteitseis"@nl ;
+    rdfs:comment """Waarden: gegevensverzameling (van het getoetste attribuut), afwijking (een van de
+zin:afwijking-sjablonen), oordeel (zin:oordeel-...), melding (de melding van de eis, kan leeg zijn),
+meldingBij (getoetst attribuut als dat niet in de afwijking staat, anders leeg), voorliggend (lijst van
+attributen waarvan de definitie of een Blokkade-eis voorgaat, kan leeg zijn), meervoud (ja als voorliggend
+meer dan één naam heeft), extern (ja bij een eis op een externe stroom), stroom."""@nl ;
+    rdf:value "Als bij een {{gegevensverzameling}} {{afwijking}}, volgt {{oordeel}}{{#melding}}: \"{{melding}}\"{{/melding}}{{^melding}}.{{/melding}}{{#meldingBij}} De melding komt bij {{meldingBij}}.{{/meldingBij}}{{#voorliggend}} Deze eis wordt alleen vastgesteld als {{voorliggend}} geen blokkade {{#meervoud}}hebben{{/meervoud}}{{^meervoud}}heeft{{/meervoud}}.{{/voorliggend}}{{#extern}} De eis wordt uitgevoerd bij de stroom {{stroom}}, niet op het bericht.{{/extern}}" .
+
+# Wanneer een eis een melding geeft, per soort controle (soorten-controle.ttl). Een bijzin:
+# het werkwoord staat achteraan ("aantal dieren hoger is dan 500").
+
+zin:afwijking-grenzen
+    rdfs:comment "Bereikcontrole, Lengtecontrole, Externe beoordeling. Waarden: attribuut, grenzen (zin:parameter-... samengevoegd met zin:of-lijst)."@nl ;
+    rdfs:seeAlso <https://w3id.org/datamodeller/soort-controle#Bereikcontrole> ,
+        <https://w3id.org/datamodeller/soort-controle#Lengtecontrole> ,
+        <https://w3id.org/datamodeller/soort-controle#ExterneBeoordeling> ;
+    rdf:value "{{attribuut}} {{grenzen}}" .
+
+zin:afwijking-Formaatcontrole
+    rdfs:comment "Waarden: attribuut, patroon, opties (kan leeg zijn)."@nl ;
+    rdfs:seeAlso <https://w3id.org/datamodeller/soort-controle#Formaatcontrole> ;
+    rdf:value "{{attribuut}} niet het patroon {{patroon}} volgt{{#opties}} (met de opties {{opties}}){{/opties}}" .
+
+zin:afwijking-Consistentiecontrole
+    rdfs:comment "Waarden: voorwaardeNiet (de voorwaarde ontkend, als bijzin uit de formulesjablonen hieronder), alleenSparql (ja zonder werkbestand), attribuut."@nl ;
+    rdfs:seeAlso <https://w3id.org/datamodeller/soort-controle#Consistentiecontrole> ;
+    rdf:value "{{^alleenSparql}}{{voorwaardeNiet}}{{/alleenSparql}}{{#alleenSparql}}{{attribuut}} niet voldoet aan een voorwaarde die alleen als SPARQL te lezen is{{/alleenSparql}}" .
+
+zin:afwijking-Referentiecontrole
+    rdfs:comment "Waarden: attribuut, opgevraagd (het ja/nee-attribuut van de externe stroom; staat ook in de voorliggende eisen, dus hier niet nodig)."@nl ;
+    rdfs:seeAlso <https://w3id.org/datamodeller/soort-controle#Referentiecontrole> ;
+    rdf:value "{{attribuut}} niet in het register voorkomt" .
+
+zin:afwijking-onbekend
+    rdfs:comment "Een eis waarvan de app de soort controle niet herkent. Waarden: attribuut."@nl ;
+    rdf:value "{{attribuut}} niet aan de eis voldoet" .
+
+# Per parameter van een soort controle: wanneer de waarde buiten de grens valt.
+# Waarde: waarde (met eenheid), of bij sh:in de waarden als lijst.
+
+zin:parameter-minInclusive  rdf:value "lager is dan {{waarde}}" .
+zin:parameter-minExclusive  rdf:value "{{waarde}} of lager is" .
+zin:parameter-maxInclusive  rdf:value "hoger is dan {{waarde}}" .
+zin:parameter-maxExclusive  rdf:value "{{waarde}} of hoger is" .
+zin:parameter-minLength     rdf:value "minder dan {{waarde}} tekens heeft" .
+zin:parameter-maxLength     rdf:value "meer dan {{waarde}} tekens heeft" .
+zin:parameter-in            rdf:value "niet een van de waarden {{waarde}} is" .
+zin:parameter-hasValue      rdf:value "niet gelijk is aan {{waarde}}" .
+
+# --- Attribuutdefinitie (PSA 4.1) ------------------------------------------------------------
+
+zin:attribuut
+    rdfs:label "Teruggelezen zin van een attribuutdefinitie"@nl ;
+    rdfs:comment """Waarden: naam, datatype (zin:datatype-...), gegevensverzameling (kan leeg zijn),
+verplicht, meerdere (ja/nee), oordeel (zin:oordeel-...), regel (naam van de afleidingsregel die het
+berekent, kan leeg zijn)."""@nl ;
+    rdf:value "{{naam}} is {{datatype}}{{#gegevensverzameling}} bij een {{gegevensverzameling}}{{/gegevensverzameling}}. Het attribuut is {{^verplicht}}niet {{/verplicht}}verplicht en heeft {{#meerdere}}een of meer waarden{{/meerdere}}{{^meerdere}}hoogstens één waarde{{/meerdere}}. Klopt dat niet, dan volgt {{oordeel}}.{{#regel}} Het wordt berekend met de afleidingsregel {{regel}}.{{/regel}}" .
+
+# Per datatype (de codes van DatatypeCode, PSA 4.1). Waarden: eenheid, eenTeken, waardelijst,
+# verwijstNaar (elk kan leeg of nee zijn).
+
+zin:datatype-janee        rdf:value "ja of nee" .
+zin:datatype-geheelGetal  rdf:value "een geheel getal" .
+zin:datatype-decimaal     rdf:value "een decimaal getal" .
+zin:datatype-hoeveelheid  rdf:value "een hoeveelheid{{#eenheid}} in {{eenheid}}{{/eenheid}}" .
+zin:datatype-bedrag       rdf:value "een bedrag{{#eenheid}} in {{eenheid}}{{/eenheid}}" .
+zin:datatype-tekst        rdf:value "{{#eenTeken}}één teken{{/eenTeken}}{{^eenTeken}}een tekst{{/eenTeken}}" .
+zin:datatype-datum        rdf:value "een datum" .
+zin:datatype-datumTijd    rdf:value "een datum met tijd" .
+zin:datatype-duur         rdf:value "een duur" .
+zin:datatype-webadres     rdf:value "een webadres of identificatie" .
+zin:datatype-waardelijst  rdf:value "een begrip uit de waardelijst{{#waardelijst}} {{waardelijst}}{{/waardelijst}}" .
+zin:datatype-verwijzing   rdf:value "een verwijzing naar een {{verwijstNaar}}" .
+
+# --- Afleidingsregel (PSA 4.4) ---------------------------------------------------------------
+
+zin:afleidingsregel
+    rdfs:label "Teruggelezen zin van een afleidingsregel"@nl ;
+    rdfs:comment """Waarden: berekend (het berekende attribuut), gegevensverzameling, formule (uit de
+formulesjablonen; leeg zonder werkbestand), voorwaarden (lijst van attributen uit sh:condition, kan leeg
+zijn), meervoud."""@nl ;
+    rdf:value "{{berekend}}{{#gegevensverzameling}} van een {{gegevensverzameling}}{{/gegevensverzameling}} {{#formule}}is {{formule}}{{/formule}}{{^formule}}wordt berekend met een regel die alleen als SPARQL te lezen is{{/formule}}.{{#voorwaarden}} De regel rekent alleen als {{voorwaarden}} geen blokkade {{#meervoud}}hebben{{/meervoud}}{{^meervoud}}heeft{{/meervoud}}.{{/voorwaarden}}" .
+
+# --- Formules en voorwaarden (Vocabulaire 4.1) -----------------------------------------------
+# Waarden: a en b, de delen al als tekst. De app zet haakjes waar de volgorde anders onduidelijk is.
+
+zin:formule
+    rdfs:comment "FormuleAnalyse.zin van een formule. Waarden: formule."@nl ;
+    rdf:value "Uitkomst: {{formule}}." .
+
+zin:voorwaarde
+    rdfs:comment "FormuleAnalyse.zin van een voorwaarde. Waarden: voorwaarde (als bijzin)."@nl ;
+    rdf:value "Voldaan als {{voorwaarde}}." .
+
+zin:operator-plus          rdf:value "{{a}} plus {{b}}" .
+zin:operator-min           rdf:value "{{a}} min {{b}}" .
+zin:operator-maal          rdf:value "{{a}} maal {{b}}" .
+zin:operator-gedeeld       rdf:value "{{a}} gedeeld door {{b}}" .
+zin:operator-macht         rdf:value "{{a}} tot de macht {{b}}" .
+zin:operator-negatief      rdf:value "min {{a}}" .
+zin:operator-en            rdf:value "{{a}} en {{b}}" .
+zin:operator-of            rdf:value "{{a}} of {{b}}" .
+
+# Vergelijkingen als bijzin, zodat ze passen na "als".
+zin:vergelijking-gelijk         rdf:value "{{a}} gelijk is aan {{b}}" .
+zin:vergelijking-ongelijk       rdf:value "{{a}} niet gelijk is aan {{b}}" .
+zin:vergelijking-kleiner        rdf:value "{{a}} lager is dan {{b}}" .
+zin:vergelijking-kleinerGelijk  rdf:value "{{a}} ten hoogste {{b}} is" .
+zin:vergelijking-groter         rdf:value "{{a}} hoger is dan {{b}}" .
+zin:vergelijking-groterGelijk   rdf:value "{{a}} ten minste {{b}} is" .
+zin:waarheid-ja                 rdf:value "{{a}} ja is" .
+zin:waarheid-nee                rdf:value "{{a}} nee is" .
+zin:waarheid-niet               rdf:value "niet geldt dat {{a}}" .
+
+zin:functie-sqrt   rdf:value "de wortel van {{a}}" .
+zin:functie-sin    rdf:value "de sinus van {{a}}" .
+zin:functie-cos    rdf:value "de cosinus van {{a}}" .
+zin:functie-tan    rdf:value "de tangens van {{a}}" .
+zin:functie-ln     rdf:value "de natuurlijke logaritme van {{a}}" .
+zin:functie-log    rdf:value "de logaritme van {{a}}{{#b}} met grondtal {{b}}{{/b}}" .
+zin:functie-exp    rdf:value "e tot de macht {{a}}" .
+zin:functie-abs    rdf:value "de absolute waarde van {{a}}" .
+zin:functie-round  rdf:value "{{a}} afgerond" .
+zin:functie-floor  rdf:value "{{a}} naar beneden afgerond" .
+zin:functie-ceil   rdf:value "{{a}} naar boven afgerond" .
+zin:constante-pi   rdf:value "pi" .
+
+# --- Meldingen uit de validatie (PSA 4.6, 8.6, 8.7) ------------------------------------------
+
+zin:resultaat
+    rdfs:label "Zin bij een melding van een eis of definitie op gegevens"@nl ;
+    rdfs:comment """Waarden: oordeel (Blokkade, Waarschuwing of Informatie), gegevensverzameling, knoop
+(naam van de knoop, zoals t1), attribuut, waarde (kan leeg zijn), tekst (de melding van de eis, of een
+zin:definitie-... bij een definitie), nietTeBerekenen (ja als een voorwaarde niet uit te rekenen was,
+zoals bij delen door nul: DM-029)."""@nl ;
+    rdf:value "{{oordeel}} bij {{gegevensverzameling}} {{knoop}}{{#waarde}} ({{attribuut}} is {{waarde}}){{/waarde}}: {{tekst}}{{#nietTeBerekenen}} De voorwaarde was niet uit te rekenen, bijvoorbeeld door delen door nul, en telt daarom als niet voldaan.{{/nietTeBerekenen}}" .
+
+# Tekst bij een melding van een attribuutdefinitie, per SHACL constraint component.
+# Waarden: Attribuut (met hoofdletter), datatype (zin:datatype-...), verwijstNaar, eis.
+
+zin:definitie-MinCountConstraintComponent  rdf:value "{{Attribuut}} ontbreekt." .
+zin:definitie-MaxCountConstraintComponent  rdf:value "{{Attribuut}} heeft meer dan één waarde." .
+zin:definitie-DatatypeConstraintComponent  rdf:value "{{Attribuut}} is niet {{datatype}}." .
+zin:definitie-ClassConstraintComponent     rdf:value "{{Attribuut}} verwijst niet naar een {{verwijstNaar}}." .
+zin:definitie-NodeKindConstraintComponent  rdf:value "{{Attribuut}} verwijst niet naar een {{verwijstNaar}}." .
+zin:definitie-InConstraintComponent        rdf:value "{{Attribuut}} is geen begrip uit de waardelijst." .
+zin:definitie-MaxLengthConstraintComponent rdf:value "{{Attribuut}} is meer dan één teken." .
+zin:definitie-anders                       rdf:value "{{Attribuut}} voldoet niet aan de definitie." .
+zin:eis-zonder-melding                     rdf:value "{{Attribuut}} voldoet niet aan de eis {{eis}}." .
+
+# --- Eenheden --------------------------------------------------------------------------------
+# Hoe een eenheid achter een getal in een zin staat ("1000 kg"), als rdfs:label@nl: de
+# Nederlandse weergave, niet qudt:symbol, want die wijkt soms af ("uur" tegenover h).
+# Een eenheid die hier niet staat, krijgt de lokale naam van de QUDT-IRI. Zonder internet is
+# QUDT niet op te vragen (PSA 6).
+
+unit:KiloGM    rdfs:label "kg"@nl .
+unit:GM        rdfs:label "g"@nl .
+unit:TONNE     rdfs:label "t"@nl .
+unit:M         rdfs:label "m"@nl .
+unit:KiloM     rdfs:label "km"@nl .
+unit:CentiM    rdfs:label "cm"@nl .
+unit:M2        rdfs:label "m²"@nl .
+unit:M3        rdfs:label "m³"@nl .
+unit:L         rdfs:label "l"@nl .
+unit:SEC       rdfs:label "s"@nl .
+unit:MIN       rdfs:label "min"@nl .
+unit:HR        rdfs:label "uur"@nl .
+unit:DAY       rdfs:label "dagen"@nl .
+unit:DEG_C     rdfs:label "°C"@nl .
+unit:PERCENT   rdfs:label "%"@nl .
+unit:PPM       rdfs:label "ppm"@nl .
+unit:CCY_EUR   rdfs:label "euro"@nl .

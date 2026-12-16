@@ -7,6 +7,7 @@ Data die de app inleest en die zonder nieuwe release te vervangen is (PSA 5). Ni
 | `soorten-controle.ttl` | Catalogus van soorten controle: formuliervelden, constraint component, advies voor de dimensie, stroomtype | Formulieren (DM-012), generator (DM-006), herkennen bij import |
 | `metashapes.ttl` | Controles op de specificatie: consistentiecheck van PSA 4.2 en volledigheid | Dienst consistentiecheck, controle-overzicht (DM-014) |
 | `sjablonen.ttl` | Mustache-sjablonen voor `sh:select` en `sh:construct` | Generator (DM-006) |
+| `zinnen.ttl` | Zinssjablonen (Mustache) die definities, eisen, afleidingsregels, formules en meldingen teruglezen in gewoon Nederlands (PSA 7, DM-013), en symbolen van eenheden | Diensten (`app/src/lib/diensten/teruglezen.ts`) |
 | `tests/` | Testgevallen voor de metashapes | `tools/configuratie.py` |
 
 De metashapes draaien op de specificatie plus de analysefeiten `dm:leest` en `dm:berekent`, die de kern uit de SPARQL van eisen en regels afleidt.
