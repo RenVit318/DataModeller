@@ -36,5 +36,5 @@ PSA 4.1 geeft alleen een regel voor de IRI van een attribuut. Voor de andere ond
 ## Toetsing
 
 - `app/tests/integratie/diensten-wijzigen.test.ts` (DM-023) bouwt het voorbeeld via de dienstfuncties op en vergelijkt na de hernoeming uit punt 5: gelijk.
-- Hernoemen van een eis of stroom via de dienstfuncties laat de IRI ongewijzigd; een tweede eis met dezelfde naam krijgt `-2`. Daar is nog geen eigen test voor: zie DM-035.
+- Hernoemen van een eis of stroom via de dienstfuncties laat de IRI ongewijzigd; een tweede eis met dezelfde naam krijgt `-2`. Daar is nog geen eigen test voor: zie DM-038.
 - Het pakket bevat geen IRI's buiten de namespace van de specificatie, behalve standaardtermen en de relatieve IRI's van testgevallen en bestanden.
