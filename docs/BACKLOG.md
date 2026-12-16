@@ -47,7 +47,6 @@ Beheer: procesmanager · Stand: 16 december 2026 · Doel: PoC (PSA hoofdstuk 1)
 | DM-031 | `sh:minLength` en `sh:maxLength` in de app tellen tekens, niet UTF-16-code-eenheden (shacl-engine 1.1.6 telt `value.length`; bevinding 1 van DM-015) | Kernontwikkelaar | 2 | DM-015 | Testgeval `omschrijving-buiten-bmp` geeft in de app hetzelfde als in pySHACL; de lijst bekende afwijkingen in `app/tests/integratie/voorbeelden.test.ts` is leeg; tests voor `sh:minLength` en `sh:maxLength` met tekens buiten het BMP | Open |
 | DM-032 | `tools/configuratie.py` in CI draaien (open punt uit DM-004, PR [#12](https://github.com/RenVit318/DataModeller/pull/12)). Wijzigt `.github/`, dus label `review-rens` | Kernontwikkelaar | 3 | | Workflowstap draait `tools/configuratie.py` en faalt aantoonbaar op een mutatie (bijvoorbeeld een uitgezette metashape) | Open |
 | DM-020 | Beoordelen of PSA hoofdstuk 6 de eigen `sh:sparql`-validatie met `math:` moet noemen (antwoord O2 uit DM-001, ADR 0001) | Architect | 2 | | Voorstel-PR aan Rens, of korte notitie in ADR 0001 dat de PSA niet hoeft te veranderen | Open |
-| DM-021 | PR-poort minder streng: geen rode check voor review, status `akkoord` op wachten, `app` verplicht, ruimere grenzen | Architect | 1 | | Review-PR's geven geen mislukte check meer; unittests groen; ruleset opnieuw ingelezen | Open |
 
 ## Na de PoC
 
