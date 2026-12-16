@@ -24,11 +24,11 @@ export function momentopname(spec: Specificatie): Momentopname {
   const onleesbaar: Bestanden = {};
   for (const pad of new Set([...testbestandenVan(spec.manifest, BASIS), ...spec.data.keys()])) {
     // A test file the manifest names but the package lacks stays missing, as it was.
-    if (!spec.data.has(pad) && spec.bestanden[pad] === undefined) continue;
+    if (!spec.data.has(pad) && spec.bestanden?.[pad] === undefined) continue;
     try {
       testbestanden.set(pad, spec.testdata(pad));
     } catch {
-      onleesbaar[pad] = spec.bestanden[pad] ?? '';
+      onleesbaar[pad] = spec.bestanden?.[pad] ?? '';
     }
   }
   const uit = verdeel(new Store(spec.spec.getQuads(null, null, null, null)), {

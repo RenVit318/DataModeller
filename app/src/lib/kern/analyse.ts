@@ -51,10 +51,32 @@ function opThis(lijst: Patroon[]): string[] {
 }
 
 const parser = new Parser();
+const melding = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
 function algebra(store: Store, prefixesNode: RDF.Term | undefined, tekst: string): unknown {
   const query = [prefixen(store, prefixesNode), tekst].filter(Boolean).join('\n');
   return toAlgebra(parser.parse(query) as never);
+}
+
+/**
+ * Like `algebra`, but a query that only breaks a validation rule (such as a
+ * BIND to a variable that is already bound, which a rule that reads its own
+ * result does) still gives its patterns. The error is recorded in `fouten`, so
+ * a cycle through such a rule is still found.
+ */
+function algebraMild(
+  store: Store,
+  prefixesNode: RDF.Term | undefined,
+  tekst: string,
+  fout: (e: unknown) => void,
+): unknown {
+  try {
+    return algebra(store, prefixesNode, tekst);
+  } catch (e) {
+    fout(e);
+    const query = [prefixen(store, prefixesNode), tekst].filter(Boolean).join('\n');
+    return toAlgebra(parser.parse(query, { skipValidation: true }) as never);
+  }
 }
 
 /** Derive the analysis facts for all sh:sparql constraints and sh:SPARQLRule in `store`. */
@@ -73,9 +95,10 @@ export function analyseer(store: Store): Analyse {
     if (!select) continue;
     try {
       const prefixesNode = store.getObjects(q.object, sh('prefixes'), null)[0];
-      voegToe(leest, q.subject.value, opThis(patronen(algebra(store, prefixesNode, select.value))));
+      const boom = algebraMild(store, prefixesNode, select.value, (e) => fouten.set(q.subject.value, melding(e)));
+      voegToe(leest, q.subject.value, opThis(patronen(boom)));
     } catch (e) {
-      fouten.set(q.subject.value, e instanceof Error ? e.message : String(e));
+      fouten.set(q.subject.value, melding(e));
     }
   }
 
@@ -84,11 +107,13 @@ export function analyseer(store: Store): Analyse {
     if (!construct) continue;
     try {
       const prefixesNode = store.getObjects(regel, sh('prefixes'), null)[0];
-      const boom = algebra(store, prefixesNode, construct.value) as { template?: Patroon[] };
+      const boom = algebraMild(store, prefixesNode, construct.value, (e) => fouten.set(regel.value, melding(e))) as {
+        template?: Patroon[];
+      };
       voegToe(berekent, regel.value, opThis(boom.template ?? []));
       voegToe(leest, regel.value, opThis(patronen(boom)));
     } catch (e) {
-      fouten.set(regel.value, e instanceof Error ? e.message : String(e));
+      fouten.set(regel.value, melding(e));
     }
   }
   return { leest, berekent, fouten };
