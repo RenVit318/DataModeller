@@ -1,0 +1,11 @@
+# Keeps the GitHub Actions used in CI up to date, in one grouped PR per month.
+# The app (npm) is added once DM-003 has set up app/package.json.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
