@@ -38,6 +38,9 @@ const contrast = (a: string, b: string) => {
 const TEKST: [string, string][] = [
   ['--app-tekst', '--app-vlak'],
   ['--app-tekst', '--app-vlak-zacht'],
+  ['--app-band-tekst', '--app-band'],
+  ['--app-link', '--app-band'],
+  ['--app-tekst-zacht', '--app-band'],
   ['--app-tekst', '--basis-color-default-bg-hover'],
   ['--app-tekst-zacht', '--app-vlak'],
   ['--app-tekst-zacht', '--app-vlak-zacht'],
@@ -65,7 +68,8 @@ const TEKST: [string, string][] = [
 
 // Borders that mark a control or the focus need 3:1 (WCAG 1.4.11).
 const RAND: [string, string][] = [
-  ['--basis-form-control-border-color', '--app-vlak'],
+  ['--app-veldrand', '--app-vlak'],
+  ['--app-veldrand', '--app-vlak-zacht'],
   ['--app-accent', '--app-vlak'],
   ['--basis-focus-outline-color', '--app-vlak'],
   ['--basis-focus-outline-color', '--basis-focus-background-color'],

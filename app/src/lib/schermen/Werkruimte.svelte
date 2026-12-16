@@ -192,10 +192,8 @@
     justify-content: space-between;
     gap: var(--app-ruimte-s) var(--app-ruimte-l);
     padding: var(--app-ruimte-m) var(--app-ruimte-xl);
-    border-top: var(--app-rand-accent) solid var(--app-accent);
     border-bottom: var(--app-rand) solid var(--app-lijn);
-    background: var(--app-vlak);
-    box-shadow: var(--app-schaduw);
+    background: var(--app-vlak-zacht);
   }
   .titel {
     display: flex;
@@ -256,12 +254,13 @@
     text-decoration: none;
   }
   nav a:hover {
-    background: var(--basis-color-default-bg-hover);
+    background: var(--app-band);
     color: var(--app-tekst);
   }
   nav a[aria-current='page'] {
     border-left-color: var(--app-accent);
-    background: var(--app-accent-zacht);
+    background: var(--app-vlak);
+    box-shadow: 0 0 0 var(--app-rand) var(--app-lijn);
     color: var(--basis-color-accent-1-color-document);
     font-weight: var(--basis-text-font-weight-bold);
   }
@@ -292,6 +291,41 @@
   }
   .menuknop {
     display: none;
+  }
+  /* A tablet held upright: the navigation becomes a row of tabs above the work, so the
+     forms get the full width (ADR 0014). */
+  @media (max-width: 62em) and (min-width: 40.01em) {
+    .midden {
+      flex-direction: column;
+    }
+    nav {
+      flex: none;
+      padding: 0 var(--app-ruimte-l);
+      border-right: 0;
+      border-bottom: var(--app-rand) solid var(--app-lijn);
+      overflow-x: auto;
+    }
+    nav ul {
+      display: flex;
+    }
+    nav li {
+      flex: none;
+      margin: 0;
+    }
+    nav a {
+      min-height: 3.25rem;
+      padding: 0 var(--app-ruimte-m);
+      border-left: 0;
+      border-bottom: var(--app-rand-accent) solid transparent;
+      border-radius: 0;
+    }
+    nav a[aria-current='page'] {
+      border-bottom-color: var(--app-accent);
+      box-shadow: none;
+    }
+    main {
+      padding: var(--app-ruimte-xl);
+    }
   }
   /* On a narrow screen the navigation collapses to a menu button (PSA 8.2). */
   @media (max-width: 40em) {

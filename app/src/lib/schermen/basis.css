@@ -12,11 +12,15 @@
   --basis-text-font-family-monospace: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /* Surfaces */
-  --app-achtergrond: var(--basis-color-default-bg-subtle);
+  /* Direction "Licht" (ADR 0014): white page, light blue bands and thin blue-grey lines, after the NORA framework. */
+  --app-achtergrond: #ffffff;
   --app-vlak: #ffffff;
-  --app-vlak-zacht: var(--basis-color-default-bg-subtle);
-  --app-lijn: var(--basis-color-default-border-subtle);
+  --app-vlak-zacht: var(--basis-color-accent-1-bg-subtle);
+  --app-band: var(--basis-color-accent-1-bg-default);
+  --app-band-tekst: var(--basis-color-accent-1-color-document);
+  --app-lijn: var(--basis-color-accent-1-border-subtle);
   --app-lijn-sterk: var(--basis-color-default-border-default);
+  --app-veldrand: var(--basis-color-accent-1-border-default);
 
   /* Text */
   --app-tekst: var(--basis-color-default-color-document);
@@ -29,7 +33,7 @@
   --app-accent-hover: var(--basis-color-accent-1-inverse-bg-hover);
   --app-accent-donker: var(--basis-color-accent-1-inverse-bg-subtle);
   --app-accent-tekst: var(--basis-color-accent-1-color-default);
-  --app-accent-zacht: var(--basis-color-accent-1-bg-default);
+  --app-accent-zacht: #ffffff;
   --app-accent-heel-zacht: var(--basis-color-accent-1-bg-subtle);
   --app-accent-lijn: var(--basis-color-accent-1-border-default);
 
@@ -52,8 +56,8 @@
   --app-rand: var(--basis-border-width-sm);
   --app-rand-dik: var(--basis-border-width-md);
   --app-rand-accent: var(--basis-border-width-lg);
-  --app-hoek: var(--basis-border-radius-sm);
-  --app-hoek-groot: var(--basis-border-radius-md);
+  --app-hoek: 6px;
+  --app-hoek-groot: 10px;
   --app-ruimte-xs: var(--basis-space-block-sm);
   --app-ruimte-s: var(--basis-space-block-md);
   --app-ruimte-m: var(--basis-space-block-lg);
@@ -63,7 +67,7 @@
   --app-veldbreedte: 40rem;
   /* Touch targets of at least 48 px (theme pointer target), for use on a tablet. */
   --app-bedieningshoogte: var(--basis-pointer-target-min-block-size);
-  --app-schaduw: 0 1px 2px rgb(0 0 0 / 6%), 0 1px 3px rgb(0 0 0 / 8%);
+  --app-schaduw: none;
 }
 
 body {
@@ -277,7 +281,7 @@ body {
   max-width: var(--app-veldbreedte);
   min-height: var(--app-bedieningshoogte);
   padding: var(--app-ruimte-s) var(--app-ruimte-m);
-  border: var(--basis-form-control-border-width) solid var(--basis-form-control-border-color);
+  border: var(--basis-form-control-border-width) solid var(--app-veldrand);
   border-radius: var(--app-hoek);
   background: var(--app-vlak);
 }
@@ -358,6 +362,31 @@ body {
 }
 .dm-scherm dd {
   margin: 0 0 var(--app-ruimte-m);
+}
+
+/*
+ * Blocks, like the NORA framework diagram: the two columns of a form screen are white boxes
+ * with a thin line; a heading inside a box is a light blue band across its width.
+ */
+.dm-scherm .twee > * {
+  border: var(--app-rand) solid var(--app-lijn);
+  border-radius: var(--app-hoek-groot);
+  padding: var(--app-ruimte-l) var(--app-ruimte-xl) var(--app-ruimte-xl);
+  background: var(--app-vlak);
+  overflow: hidden;
+}
+.dm-scherm .twee h3:not(.zin h3, .meldingen h3) {
+  margin: var(--app-ruimte-xl) calc(-1 * var(--app-ruimte-xl)) var(--app-ruimte-l);
+  padding: var(--app-ruimte-s) var(--app-ruimte-xl);
+  background: var(--app-band);
+  color: var(--app-band-tekst);
+  font-size: var(--basis-text-font-size-md);
+  border-block: var(--app-rand) solid var(--app-lijn);
+}
+.dm-scherm .twee > * > h3:first-child,
+.dm-scherm .twee > * > :first-child > h3:first-child {
+  margin-top: calc(-1 * var(--app-ruimte-l));
+  border-top: 0;
 }
 
 /* A panel: a white surface on the grey page, for a group that belongs together. */
