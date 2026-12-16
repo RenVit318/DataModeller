@@ -1,0 +1,177 @@
+# Shapes van de berichtstroom met de kwaliteitseisen, en de afleidingsregels.
+# Gemaakt met de DataModeller.
+
+@prefix ex: <https://example.org/melkvee#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix dqv: <http://www.w3.org/ns/dqv#> .
+
+<>
+    a owl:Ontology ;
+    rdfs:label "Controleshapes Specificatie Emissie-KPI melkvee"@nl ;
+    owl:imports <model.ttl> .
+
+ex:prefixen
+    sh:declare [
+        sh:namespace "https://example.org/melkvee#"^^xsd:anyURI ;
+        sh:prefix "ex"
+    ] .
+
+ex:Herkomst-Melkveebedrijf
+    a sh:NodeShape ;
+    rdfs:label "Melkveebedrijf in de stroom Jaaropgave melkveebedrijf"@nl ;
+    sh:targetClass ex:Melkveebedrijf ;
+    sh:property ex:def-aantal_melkkoeien , ex:def-melkproductie , ex:def-oppervlakte_cultuurgrond , ex:def-ubn , ex:eis-aantal-melkkoeien-binnen-bereik , ex:eis-ammoniakemissie-per-hectare-plausibel , ex:eis-melkproductie-per-koe-plausibel , ex:eis-oppervlakte-groter-dan-nul , ex:eis-ubn-bestaat-uit-cijfers .
+
+ex:eis-aantal-melkkoeien-binnen-bereik
+    a dqv:Metric , sh:PropertyShape ;
+    sh:name "Aantal melkkoeien binnen bereik"@nl ;
+    sh:path ex:aantal_melkkoeien ;
+    dct:description "Een melkveebedrijf heeft 1 tot en met 1000 melkkoeien. Zonder koeien zijn de KPI's niet te berekenen."@nl ;
+    dqv:inDimension <http://www.noraonline.nl/wiki/Domeinvaliditeit> ;
+    sh:maxInclusive 1000 ;
+    sh:message "Het aantal melkkoeien ligt niet tussen 1 en 1000."@nl ;
+    sh:minInclusive 1 ;
+    sh:severity sh:Violation .
+
+ex:eis-ammoniakemissie-per-hectare-plausibel
+    a dqv:Metric , sh:PropertyShape ;
+    sh:name "Ammoniakemissie per hectare plausibel"@nl ;
+    sh:path ex:oppervlakte_cultuurgrond ;
+    dct:description "Meer dan 100 kg NH3 per hectare uit de stal wijst op een fout in het aantal koeien of de oppervlakte."@nl ;
+    dct:requires ex:def-aantal_melkkoeien , ex:def-ammoniakemissie , ex:def-emissiefactor_ammoniak , ex:def-oppervlakte_cultuurgrond , ex:eis-aantal-melkkoeien-binnen-bereik , ex:eis-oppervlakte-groter-dan-nul ;
+    dqv:inDimension <http://www.noraonline.nl/wiki/Waarschijnlijkheid> ;
+    sh:message "De ammoniakemissie per hectare is hoger dan 100 kg NH3."@nl ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes ex:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                $this ex:ammoniakemissie_per_hectare ?ammoniakemissie_per_hectare .
+                FILTER (!COALESCE(?ammoniakemissie_per_hectare <= 100, false))
+            }"""
+    ] .
+
+ex:eis-melkproductie-per-koe-plausibel
+    a dqv:Metric , sh:PropertyShape ;
+    sh:name "Melkproductie per koe plausibel"@nl ;
+    sh:path ex:melkproductie ;
+    dct:description "Een melkkoe geeft 4000 tot 14000 kg melk per jaar. Een waarde daarbuiten wijst op een invoerfout in de melkproductie of het aantal koeien."@nl ;
+    dct:requires ex:def-aantal_melkkoeien , ex:def-melkproductie , ex:eis-aantal-melkkoeien-binnen-bereik ;
+    dqv:inDimension <http://www.noraonline.nl/wiki/Waarschijnlijkheid> ;
+    sh:message "De melkproductie per koe ligt niet tussen 4000 en 14000 kg per jaar."@nl ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes ex:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                $this ex:melkproductie_per_koe ?melkproductie_per_koe .
+                FILTER (!COALESCE(?melkproductie_per_koe >= 4000 && ?melkproductie_per_koe <= 14000, false))
+            }"""
+    ] .
+
+ex:eis-oppervlakte-groter-dan-nul
+    a dqv:Metric , sh:PropertyShape ;
+    sh:name "Oppervlakte groter dan nul"@nl ;
+    sh:path ex:oppervlakte_cultuurgrond ;
+    dct:description "De ammoniakemissie per hectare is alleen te berekenen als het bedrijf grond in gebruik heeft."@nl ;
+    dqv:inDimension <http://www.noraonline.nl/wiki/Domeinvaliditeit> ;
+    sh:message "De oppervlakte cultuurgrond is niet groter dan 0 ha."@nl ;
+    sh:minExclusive 0 ;
+    sh:severity sh:Violation .
+
+ex:eis-ubn-bestaat-uit-cijfers
+    a dqv:Metric , sh:PropertyShape ;
+    sh:name "UBN bestaat uit cijfers"@nl ;
+    sh:path ex:ubn ;
+    dct:description "Een UBN bestaat uit 1 tot 7 cijfers, zodat de KPI's aan het juiste bedrijf worden gekoppeld."@nl ;
+    dqv:inDimension <http://www.noraonline.nl/wiki/Formaatvaliditeit> ;
+    sh:message "Het UBN bestaat niet uit 1 tot 7 cijfers."@nl ;
+    sh:pattern "^[0-9]{1,7}$" ;
+    sh:severity sh:Violation .
+
+ex:Verwerking-Melkveebedrijf
+    a sh:NodeShape ;
+    rdfs:label "Verwerking van een melkveebedrijf"@nl ;
+    sh:targetClass ex:Melkveebedrijf ;
+    sh:rule ex:afl-ammoniakemissie , ex:afl-ammoniakemissie-per-hectare , ex:afl-melkproductie-per-koe , ex:afl-methaanemissie , ex:afl-methaanvoetafdruk-per-kg-melk .
+
+ex:afl-ammoniakemissie
+    a sh:SPARQLRule ;
+    rdfs:label "Ammoniakemissie"@nl ;
+    rdfs:comment "Formule: aantal_melkkoeien * emissiefactor_ammoniak"@nl ;
+    sh:condition ex:def-aantal_melkkoeien , ex:def-emissiefactor_ammoniak , ex:eis-aantal-melkkoeien-binnen-bereik ;
+    sh:construct """
+        CONSTRUCT { $this ex:ammoniakemissie ?ammoniakemissie }
+        WHERE {
+            $this ex:aantal_melkkoeien ?aantal_melkkoeien ;
+                  ex:emissiefactor_ammoniak ?emissiefactor_ammoniak .
+            BIND ((?aantal_melkkoeien * ?emissiefactor_ammoniak) AS ?ammoniakemissie)
+        }""" ;
+    sh:order 1 ;
+    sh:prefixes ex:prefixen .
+
+ex:afl-ammoniakemissie-per-hectare
+    a sh:SPARQLRule ;
+    rdfs:label "Ammoniakemissie per hectare"@nl ;
+    rdfs:comment "Formule: ammoniakemissie / oppervlakte_cultuurgrond"@nl ;
+    sh:condition ex:def-ammoniakemissie , ex:def-oppervlakte_cultuurgrond , ex:eis-oppervlakte-groter-dan-nul ;
+    sh:construct """
+        CONSTRUCT { $this ex:ammoniakemissie_per_hectare ?ammoniakemissie_per_hectare }
+        WHERE {
+            $this ex:ammoniakemissie ?ammoniakemissie ;
+                  ex:oppervlakte_cultuurgrond ?oppervlakte_cultuurgrond .
+            BIND ((?ammoniakemissie / ?oppervlakte_cultuurgrond) AS ?ammoniakemissie_per_hectare)
+        }""" ;
+    sh:order 2 ;
+    sh:prefixes ex:prefixen .
+
+ex:afl-melkproductie-per-koe
+    a sh:SPARQLRule ;
+    rdfs:label "Melkproductie per koe"@nl ;
+    rdfs:comment "Formule: melkproductie / aantal_melkkoeien"@nl ;
+    sh:condition ex:def-aantal_melkkoeien , ex:def-melkproductie , ex:eis-aantal-melkkoeien-binnen-bereik ;
+    sh:construct """
+        CONSTRUCT { $this ex:melkproductie_per_koe ?melkproductie_per_koe }
+        WHERE {
+            $this ex:melkproductie ?melkproductie ;
+                  ex:aantal_melkkoeien ?aantal_melkkoeien .
+            BIND ((?melkproductie / ?aantal_melkkoeien) AS ?melkproductie_per_koe)
+        }""" ;
+    sh:order 1 ;
+    sh:prefixes ex:prefixen .
+
+ex:afl-methaanemissie
+    a sh:SPARQLRule ;
+    rdfs:label "Methaanemissie"@nl ;
+    rdfs:comment "Formule: aantal_melkkoeien * emissiefactor_methaan"@nl ;
+    sh:condition ex:def-aantal_melkkoeien , ex:def-emissiefactor_methaan , ex:eis-aantal-melkkoeien-binnen-bereik ;
+    sh:construct """
+        CONSTRUCT { $this ex:methaanemissie ?methaanemissie }
+        WHERE {
+            $this ex:aantal_melkkoeien ?aantal_melkkoeien ;
+                  ex:emissiefactor_methaan ?emissiefactor_methaan .
+            BIND ((?aantal_melkkoeien * ?emissiefactor_methaan) AS ?methaanemissie)
+        }""" ;
+    sh:order 1 ;
+    sh:prefixes ex:prefixen .
+
+ex:afl-methaanvoetafdruk-per-kg-melk
+    a sh:SPARQLRule ;
+    rdfs:label "Methaanvoetafdruk per kg melk"@nl ;
+    rdfs:comment "Formule: methaanemissie * 28 / melkproductie"@nl ;
+    sh:condition ex:def-melkproductie , ex:def-methaanemissie ;
+    sh:construct """
+        CONSTRUCT { $this ex:methaanvoetafdruk_per_kg_melk ?methaanvoetafdruk_per_kg_melk }
+        WHERE {
+            $this ex:methaanemissie ?methaanemissie ;
+                  ex:melkproductie ?melkproductie .
+            BIND ((?methaanemissie * 28 / ?melkproductie) AS ?methaanvoetafdruk_per_kg_melk)
+        }""" ;
+    sh:order 2 ;
+    sh:prefixes ex:prefixen .

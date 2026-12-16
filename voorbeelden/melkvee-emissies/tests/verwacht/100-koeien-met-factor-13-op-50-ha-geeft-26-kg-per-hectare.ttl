@@ -1,0 +1,19 @@
+@prefix ex: <https://example.org/melkvee#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+<>
+    a owl:Ontology ;
+    rdfs:label "Verwachte uitkomst ammoniakemissie per hectare"@nl ;
+    owl:imports <../../shapes.ttl> .
+
+ex:verwacht-100-koeien-met-factor-13-op-50-ha-geeft-26-kg-per-hectare
+    a sh:NodeShape ;
+    sh:property [
+        sh:path ex:ammoniakemissie_per_hectare ;
+        sh:maxInclusive 26 ;
+        sh:minCount 1 ;
+        sh:minInclusive 26
+    ] ;
+    sh:targetNode ex:b1 .
