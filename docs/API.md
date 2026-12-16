@@ -300,7 +300,7 @@ export interface RolTabel {
 | `verwijderAttribuut` | `id: Id` | `Opgeslagen` | Attribuut | Diensten |
 | `verwijzingenNaar` | `id: Id` | `Verwijzing[]` | Elke verwijderknop: wat er daarna een melding krijgt | Diensten |
 
-`wijzigVariabelenaam` past de naam en alle formules aan (PSA 4.1). Is de naam niet geldig of al in gebruik, dan verandert er niets en staat de reden in `meldingen` (uitzondering in 1, punt 5).
+`wijzigVariabelenaam` past de naam en alle formules aan (PSA 4.1). Is de naam niet geldig, gereserveerd (ook `value` en `this`, die de sjablonen gebruiken) of al in gebruik, of valt het attribuut buiten de namespace van de specificatie, dan verandert er niets en staat de reden in `meldingen` (uitzondering in 1, punt 5).
 
 ```ts
 export interface GegevensverzamelingInvoer {
@@ -605,6 +605,8 @@ Testgegevens zijn een eigen onderdeel: in het voorbeeld delen twee testgevallen 
 
 **Verwacht rapport.** De gebruiker kiest bij Faalt alleen welke eisen of definities bij welke knoop een melding geven. Het manifest vergelijkt ook attribuut, constraint component en waarde (PSA 4.6). Die vult de dienstenlaag zelf in bij het opslaan en het exporteren: hij voert de regels uit op de testgegevens en valideert daarna alleen met de gekozen shapes, en neemt van de uitkomst de resultaten bij de gekozen knopen over. Een verwachting uit een ingelezen manifest blijft letterlijk bewaard tot de gebruiker het testgeval wijzigt. Geeft een gekozen eis bij de gekozen knoop geen resultaat, dan bewaart de app geen lege verwachting, maar geeft hij een melding bij het testgeval die de export blokkeert.
 
+**Waarop de testgevallen draaien.** `draaiTestgevallen` draait op de bestanden die de generator maakt (PSA 5.1, DM-040), niet op de bestanden waaruit het pakket is geopend: SPARQL uit formules en voorwaarden in het werkbestand, afhankelijkheden en de verdeling over de bestanden zijn dus dezelfde als bij een export. Kan de generator het pakket niet maken (kringloop, fout in een formule), dan krijgt elk gekozen testgeval `Niet gedraaid` met de reden in `fout`. Testgegevens die geen geldige Turtle zijn, gaan mee zoals ze waren, zodat hun testgevallen die fout melden.
+
 **Verwijderen.** Testgegevens die nog door een testgeval gebruikt worden, zijn te verwijderen (1, punt 5); de testgevallen in `gebruiktDoor` krijgen dan een melding die de export blokkeert.
 
 **Namen van bestanden.** Bij een ingelezen pakket blijven de bestandsnamen van testgegevens en verwachtingsshapes en de lokale namen van de knopen bewaard. Bij nieuwe testgegevens maakt de app de bestandsnaam uit `naam` (kleine letters, koppeltekens), en voor een afleidingsregel de verwachtingsshape uit de naam van het testgeval.
@@ -745,8 +747,11 @@ export interface TestgevalGroep {
 | --- | --- | --- | --- | --- |
 | `controleer` | — | `Controle` | Controle: tabblad Meldingen; kopbalk | Diensten (metashapes DM-004) |
 | `afhankelijkheden` | — | `Afhankelijkheid[]` | Controle: tabblad Afhankelijkheden (F6) | DM-007 |
+| `samenvattingAfhankelijkheden` | — | `string` | Controle: tabblad Afhankelijkheden, tekst boven de lijst (PSA 7) | DM-044 |
 
 Het tabblad Testuitkomsten gebruikt `laatsteTestRun` (3.8).
+
+`samenvattingAfhankelijkheden` vat de lijst van `afhankelijkheden` samen, bijvoorbeeld "3 eisen en 1 afleidingsregel. 3 steunen op een andere eis, definitie of afleidingsregel; 1 steunt nergens op. Op Aantal dieren binnen bereik steunen de meeste eisen en regels: 2. Er is geen kringloop." In `Afhankelijkheid.steuntOp` staan naast de condities en `dct:requires` ook de afleidingsregels die een attribuut berekenen dat de eis of regel toetst of leest, omdat die eerst draaien (PSA 4.7); `steunenErop` is daar het omgekeerde van.
 
 ```ts
 export interface Controle {
@@ -895,6 +900,7 @@ export interface Diensten {
   // 3.9 Controle
   controleer(): Promise<Controle>;
   afhankelijkheden(): Promise<Afhankelijkheid[]>;
+  samenvattingAfhankelijkheden(): Promise<string>;
 
   // 3.10 Exporteren
   exportStatus(): Promise<ExportStatus>;

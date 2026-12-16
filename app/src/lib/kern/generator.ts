@@ -85,7 +85,7 @@ export interface GeneratorInvoer {
   manifest?: Store;
   /** Test data and expected-report shapes: path in the package (tests/...) -> graph. */
   testbestanden?: Map<string, Store>;
-  /** The working file: dm:formule and dm:voorwaarde (Vocabulaire 6.1). */
+  /** The working file: formulas, conditions and editing data (Vocabulaire 6.1, ADR 0006). */
   werkbestand: Store;
 }
 
@@ -339,6 +339,9 @@ export function verdeel(
   for (const [pad, store] of invoer.testbestanden ?? []) uit[pad] = schrijf(store, pad, []);
 
   const wb = new Store(invoer.werkbestand.getQuads(null, null, null, null));
+  // dm:gegevensverzameling only while the attribute is in no node shape (ADR 0006).
+  for (const q of wb.getQuads(null, iri('dm', 'gegevensverzameling'), null, null))
+    if (inNodeShape(werk, q.subject.value)) wb.removeQuad(q);
   const werkbestand = schrijfTurtle(wb, {
     basis: wortel + WERKBESTAND,
     wortel,
@@ -347,6 +350,14 @@ export function verdeel(
   });
 
   return { pakket: uit, werkbestand, overig };
+}
+
+/** Whether a definition of attribute `a` (a property shape with sh:path a, not a requirement) is in a node shape with a target class. */
+function inNodeShape(werk: Store, a: string): boolean {
+  return werk
+    .getSubjects(iri('sh', 'path'), namedNode(a), null)
+    .filter((d) => !werk.has(quad(d, iri('rdf', 'type'), iri('dqv', 'Metric'))))
+    .some((d) => werk.getSubjects(iri('sh', 'property'), d, null).some((shape) => werk.getObjects(shape, iri('sh', 'targetClass'), null).length > 0));
 }
 
 // --- assigning subjects to files --------------------------------------------------------
@@ -385,7 +396,7 @@ function indeling(werk: Store, wortel: string): (s: string) => Pakketbestand | n
     cache.set(s, null); // guards against loops through sh:prefixes
     let b: Pakketbestand | null = null;
     if (s.startsWith(wortel) && (PAKKETBESTANDEN as readonly string[]).includes(s.slice(wortel.length))) b = s.slice(wortel.length) as Pakketbestand;
-    else if (type(s, 'dct', 'Standard') || type(s, 'odrl', 'Agreement') || type(s, 'dcat', 'Dataset') || partijen.has(s)) b = 'pakket.ttl';
+    else if (type(s, 'dct', 'Standard') || type(s, 'odrl', 'Agreement') || type(s, 'dcat', 'Dataset') || type(s, 'foaf', 'Agent') || partijen.has(s)) b = 'pakket.ttl';
     else if (type(s, 'rdfs', 'Class') || type(s, 'rdf', 'Property')) b = 'model.ttl';
     else if (type(s, 'sh', 'NodeShape')) b = vanShape(s);
     else if (type(s, 'dqv', 'Metric')) b = viaShape(s, iri('sh', 'property'));

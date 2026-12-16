@@ -9,8 +9,9 @@
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { leesAfhankelijkheidsinvoer, leidAfhankelijkhedenAf, pasAfhankelijkhedenToe } from '../kern/afhankelijkheden';
-import { GERESERVEERD, ontleedFormule, ontleedVoorwaarde } from '../kern/formule';
+import { GERESERVEERD, ontleedFormule, ontleedVoorwaarde, SJABLOONNAMEN } from '../kern/formule';
 import { voerRegelsUit } from '../kern/regels';
+import { prefixen as prefixRegels } from '../kern/sparql';
 import { valideer } from '../kern/valideren';
 import type { CatalogusParameter } from './catalogus';
 import { dienstFout } from './fout';
@@ -41,6 +42,7 @@ import { waardelijst } from './keuzelijsten';
 import { lijst, sjabloon, sjabloonNaam, vulIn } from './sjablonen';
 import { iriNaarPad, lokaleNaam, padNaarIri, type Specificatie } from './specificatie';
 import { NS, t } from './termen';
+import { zinEis } from './teruglezen';
 import type {
   AfleidingsregelInvoer,
   AfspraakInvoer,
@@ -92,7 +94,7 @@ const AQUO: Record<string, RDF.NamedNode> = {
 const MANIFEST = 'tests/manifest.ttl';
 
 const bestaat = (s: Specificatie, x: string): boolean =>
-  s.spec.getQuads(x, null, null, null).length > 0 || s.spec.getQuads(null, null, x, null).length > 0 || s.geheugen.partijen.has(x);
+  s.spec.getQuads(x, null, null, null).length > 0 || s.spec.getQuads(null, null, x, null).length > 0;
 
 /** A new IRI in the namespace of the specification. */
 const nieuweIri = (s: Specificatie, lokaal: string, teken = '-'): string => s.namespace + uniek(lokaal, (k) => !bestaat(s, s.namespace + k), teken);
@@ -117,9 +119,24 @@ function prefixen(s: Specificatie, extern: boolean): string {
 
 /** Derive sh:condition, sh:order and dct:requires (PSA 4.7) and rebuild the index. */
 export function rondAf(s: Specificatie): void {
+  // The index still describes the state before the change.
+  const voorheen = new Map([...s.attributen.values()].map((a) => [a.iri, a.gegevensverzameling]));
   s.indexeer();
   pasAfhankelijkhedenToe(s.spec, leidAfhankelijkhedenAf(leesAfhankelijkheidsinvoer(s.spec, s.analyse)));
+  bewaarGegevensverzamelingen(s, voorheen);
   s.indexeer();
+}
+
+/**
+ * dm:gegevensverzameling in the working file only while an attribute is in no node shape
+ * (ADR 0006): drop it once a shape gives the data collection; write it when a change takes
+ * the attribute out of its last shape, so the attribute keeps its data collection.
+ */
+function bewaarGegevensverzamelingen(s: Specificatie, voorheen: Map<string, string | null>): void {
+  for (const a of s.attributen.values()) {
+    if (a.uitShape) zet(s.werkbestand, a.iri, t('dm', 'gegevensverzameling'), null);
+    else if (!a.gegevensverzameling && voorheen.get(a.iri)) zetIri(s.werkbestand, a.iri, t('dm', 'gegevensverzameling'), voorheen.get(a.iri) ?? null);
+  }
 }
 
 // --- node shapes ------------------------------------------------------------------------------
@@ -192,10 +209,11 @@ export function wijzigAfspraak(s: Specificatie, invoer: AfspraakInvoer): Gewijzi
   return { id: dataproduct.value, ids: [pakket.value, gdo.value, dataproduct.value], onderdelen: ['afspraak', 'export'] };
 }
 
-/** A party has no triples of its own in the package; its IRI comes from the name. */
+/** A party is a foaf:Agent with foaf:name in the package (ADR 0006); its IRI comes from the name. */
 export function maakPartij(s: Specificatie, naam: string): Gewijzigd {
   const id = nieuweIri(s, partijnaam(naam));
-  s.geheugen.partijen.set(id, naam.trim());
+  voegToe(s.spec, id, t('rdf', 'type'), t('foaf', 'Agent'));
+  voegToe(s.spec, id, t('foaf', 'name'), getypt(naam.trim(), 'string'));
   return { id, ids: [id], onderdelen: ['afspraak'] };
 }
 
@@ -348,7 +366,7 @@ export function variabelenaamVoor(s: Specificatie, naam: string): string {
 
 export function maakAttribuut(s: Specificatie, invoer: AttribuutInvoer): Gewijzigd {
   const id = s.namespace + variabelenaamVoor(s, invoer.naam);
-  if (invoer.gegevensverzameling) s.geheugen.gegevensverzameling.set(id, invoer.gegevensverzameling);
+  zetIri(s.werkbestand, id, t('dm', 'gegevensverzameling'), invoer.gegevensverzameling || null);
   schrijfAttribuut(s, id, definitieIri(id), invoer);
   return { id, ids: [id], onderdelen: ['attribuut', 'gegevensverzameling'] };
 }
@@ -359,7 +377,7 @@ export function wijzigAttribuut(s: Specificatie, id: Id, invoer: AttribuutInvoer
   const def = info.definitie ?? definitieIri(id);
   const oud = info.gegevensverzameling;
   schrijfAttribuut(s, id, def, invoer);
-  s.geheugen.gegevensverzameling.set(id, invoer.gegevensverzameling);
+  zetIri(s.werkbestand, id, t('dm', 'gegevensverzameling'), invoer.gegevensverzameling || null);
   if (oud && invoer.gegevensverzameling && oud !== invoer.gegevensverzameling) {
     // Move the definition to the node shapes of the new data collection, in the same streams.
     for (const shape of s.spec.getSubjects(t('sh', 'property'), def, null)) {
@@ -379,19 +397,53 @@ export function wijzigAttribuut(s: Specificatie, id: Id, invoer: AttribuutInvoer
 /** Why a variable name cannot be used, or null (Vocabulaire 4.1, API 1 point 5). */
 export function variabelenaamFout(s: Specificatie, id: Id, naam: string): string | null {
   if (!isVariabelenaam(naam)) {
+    if ((SJABLOONNAMEN as readonly string[]).includes(naam)) return `${naam} is gereserveerd: de controles gebruiken die naam zelf, dus kan het geen variabelenaam zijn.`;
     return GERESERVEERD.includes(naam)
       ? `${naam} is een gereserveerd woord in formules en kan geen variabelenaam zijn.`
       : 'Een variabelenaam begint met een kleine letter en bevat alleen kleine letters, cijfers en _.';
+  }
+  if (!inNamespace(s, id)) {
+    return `De variabelenaam van ${s.naam(id)} is niet te wijzigen: het attribuut heeft een IRI buiten de namespace van de specificatie (${s.namespace}), en een nieuwe naam zou een IRI in die andere namespace maken.`;
   }
   const ander = [...s.attributen.keys()].find((a) => a !== id && lokaleNaam(a) === naam);
   if (ander) return `De variabelenaam ${naam} is al in gebruik bij ${s.naam(ander)}.`;
   return null;
 }
 
+/** The attribute IRI is the namespace of the specification plus its variable name (PSA 4.1). */
+const inNamespace = (s: Specificatie, id: Id): boolean => id.startsWith(s.namespace) && id.length - lokaleNaam(id).length === s.namespace.length;
+
 /** Replace a variable name in formula text, only as a whole name. */
 const regexTekst = (x: string): string => x.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&');
 const vervangNaam = (tekst: string, oud: string, nieuw: string): string =>
   tekst.replace(new RegExp('(?<![A-Za-z0-9_])' + regexTekst(oud) + '(?![A-Za-z0-9_])', 'g'), () => nieuw);
+
+/**
+ * Replace a prefixed name `p:oud` in SPARQL by `p:nieuw`, only as a whole name. A local name
+ * may contain `-` and `.` (not at the end), so those count as part of the name, and a name
+ * must not follow another name character or `:`.
+ */
+const vervangPrefixNaam = (tekst: string, oud: string, nieuw: string): string =>
+  tekst.replace(new RegExp('(?<![A-Za-z0-9_\\-.:])' + regexTekst(oud) + '(?![A-Za-z0-9_\\-:]|\\.[A-Za-z0-9_\\-:])', 'g'), () => nieuw);
+
+/** Prefix -> namespace for a SPARQL text: the sh:declare of its sh:prefixes (with owl:imports) and its own PREFIX lines. */
+function prefixenVan(s: Specificatie, knoop: RDF.Term, tekst: string): Map<string, string> {
+  const uit = new Map<string, string>();
+  const regels = s.spec.getObjects(knoop, t('sh', 'prefixes'), null).map((n) => prefixRegels(s.spec, n));
+  for (const m of [...regels, tekst].join('\n').matchAll(/PREFIX\s+([A-Za-z][\w.-]*)?:\s*<([^>]*)>/gi)) uit.set(m[1] ?? '', m[2] ?? '');
+  return uit;
+}
+
+/** Rename attribute `id` to `nieuw` in one SPARQL text: prefixed names for every prefix, `<iri>`, `?oud` and `$oud`. */
+function hernoemInSparql(tekst: string, prefixen: Map<string, string>, id: string, nieuw: string, oud: string, naam: string): string {
+  let uit = tekst;
+  for (const [p, ns] of prefixen) {
+    if (!id.startsWith(ns) || !nieuw.startsWith(ns)) continue;
+    uit = vervangPrefixNaam(uit, `${p}:${id.slice(ns.length)}`, `${p}:${nieuw.slice(ns.length)}`);
+  }
+  uit = vervangNaam(vervangNaam(uit, `?${oud}`, `?${naam}`), `$${oud}`, `$${naam}`);
+  return uit.split(`<${id}>`).join(`<${nieuw}>`);
+}
 
 /**
  * PSA 4.1: change the local name of the attribute IRI and adapt all formulas, the SPARQL
@@ -400,8 +452,10 @@ const vervangNaam = (tekst: string, oud: string, nieuw: string): string =>
 export function wijzigVariabelenaam(s: Specificatie, id: Id, naam: string): Gewijzigd & { aangepast: string[] } {
   const info = s.attributen.get(id);
   if (!info) throw dienstFout('onbekend-id', 'Onbekend attribuut.');
+  const fout = variabelenaamFout(s, id, naam);
+  if (fout) throw dienstFout('intern', fout);
   const oud = lokaleNaam(id);
-  const nieuw = id.slice(0, id.length - oud.length) + naam;
+  const nieuw = s.namespace + naam;
   if (nieuw === id) return { id, ids: [id], onderdelen: ['attribuut'], aangepast: [] };
   const aangepast = new Set<string>();
   // SPARQL and the formulas, before the IRIs change.
@@ -409,7 +463,7 @@ export function wijzigVariabelenaam(s: Specificatie, id: Id, naam: string): Gewi
   for (const p of [t('sh', 'select'), t('sh', 'construct')]) {
     for (const q of s.spec.getQuads(null, p, null, null).filter((q) => sparqlLiteral(q.object))) {
       const tekst = q.object.value;
-      const nieuweTekst = vervangNaam(vervangNaam(tekst, `ex:${oud}`, `ex:${naam}`), `?${oud}`, `?${naam}`).split(`<${id}>`).join(`<${nieuw}>`);
+      const nieuweTekst = hernoemInSparql(tekst, prefixenVan(s, q.subject, tekst), id, nieuw, oud, naam);
       if (nieuweTekst === tekst) continue;
       s.spec.removeQuad(q);
       s.spec.addQuad(q.subject, q.predicate, getypt(nieuweTekst, 'string'));
@@ -432,11 +486,6 @@ export function wijzigVariabelenaam(s: Specificatie, id: Id, naam: string): Gewi
     hernoem(store, id, nieuw);
     if (def && def === definitieIri(id)) hernoem(store, def, definitieIri(nieuw));
   }
-  const gv = s.geheugen.gegevensverzameling.get(id);
-  if (gv) {
-    s.geheugen.gegevensverzameling.delete(id);
-    s.geheugen.gegevensverzameling.set(nieuw, gv);
-  }
   return { id: nieuw, ids: [id, nieuw, ...aangepast], onderdelen: ['attribuut', 'stroom', 'eis', 'afleidingsregel', 'testgegevens'], aangepast: [...aangepast] };
 }
 
@@ -449,7 +498,7 @@ export function verwijderAttribuut(s: Specificatie, id: Id): Gewijzigd {
     verwijderVerwijzingen(s.spec, info.definitie);
   }
   verwijderBron(s.spec, id);
-  s.geheugen.gegevensverzameling.delete(id);
+  verwijderBron(s.werkbestand, id);
   for (const shape of [...s.stromen.map((x) => x.iri), s.dataproduct?.value ?? '']) if (shape) ruimShapesOp(s, shape);
   return { id, ids: [id, ...betrokken], onderdelen: ['attribuut', 'gegevensverzameling', 'stroom', 'eis', 'afleidingsregel', 'afspraak'] };
 }
@@ -531,8 +580,7 @@ function schrijfEis(s: Specificatie, id: string, invoer: EisInvoer): void {
   zetTekst(s.spec, id, t('dct', 'description'), invoer.doel);
   zetIri(s.spec, id, t('dqv', 'inDimension'), invoer.dimensie);
   zet(s.werkbestand, id, t('dm', 'voorwaarde'), null);
-  if (soort) s.geheugen.soort.set(id, soort.id);
-  else s.geheugen.soort.delete(id);
+  zetIri(s.werkbestand, id, t('dct', 'type'), soort?.id ?? null);
 
   // Place it in the node shape of its stream (shapes.ttl or shapes-extern.ttl, PSA 5.1).
   s.spec.removeQuads(s.spec.getQuads(null, t('sh', 'property'), iri(id), null));
@@ -588,7 +636,8 @@ export function wijzigEis(s: Specificatie, id: Id, invoer: EisInvoer): Gewijzigd
 
 export function bevestigZin(s: Specificatie, id: Id, bevestigd: boolean): Gewijzigd {
   if (!s.eisen.has(id)) throw dienstFout('onbekend-id', 'Onbekende eis.');
-  s.geheugen.zinBevestigd.set(id, bevestigd);
+  // The sentence itself, so the tick goes off by itself when the requirement changes (ADR 0006).
+  zet(s.werkbestand, id, t('dm', 'bevestigdeZin'), bevestigd ? getypt(zinEis(s, id), 'string') : null);
   return { id, ids: [id], onderdelen: ['eis'] };
 }
 
@@ -599,8 +648,6 @@ export function verwijderEis(s: Specificatie, id: Id): Gewijzigd {
   verwijderBron(s.spec, id);
   verwijderVerwijzingen(s.spec, id);
   verwijderBron(s.werkbestand, id);
-  s.geheugen.soort.delete(id);
-  s.geheugen.zinBevestigd.delete(id);
   for (const x of s.stromen) ruimShapesOp(s, x.iri);
   return { id, ids: [id, ...betrokken, ...(pad ? [pad] : [])], onderdelen: ['eis', 'stroom', 'attribuut', 'afleidingsregel', 'testgeval'] };
 }

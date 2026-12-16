@@ -1,9 +1,11 @@
 // Test runner of the services (DM-008, docs/API.md 3.8): `draaiTestgevallen` runs the
-// manifest of the open package with the core (rules, validation, comparison as
-// tools/conformiteit.py) and describes each difference in plain Dutch.
+// manifest with the core (rules, validation, comparison as tools/conformiteit.py) and
+// describes each difference in plain Dutch. It runs on the files of the generator
+// (DM-040, PSA B13, B27), not on the files the package was opened from.
 import type * as RDF from '@rdfjs/types';
 import { draaiManifest, type Resultaat, type TestgevalUitkomst as KernUitkomst } from '../kern/manifest';
 import { dienstFout } from './fout';
+import { genereerPakket } from './genereren';
 import type { Specificatie } from './specificatie';
 import { NS } from './termen';
 import type { Id, TestgevalUitkomst, TestRun } from './typen';
@@ -74,14 +76,28 @@ export async function draaiTestgevallen(
   const alles = testgevallen.size === 0 && onderwerpen.size === 0;
 
   const moment = new Date().toISOString();
-  const kern =
-    spec.testgevallen.length === 0 || spec.pakketBestanden()[MANIFEST] === undefined
-      ? []
-      : await draaiManifest(
-          spec.pakketBestanden(),
-          MANIFEST,
-          (iri, onderwerp) => alles || testgevallen.has(alsId(iri)) || (onderwerp !== null && onderwerpen.has(onderwerp)),
-        );
+  const gekozen = (iri: Id, onderwerp: string | null) => alles || testgevallen.has(iri) || (onderwerp !== null && onderwerpen.has(onderwerp));
+  if (spec.testgevallen.length === 0) return run(moment, versie, []);
+
+  const g = genereerPakket(spec);
+  if (!g.ok) {
+    // Without a package nothing can run; each chosen test case says why.
+    const reden = `Het testgeval kon niet draaien, want het pakket kan niet gemaakt worden: ${g.blokkades.map((b) => b.tekst).join(' ')}`;
+    return run(
+      moment,
+      versie,
+      spec.testgevallen
+        .filter((x) => gekozen(x.iri, x.onderwerp))
+        .map((x) => ({
+          testgeval: spec.verwijzing(x.iri),
+          onderwerp: spec.verwijzing(x.onderwerp ?? ''),
+          uitkomst: 'Niet gedraaid' as const,
+          verschil: [],
+          fout: reden,
+        })),
+    );
+  }
+  const kern = g.pakket[MANIFEST] === undefined ? [] : await draaiManifest(g.pakket, MANIFEST, (iri, onderwerp) => gekozen(alsId(iri), onderwerp));
 
   const uitkomsten: TestgevalUitkomst[] = kern.map((u) => {
     const id = alsId(u.iri);
@@ -94,6 +110,10 @@ export async function draaiTestgevallen(
     if (u.fout !== undefined) uit.fout = `Het testgeval kon niet draaien: ${u.fout}`;
     return uit;
   });
+  return run(moment, versie, uitkomsten);
+}
+
+function run(moment: string, versie: number, uitkomsten: TestgevalUitkomst[]): TestRun {
   const geslaagd = uitkomsten.filter((u) => u.uitkomst === 'Geslaagd').length;
   const nietGedraaid = uitkomsten.filter((u) => u.uitkomst === 'Niet gedraaid').length;
   return {

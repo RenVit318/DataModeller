@@ -6,7 +6,7 @@
 // empty here) and the change functions. Sentences come from teruglezen.ts (DM-013);
 // those of streams, the agreement and test cases are still empty.
 import type * as RDF from '@rdfjs/types';
-import { DataFactory, Parser, Store, Writer } from 'n3';
+import { Parser, Store } from 'n3';
 import { analyseer, type Analyse } from '../kern/analyse';
 import { ontleedVoorwaarde } from '../kern/formule';
 import { leidNietVastgesteldAf } from '../kern/nietvastgesteld';
@@ -98,6 +98,8 @@ interface AttribuutInfo {
   iri: string;
   definitie: string | null;
   gegevensverzameling: string | null;
+  /** The data collection follows from a node shape (else from the working file, or none). */
+  uitShape: boolean;
   input: StroomInfo[];
   output: boolean;
 }
@@ -118,23 +120,16 @@ interface TestgevalInfo {
 }
 
 /**
- * State the services keep in memory only, because the package and the working file have
- * no term for it (Vocabulaire 6). It is lost when the specification is reopened from files.
+ * State the services keep in memory only. What the package and the working file can hold
+ * (party names, chosen kind, data collection, confirmed sentence) is in the stores since
+ * ADR 0006; this is what is left.
  */
 export interface Geheugen {
-  /** Attribute -> data collection, for an attribute that is in no node shape yet. */
-  gegevensverzameling: Map<string, string>;
-  /** Parties made with maakPartij that nothing refers to yet, with their name. */
-  partijen: Map<string, string>;
-  /** Requirement -> kind of check chosen in the form, when the RDF does not show it (yet). */
-  soort: Map<string, string>;
-  /** Requirement -> "Deze zin en het doel zeggen hetzelfde" (API open point A1). */
-  zinBevestigd: Map<string, boolean>;
   /** Test case -> chosen results that gave no result in the test data (API 3.8): blocks the export. */
   ontbrekend: Map<string, VerwachteMelding[]>;
 }
 
-const leegGeheugen = (): Geheugen => ({ gegevensverzameling: new Map(), partijen: new Map(), soort: new Map(), zinBevestigd: new Map(), ontbrekend: new Map() });
+const leegGeheugen = (): Geheugen => ({ ontbrekend: new Map() });
 
 /** The stores of a specification, to start an empty one or copy one (`bekijk*`). */
 export interface Bron {
@@ -145,17 +140,6 @@ export interface Bron {
   zonderWerkbestand: boolean;
   namespace: string;
   geheugen: Geheugen;
-}
-
-/** Turtle (N-Triples) with the package folder as file:///, as the core reads files (kern/laden.ts). */
-function schrijf(quads: RDF.Quad[], zonderImports = false): string {
-  const w = new Writer({ format: 'N-Triples' });
-  // In shapes files owl:imports point at model.ttl, which the store already holds; an
-  // expectation shape keeps its import of shapes.ttl, for the rules (Vocabulaire 5).
-  w.addQuads(quads.filter((q) => !zonderImports || q.predicate.value !== NS.owl + 'imports').map((q) => DataFactory.quad(q.subject, q.predicate, q.object)));
-  let tekst = '';
-  w.end((_fout: unknown, r: string) => (tekst = r));
-  return tekst.split('<' + BASIS).join('<file:///');
 }
 
 const isBron = (x: Bestanden | Bron): x is Bron => x.spec instanceof Store;
@@ -265,44 +249,13 @@ export class Specificatie {
         data: new Map([...this.data].map(([p, s]) => [p, kopieStore(s)])),
         zonderWerkbestand: this.zonderWerkbestand,
         namespace: this.namespace,
-        geheugen: {
-          gegevensverzameling: new Map(this.geheugen.gegevensverzameling),
-          partijen: new Map(this.geheugen.partijen),
-          soort: new Map(this.geheugen.soort),
-          zinBevestigd: new Map(this.geheugen.zinBevestigd),
-          ontbrekend: new Map(this.geheugen.ontbrekend),
-        },
+        geheugen: { ontbrekend: new Map(this.geheugen.ontbrekend) },
       },
       undefined,
       this.catalogus,
     );
     k.meldingen = this.meldingen;
     return k;
-  }
-
-  /**
-   * The package as files for the test runner (DM-008): the files it was opened from, or, after
-   * a change, Turtle from the stores. Until the generator (DM-006) splits the package per
-   * PSA 5.1, shapes.ttl holds everything but the node shapes of external streams and of the
-   * data product, and shapes-extern.ttl everything but those of the message streams, the
-   * processing shapes and the data product; so each file targets what the example's does.
-   */
-  pakketBestanden(): Bestanden {
-    if (this.bestanden) return this.bestanden;
-    const extern = new Set<string>();
-    const bericht = new Set<string>();
-    for (const st of this.stromen) for (const sh of st.shapes) (st.kanaal !== null && st.kanaal !== 'Bericht' ? extern : bericht).add(sh);
-    const verwerking = new Set(this.spec.getSubjects(t('sh', 'rule'), null, null).map((x) => x.value));
-    const output = new Set(this.outputShapes);
-    const zonder = (weg: Set<string>): string =>
-      schrijf(this.spec.getQuads(null, null, null, null).filter((q) => !weg.has(q.subject.value)), true);
-    const uit: Bestanden = {
-      'shapes.ttl': zonder(new Set([...extern, ...output])),
-      'shapes-extern.ttl': zonder(new Set([...bericht, ...verwerking, ...output])),
-      'tests/manifest.ttl': schrijf(this.manifest.getQuads(null, null, null, null)),
-    };
-    for (const [pad, store] of this.data) uit[pad] = schrijf(store.getQuads(null, null, null, null));
-    return uit;
   }
 
   /** Rebuild the index of the parts from the stores. */
@@ -411,7 +364,7 @@ export class Specificatie {
           .getSubjects(t('sh', 'path'), a, null)
           .map((x) => x.value)
           .find((x) => !this.isEis(x)) ?? null;
-      this.attributen.set(a.value, { iri: a.value, definitie, gegevensverzameling: null, input: [], output: false });
+      this.attributen.set(a.value, { iri: a.value, definitie, gegevensverzameling: null, uitShape: false, input: [], output: false });
     }
     const vanDefinitie = new Map<string, AttribuutInfo>();
     for (const info of this.attributen.values()) if (info.definitie) vanDefinitie.set(info.definitie, info);
@@ -422,12 +375,16 @@ export class Specificatie {
       if (!klasse) continue;
       for (const p of this.eigenschappen(shape.value)) {
         const info = vanDefinitie.get(p);
-        if (info && !info.gegevensverzameling) info.gegevensverzameling = klasse;
+        if (info && !info.gegevensverzameling) {
+          info.gegevensverzameling = klasse;
+          info.uitShape = true;
+        }
       }
     }
-    // Not in any node shape yet: the data collection chosen in the form (memory only).
+    // Not in any node shape yet: the data collection chosen in the form, from the working
+    // file (dm:gegevensverzameling, ADR 0006).
     for (const info of this.attributen.values()) {
-      if (!info.gegevensverzameling) info.gegevensverzameling = this.geheugen.gegevensverzameling.get(info.iri) ?? null;
+      if (!info.gegevensverzameling) info.gegevensverzameling = this.object(info.iri, t('dm', 'gegevensverzameling'), this.werkbestand)?.value ?? null;
     }
     // Input and output follow from the streams (PSA 4.2, tools/input-output.rq):
     // only definitions count, not requirements.
@@ -455,10 +412,12 @@ export class Specificatie {
       const shape = this.spec.getSubjects(t('sh', 'property'), e, null).find((s) => stroomVanShape.has(s.value));
       const stroom = shape ? (stroomVanShape.get(shape.value) ?? null) : null;
       const predicaten = new Set(this.spec.getQuads(e, null, null, null).map((q) => q.predicate.value));
-      const gekozen = this.geheugen.soort.get(e.value);
+      // The kind chosen in the form (dct:type in the working file, ADR 0006) wins: a
+      // consistency and a reference check both have sh:sparql. Without it, recognise it.
+      const gekozen = this.object(e, t('dct', 'type'), this.werkbestand)?.value;
       const soort =
-        herkenSoort(this.catalogus, stroom?.kanaal ?? null, predicaten.has(NS.sh + 'sparql'), predicaten) ??
         this.catalogus.find((k) => k.id === gekozen) ??
+        herkenSoort(this.catalogus, stroom?.kanaal ?? null, predicaten.has(NS.sh + 'sparql'), predicaten) ??
         null;
       this.eisen.set(e.value, { iri: e.value, pad: this.object(e, t('sh', 'path'))?.value ?? null, stroom, soort });
     }
@@ -497,8 +456,6 @@ export class Specificatie {
       const tekst = this.tekst(iri, p, store);
       if (tekst) return tekst;
     }
-    const partij = this.geheugen.partijen.get(iri);
-    if (partij) return partij;
     const pad = iriNaarPad(iri);
     if (pad?.startsWith('tests/data/')) return testgegevensNaam(pad);
     return lokaleNaam(iri);
@@ -591,7 +548,8 @@ export class Specificatie {
     for (const p of [t('dct', 'creator'), t('dct', 'publisher'), t('odrl', 'assigner'), t('odrl', 'assignee')]) {
       for (const q of this.spec.getQuads(null, p, null, null)) if (q.object.termType === 'NamedNode') ids.add(q.object.value);
     }
-    for (const id of this.geheugen.partijen.keys()) ids.add(id);
+    // A party made in the form that nothing refers to yet (ADR 0006: foaf:Agent).
+    for (const a of this.spec.getSubjects(t('rdf', 'type'), t('foaf', 'Agent'), null)) if (a.termType === 'NamedNode') ids.add(a.value);
     return [...ids].map((id) => ({ id, naam: this.naam(id) })).sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
   }
 
@@ -901,13 +859,22 @@ export class Specificatie {
       },
       zin: zinEis(this, id),
       meldingen: this.meldingenVan(id),
-      zinBevestigd: this.geheugen.zinBevestigd.get(id) ?? false,
+      zinBevestigd: this.zinBevestigd(id),
       testgevallen: this.testgevalRegels([id]),
     };
     if (info.soort?.parameters.some((p) => p.pad === NS.dm + 'voorwaarde')) {
       eis.voorwaarde = this.formuleAnalyse(id, this.analyse.leest.get(id) ?? [], 'voorwaarde');
     }
     return eis;
+  }
+
+  /**
+   * "Deze zin en het doel zeggen hetzelfde" (PSA 8.5): on while the current sentence equals
+   * the confirmed one in the working file (dm:bevestigdeZin, ADR 0006).
+   */
+  zinBevestigd(id: string): boolean {
+    const bevestigd = this.object(id, t('dm', 'bevestigdeZin'), this.werkbestand)?.value;
+    return bevestigd !== undefined && bevestigd === zinEis(this, id);
   }
 
   lijstEisen(): EisGroep[] {

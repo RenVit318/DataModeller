@@ -53,3 +53,45 @@ export function samenvattingRollen(rijen: { rol: Rol; kanaal: Kanaal | null; con
   if (fout > 0) zinnen.push(`${aantal(fout, 'attribuut heeft', 'attributen hebben')} een melding over de consistentie.`);
   return zinnen.join(' ');
 }
+
+/** Added to a dependency's reason when it supports on rules that compute what it uses (PSA 4.7). */
+export function waaromBerekend(regels: string[]): string {
+  return regels.length === 1
+    ? `Een attribuut dat hij gebruikt, wordt eerst berekend met de afleidingsregel ${regels[0]}.`
+    : `Attributen die hij gebruikt, worden eerst berekend met de afleidingsregels ${opsomming(regels)}.`;
+}
+
+/**
+ * Text summary of the dependencies list (`samenvattingAfhankelijkheden`, PSA 7 and 8.7), e.g.
+ * "3 eisen en 1 afleidingsregel. 3 steunen op een andere eis, definitie of afleidingsregel; 1 steunt
+ * nergens op. Op Aantal dieren binnen bereik steunen de meeste eisen en regels: 2. Er is geen kringloop."
+ */
+export function samenvattingAfhankelijkheden(
+  lijst: { regel: { soort: string; naam: string }; steuntOp: { waarde: unknown[] }; steunenErop: unknown[]; meldingen: { sleutel: string }[] }[],
+): string {
+  if (lijst.length === 0) return 'Er zijn nog geen eisen of afleidingsregels.';
+  const regels = lijst.filter((a) => a.regel.soort === 'afleidingsregel').length;
+  const eisen = lijst.length - regels;
+  const delen = [eisen > 0 ? aantal(eisen, 'eis', 'eisen') : '', regels > 0 ? aantal(regels, 'afleidingsregel', 'afleidingsregels') : ''].filter(Boolean);
+  const zinnen = [`${opsomming(delen)}.`];
+
+  const steunt = lijst.filter((a) => a.steuntOp.waarde.length > 0).length;
+  const los = lijst.length - steunt;
+  const metSteun = steunt > 0 ? `${steunt} ${steunt === 1 ? 'steunt' : 'steunen'} op een andere eis, definitie of afleidingsregel` : '';
+  const zonder = los > 0 ? `${los} ${los === 1 ? 'steunt' : 'steunen'} nergens op` : '';
+  zinnen.push(`${[metSteun, zonder].filter(Boolean).join('; ')}.`.replace(/^./, (c) => c.toUpperCase()));
+
+  const meest = Math.max(...lijst.map((a) => a.steunenErop.length));
+  if (meest > 0) {
+    const namen = lijst.filter((a) => a.steunenErop.length === meest).map((a) => a.regel.naam);
+    zinnen.push(`Op ${opsomming(namen)} steunen de meeste eisen en regels: ${namen.length > 1 ? 'elk ' : ''}${meest}.`);
+  }
+
+  const kring = lijst.filter((a) => a.meldingen.some((m) => m.sleutel.startsWith('kringloop')));
+  zinnen.push(
+    kring.length === 0
+      ? 'Er is geen kringloop.'
+      : `${opsomming(kring.map((a) => a.regel.naam))} ${kring.length === 1 ? 'zit' : 'zitten'} in een kringloop; dat blokkeert de export.`,
+  );
+  return zinnen.join(' ');
+}

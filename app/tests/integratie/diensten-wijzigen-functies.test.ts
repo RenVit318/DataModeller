@@ -2,6 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type Bestanden, type Dienstenlaag, type EisInvoer, geheugenOpslag, isDienstFout, maakDiensten, specificatieVan, type Wijziging } from '../../src/lib/diensten';
+import { hernoem } from '../../src/lib/diensten/schrijven';
 import { leesMap } from '../bestanden';
 
 const alles = leesMap(fileURLToPath(new URL('../../../voorbeelden/diertransport/', import.meta.url)));
@@ -191,6 +192,54 @@ describe('variabelenaam wijzigen (PSA 4.1)', () => {
     expect(uit.aangepast).toEqual([]);
     expect((await d.leesAttribuut(ex('totaalgewicht'))).variabelenaam).toBe('totaalgewicht');
   });
+
+  it('weigert value en this: de sjablonen gebruiken $this en ?value al (DM-042)', async () => {
+    for (const naam of ['value', 'this']) {
+      const bekeken = await d.bekijkVariabelenaam(ex('totaalgewicht'), naam);
+      expect(bekeken.geldig).toBe(false);
+      expect(bekeken.meldingen[0]?.tekst).toMatch(/gereserveerd/);
+      expect((await d.wijzigVariabelenaam(ex('totaalgewicht'), naam)).aangepast).toEqual([]);
+    }
+    expect((await d.leesAttribuut(ex('totaalgewicht'))).variabelenaam).toBe('totaalgewicht');
+    const nieuw = await d.maakAttribuut({ ...(await d.leesAttribuut(ex('totaalgewicht'))).invoer, naam: 'Value' });
+    expect((await d.leesAttribuut(nieuw.id)).variabelenaam).toBe('value_waarde');
+  });
+
+  it('werkt met een ander prefix dan ex: voor de namespace (DM-042)', async () => {
+    const dt: Bestanden = Object.fromEntries(
+      Object.entries(pakket).map(([p, x]) => [p, typeof x === 'string' ? x.replace(/(?<![\w-])ex:/g, 'dt:').replace(/sh:prefix "ex"/g, 'sh:prefix "dt"') : x]),
+    );
+    const e = maakDiensten();
+    await e.openPakket(dt, (werkbestand ?? '').replace(/(?<![\w-])ex:/g, 'dt:'));
+    expect((await e.draaiTestgevallen()).geslaagd).toBe(9);
+    const uit = await e.wijzigVariabelenaam(ex('totaalgewicht'), 'totaal_gewicht');
+    expect(uit.meldingen).toEqual([]);
+    const s = specificatieVan(e);
+    const sparql = [...(s?.spec.getQuads(null, null, null, null) ?? [])]
+      .filter((q) => q.predicate.value.endsWith('#select') || q.predicate.value.endsWith('#construct'))
+      .map((q) => q.object.value)
+      .join('\n');
+    expect(sparql).toMatch(/dt:totaal_gewicht/);
+    expect(sparql).not.toMatch(/dt:totaalgewicht(?![\w-])/);
+    expect((await e.controleer()).meldingen).toEqual([]);
+    expect((await e.draaiTestgevallen()).geslaagd).toBe(9);
+  });
+
+  it('weigert te hernoemen als het attribuut buiten de namespace van de specificatie valt (DM-042)', async () => {
+    const s = specificatieVan(d);
+    if (!s) throw new Error('geen specificatie');
+    const vreemd = 'https://example.org/anders#totaalgewicht';
+    for (const store of [s.spec, s.manifest, s.werkbestand, ...s.data.values()]) hernoem(store, ex('totaalgewicht'), vreemd);
+    s.indexeer();
+    const bekeken = await d.bekijkVariabelenaam(vreemd, 'totaal_gewicht');
+    expect(bekeken.geldig).toBe(false);
+    expect(bekeken.meldingen[0]?.tekst).toMatch(/buiten de namespace/);
+    const uit = await d.wijzigVariabelenaam(vreemd, 'totaal_gewicht');
+    expect(uit.meldingen[0]?.tekst).toMatch(/buiten de namespace/);
+    expect(s.attributen.has(vreemd)).toBe(true);
+    expect(s.attributen.has(ex('totaal_gewicht'))).toBe(false);
+    expect(s.attributen.has('https://example.org/anders#totaal_gewicht')).toBe(false);
+  });
 });
 
 describe('afhankelijkheden en kringlopen (PSA 4.7)', () => {
@@ -201,12 +250,41 @@ describe('afhankelijkheden en kringlopen (PSA 4.7)', () => {
     expect(kringloop.every((m) => m.blokkeertExport)).toBe(true);
     const afh = await d.afhankelijkheden();
     expect(afh.find((a) => a.regel.id === uit.id)?.meldingen).toHaveLength(1);
+    expect(await d.samenvattingAfhankelijkheden()).toContain('Gemiddeld gewicht per dier en Aantal terug zitten in een kringloop; dat blokkeert de export.');
   });
 
   it('afhankelijkheden geeft per eis en regel waar ze op steunen, en andersom', async () => {
     const afh = await d.afhankelijkheden();
     const aantal = afh.find((a) => a.regel.id === ex('eis-aantal-dieren'));
     expect(aantal?.steunenErop.map((x) => x.id).sort()).toEqual([ex('afl-gemiddeld-gewicht'), ex('eis-gewicht-per-dier')].sort());
+  });
+
+  it('een eis of regel steunt ook op de regel die berekent wat hij toetst of leest (PSA 4.7, DM-044)', async () => {
+    const afh = await d.afhankelijkheden();
+    const regel = afh.find((a) => a.regel.id === ex('afl-gemiddeld-gewicht'));
+    expect(regel?.steunenErop.map((x) => x.id)).toEqual([ex('eis-gewicht-per-dier')]);
+    const eis = afh.find((a) => a.regel.id === ex('eis-gewicht-per-dier'));
+    expect(eis?.steuntOp.waarde.map((x) => x.id)).toContain(ex('afl-gemiddeld-gewicht'));
+    expect(eis?.steuntOp.waarom).toContain('eerst berekend met de afleidingsregel Gemiddeld gewicht per dier');
+    // steunenErop is exactly the inverse of steuntOp.
+    for (const a of afh)
+      expect(a.steunenErop.map((x) => x.id).sort()).toEqual(afh.filter((b) => b.steuntOp.waarde.some((v) => v.id === a.regel.id)).map((b) => b.regel.id).sort());
+  });
+
+  it('samenvattingAfhankelijkheden klopt met de lijst van het voorbeeld Diertransport (DM-044)', async () => {
+    const afh = await d.afhankelijkheden();
+    const tekst = await d.samenvattingAfhankelijkheden();
+    expect(tekst).toBe(
+      '3 eisen en 1 afleidingsregel. 3 steunen op een andere eis, definitie of afleidingsregel; 1 steunt nergens op. ' +
+        'Op Aantal dieren binnen bereik steunen de meeste eisen en regels: 2. Er is geen kringloop.',
+    );
+    // The numbers in the text, computed from the list itself.
+    const regels = afh.filter((a) => a.regel.soort === 'afleidingsregel').length;
+    const steunt = afh.filter((a) => a.steuntOp.waarde.length > 0).length;
+    const meest = Math.max(...afh.map((a) => a.steunenErop.length));
+    const naam = afh.find((a) => a.steunenErop.length === meest)?.regel.naam;
+    expect([afh.length - regels, regels, steunt, afh.length - steunt, meest]).toEqual([3, 1, 3, 1, 2]);
+    expect(tekst).toContain(`Op ${naam} steunen`);
   });
 });
 
