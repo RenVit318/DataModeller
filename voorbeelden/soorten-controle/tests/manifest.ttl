@@ -25,7 +25,7 @@
         <#temperatuur-net-binnen> <#temperatuur-op-ondergrens> <#temperatuur-op-bovengrens>
         <#temperatuur-geen-getal> <#temperatuur-ontbreekt> <#laadduur-op-grenzen>
         <#laadduur-buiten-grenzen> <#aantallen-sluiten> <#aantallen-sluiten-niet>
-        <#aantallen-ziek-ontbreekt> <#gewicht-binnen-tolerantie> <#gewicht-op-tolerantie>
+        <#aantallen-ziek-ontbreekt> <#aantallen-twee-waarden> <#gewicht-binnen-tolerantie> <#gewicht-op-tolerantie>
         <#gewicht-buiten-tolerantie> <#gewicht-per-dier-slaagt> <#gewicht-per-dier-faalt>
         <#gewicht-per-dier-delen-door-nul> <#ubn-bestaat> <#ubn-onbekend>
         <#ubn-niet-opgevraagd> <#ubn-uitkomst-als-tekst> <#oordeel-geschikt>
@@ -390,6 +390,35 @@
     dct:subject ex:eis-aantallen-sluiten ;
     mf:action [ sht:dataGraph <data/aantallen-ziek-ontbreekt.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
     mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#aantallen-twee-waarden> a sht:Validate ;
+    rdfs:label "Bij twee aantallen dieren faalt alleen het aantal dat niet sluit"@nl ;
+    rdfs:comment "9 gezond en 1 ziek; aantal dieren 10 en 11. Het sjabloon bindt het getoetste attribuut aan ?value, dus de voorwaarde toetst elke waarde apart: alleen 11 faalt, niet ook 10 tegen 11 (DM-030). Daarnaast meldt de definitie de tweede waarde en faalt de tolerantie met 11 dieren."@nl ;
+    dct:subject ex:eis-aantallen-sluiten ;
+    mf:action [ sht:dataGraph <data/aantallen-twee-waarden.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:aantal_dieren ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:def-aantal_dieren ;
+            sh:sourceConstraintComponent sh:MaxCountConstraintComponent ] ,
+        [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:totaalgewicht ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-gewicht-binnen-tolerantie ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 1000.0 ] ,
+        [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:aantal_dieren ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-aantallen-sluiten ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 11 ] ] ;
     mf:status sht:approved .
 
 <#gewicht-binnen-tolerantie> a sht:Validate ;

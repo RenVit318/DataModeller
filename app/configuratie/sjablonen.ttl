@@ -25,11 +25,14 @@
 
 sjabloon:consistentiecontrole
     rdfs:label "Consistentiecontrole (sh:select)"@nl ;
-    rdfs:comment "Vocabulaire 3.1. Waarden: gebruikt (lijst van iri en variabele: de gebruikte attributen, zonder het getoetste attribuut), voorwaarde."@nl ;
+    rdfs:comment "Vocabulaire 3.1. Waarden: getoetst (variabelenaam van het getoetste attribuut als de voorwaarde het gebruikt, anders nee), gebruikt (lijst van iri en variabele: de gebruikte attributen, zonder het getoetste attribuut), voorwaarde."@nl ;
     rdfs:seeAlso sh:select ;
     rdf:value """
             SELECT $this ?value WHERE {
                 $this $PATH ?value .
+{{#getoetst}}
+                BIND (?value AS ?{{getoetst}})
+{{/getoetst}}
 {{#gebruikt}}
                 $this {{iri}} ?{{variabele}} .
 {{/gebruikt}}
