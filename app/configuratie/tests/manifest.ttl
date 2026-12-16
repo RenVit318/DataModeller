@@ -1,0 +1,73 @@
+# Testgevallen voor de metashapes (DM-004), in het manifestformaat van de W3C SHACL-testsuite.
+# Uitvoering: python tools/configuratie.py. De datagraaf krijgt eerst de analysefeiten
+# (dm:leest, dm:berekent) uit de SPARQL van eisen en regels (ADR 0003); daarna volgt validatie
+# met de metashapes, zonder regels. Vergelijking zoals in tools/conformiteit.py.
+
+@prefix ex:   <https://example.org/diertransport#> .
+@prefix meta: <https://w3id.org/datamodeller/metashape#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix dqv:  <http://www.w3.org/ns/dqv#> .
+@prefix mf:   <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sht:  <http://www.w3.org/ns/shacl-test#> .
+
+<> a mf:Manifest ;
+    rdfs:label "Testgevallen metashapes"@nl ;
+    mf:entries ( <#voorbeeld-zonder-meldingen> <#fout-voorbeeld> ) .
+
+<#voorbeeld-zonder-meldingen> a sht:Validate ;
+    rdfs:label "Het referentievoorbeeld Diertransport geeft geen meldingen"@nl ;
+    mf:action [ sht:dataGraph <diertransport.ttl> ; sht:shapesGraph <../metashapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#fout-voorbeeld> a sht:Validate ;
+    rdfs:label "Het bewust foute voorbeeld geeft per fout de juiste melding"@nl ;
+    rdfs:comment "Elke fout staat in fout-voorbeeld.ttl gemarkeerd met FOUT en de metashape die hem meldt. Zonder ?value in de SPARQL is sh:value de knoop zelf (SHACL 5.3.2)."@nl ;
+    mf:action [ sht:dataGraph <fout-voorbeeld.ttl> ; sht:shapesGraph <../metashapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result
+        [ a sh:ValidationResult ; sh:focusNode ex:opmerking ; sh:resultPath skos:definition ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:attribuut-definitie ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:laadvolume ; sh:resultPath skos:prefLabel ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:attribuut-naam ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:gemiddeld_gewicht_per_dier ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:berekend-meer-regels ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:afl-gemiddeld-gewicht ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:gemiddeld_gewicht_per_dier ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:berekend-meer-regels ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:afl-gemiddeld-gewicht-2 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:laadvolume ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:berekend-zonder-regel ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:laadvolume ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:dp-diertransport ; sh:resultPath dct:description ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:dataproduct-beschrijving ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:dp-diertransport ; sh:resultPath dct:title ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:dataproduct-titel ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:dp-diertransport ; sh:resultPath dct:publisher ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:dataproduct-uitgever ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:dier_bestaat_in_register ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:doorgeleverd-extern ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:stroom-ienr ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-gewicht-per-dier ; sh:resultPath dqv:inDimension ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:eis-dimensie ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-leeg ; sh:resultPath dqv:inDimension ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:eis-dimensie ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-leeg ; sh:resultPath dct:description ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-doel ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-leeg ; sh:resultPath sh:path ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:eis-getoetst-attribuut ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-gewicht-per-dier ; sh:resultPath sh:message ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-melding ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-leeg ; sh:resultPath sh:message ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-melding ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-leeg ; sh:resultPath sh:name ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-naam ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-leeg ; sh:resultPath sh:severity ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:eis-oordeel ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-aantal-dieren ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:eis-testgeval-faalt ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:eis-aantal-dieren ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-diernummer-bestaat ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:eis-testgeval-faalt ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:eis-diernummer-bestaat ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-leeg ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:eis-testgeval-faalt ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:eis-leeg ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-diernummer-bestaat ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:eis-testgeval-slaagt ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:eis-diernummer-bestaat ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-leeg ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:eis-testgeval-slaagt ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:eis-leeg ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:eis-gewicht-per-dier ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:eis-toetst-zonder-input ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:gemiddeld_gewicht_per_dier ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:Dier ; sh:resultPath skos:definition ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:gegevensverzameling-definitie ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:Laadruimte ; sh:resultPath skos:definition ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:gegevensverzameling-definitie ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:Laadruimte ; sh:resultPath skos:prefLabel ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:gegevensverzameling-naam ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:aantal_dieren ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:input-wordt-berekend ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:afl-aantal ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:laadvolume ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:overbodig ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:laadvolume ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:opmerking ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:overbodig ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:opmerking ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:afl-gemiddeld-gewicht-2 ; sh:resultPath rdfs:label ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:regel-naam ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:afl-gemiddeld-gewicht-2 ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:regel-testgeval ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:afl-gemiddeld-gewicht-2 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:stroom-leeg ; sh:resultPath dct:description ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:stroom-beschrijving ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:stroom-fax ; sh:resultPath dct:conformsTo ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:stroom-shapes ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:stroom-leeg ; sh:resultPath dct:conformsTo ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:stroom-shapes ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:stroom-leeg ; sh:resultPath dct:title ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:stroom-titel ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:stroom-fax ; sh:resultPath dct:type ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:stroom-type ; sh:sourceConstraintComponent sh:InConstraintComponent ; sh:value ex:Fax ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:stroom-leeg ; sh:resultPath dct:type ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:stroom-type ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:stroom-ienr ; sh:resultPath dct:publisher ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:stroom-uitgever ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:stroom-leeg ; sh:resultPath dct:publisher ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:stroom-uitgever ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ]
+ ] ;
+    mf:status sht:approved .

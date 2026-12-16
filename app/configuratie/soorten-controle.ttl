@@ -1,0 +1,164 @@
+# Catalogus van soorten controle (PSA 4.5): configuratie van de app.
+# Een soort controle is een invulhulp: een formulier met parameters, een advies voor de
+# dimensie en een vertaling naar een SHACL-constraint. Deze catalogus gaat NIET mee in het
+# specificatiepakket; in het pakket is de soort zichtbaar als de SHACL constraint component.
+#
+# Opbouw per soort (ADR 0003):
+#   skos:prefLabel, skos:definition   naam en uitleg in de app
+#   dm:constraintComponent            de SHACL constraint component(en) in het pakket
+#   dm:standaardDimensie              advies voor dqv:inDimension (NORA, open punt O1)
+#   dm:stroomtype                     bij welk soort stroom de eis hoort (Bericht: shapes.ttl,
+#                                     Opvraging of Deskundigenbeoordeling: shapes-extern.ttl)
+#   sh:parameter                      de velden van het formulier, in sh:order:
+#                                     - sh:path een SHACL-term: de waarde komt als die term op de eis;
+#                                     - sh:path dm:voorwaarde of dm:leest, met sh:varName: de waarde
+#                                       gaat naar het sjabloon (dm:sjabloon) met die variabelenaam.
+#   dm:sjabloon                       het sjabloon voor sh:select (sjablonen.ttl)
+# Welke soorten in de PoC zitten, staat in de verzameling soort:PoC.
+
+@prefix soort:    <https://w3id.org/datamodeller/soort-controle#> .
+@prefix sjabloon: <https://w3id.org/datamodeller/sjabloon#> .
+@prefix stroom:   <https://w3id.org/datamodeller/stroomtype#> .
+@prefix dm:       <https://w3id.org/datamodeller#> .
+@prefix nora:     <https://example.org/nora-placeholder#> .
+@prefix rdf:      <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:      <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:     <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+
+soort: a skos:ConceptScheme ;
+    skos:prefLabel "Soorten controle"@nl ;
+    skos:definition "De soorten controle die de app als invulhulp aanbiedt."@nl ;
+    skos:hasTopConcept soort:Definitie , soort:Formaatcontrole , soort:Lengtecontrole ,
+        soort:Bereikcontrole , soort:Consistentiecontrole , soort:Referentiecontrole ,
+        soort:ExterneBeoordeling .
+
+soort:PoC a skos:Collection ;
+    skos:prefLabel "Soorten controle in de PoC"@nl ;
+    skos:member soort:Definitie , soort:Formaatcontrole , soort:Lengtecontrole ,
+        soort:Bereikcontrole , soort:Consistentiecontrole , soort:Referentiecontrole ,
+        soort:ExterneBeoordeling .
+
+# Definitie: geen kwaliteitseis maar de attribuutdefinitie in model.ttl (PSA 4.1).
+# Het datatype kiest de gebruiker uit de tabel Datatypen in PSA 4.1.
+
+soort:Definitie a skos:Concept ;
+    skos:inScheme soort: ;
+    skos:prefLabel "Definitie"@nl ;
+    skos:definition "Datatype, verplicht, meervoudigheid en waardelijst van een attribuut. Zit in de attribuutdefinitie, niet in een aparte eis."@nl ;
+    dm:constraintComponent sh:DatatypeConstraintComponent , sh:MinCountConstraintComponent ,
+        sh:MaxCountConstraintComponent , sh:InConstraintComponent , sh:ClassConstraintComponent ,
+        sh:NodeKindConstraintComponent ;
+    dm:standaardDimensie nora:Compleetheid , nora:Juistheid ;
+    sh:parameter
+        [ sh:path sh:datatype ; sh:order 1 ; sh:optional true ;
+          sh:name "Datatype"@nl ] ,
+        [ sh:path sh:minCount ; sh:order 2 ; sh:optional true ; sh:in ( 0 1 ) ;
+          sh:name "Verplicht"@nl ;
+          sh:description "1 als het attribuut verplicht is, anders 0 (of weglaten)."@nl ] ,
+        [ sh:path sh:maxCount ; sh:order 3 ; sh:optional true ; sh:in ( 1 ) ;
+          sh:name "Hoogstens één waarde"@nl ;
+          sh:description "1 als het attribuut één waarde heeft; weglaten bij meer waarden."@nl ] ,
+        [ sh:path sh:in ; sh:order 4 ; sh:optional true ;
+          sh:name "Waardelijst"@nl ;
+          sh:description "De begrippen uit een skos:ConceptScheme; de lijst zelf komt in dct:source."@nl ] ,
+        [ sh:path sh:class ; sh:order 5 ; sh:optional true ;
+          sh:name "Verwijzing naar gegevensverzameling"@nl ;
+          sh:description "Met sh:nodeKind sh:IRI."@nl ] ,
+        [ sh:path sh:nodeKind ; sh:order 6 ; sh:optional true ; sh:in ( sh:IRI ) ;
+          sh:name "Soort knoop"@nl ] .
+
+# Kwaliteitseisen op de berichtstroom (shapes.ttl)
+
+soort:Formaatcontrole a skos:Concept ;
+    skos:inScheme soort: ;
+    skos:prefLabel "Formaatcontrole"@nl ;
+    skos:definition "De tekst van de waarde volgt een patroon (reguliere expressie)."@nl ;
+    dm:constraintComponent sh:PatternConstraintComponent ;
+    dm:standaardDimensie nora:Juistheid ;
+    dm:stroomtype stroom:Bericht ;
+    sh:parameter
+        [ sh:path sh:pattern ; sh:order 1 ; sh:datatype xsd:string ;
+          sh:name "Patroon"@nl ;
+          sh:description "Reguliere expressie volgens XPath, zoals ^[0-9]{4}[A-Z]{2}$ voor een postcode."@nl ] ,
+        [ sh:path sh:flags ; sh:order 2 ; sh:optional true ; sh:datatype xsd:string ;
+          sh:name "Opties"@nl ;
+          sh:description "Bijvoorbeeld i: hoofdletters en kleine letters gelijk."@nl ] .
+
+soort:Lengtecontrole a skos:Concept ;
+    skos:inScheme soort: ;
+    skos:prefLabel "Lengtecontrole"@nl ;
+    skos:definition "Het aantal tekens van de waarde ligt tussen een minimum en een maximum."@nl ;
+    dm:constraintComponent sh:MinLengthConstraintComponent , sh:MaxLengthConstraintComponent ;
+    dm:standaardDimensie nora:Juistheid ;
+    dm:stroomtype stroom:Bericht ;
+    sh:parameter
+        [ sh:path sh:minLength ; sh:order 1 ; sh:optional true ; sh:datatype xsd:integer ;
+          sh:name "Minimaal aantal tekens"@nl ] ,
+        [ sh:path sh:maxLength ; sh:order 2 ; sh:optional true ; sh:datatype xsd:integer ;
+          sh:name "Maximaal aantal tekens"@nl ] .
+
+soort:Bereikcontrole a skos:Concept ;
+    skos:inScheme soort: ;
+    skos:prefLabel "Bereikcontrole"@nl ;
+    skos:definition "De waarde ligt binnen een onder- en bovengrens."@nl ;
+    dm:constraintComponent sh:MinInclusiveConstraintComponent , sh:MaxInclusiveConstraintComponent ,
+        sh:MinExclusiveConstraintComponent , sh:MaxExclusiveConstraintComponent ;
+    dm:standaardDimensie nora:Juistheid ;
+    dm:stroomtype stroom:Bericht ;
+    sh:parameter
+        [ sh:path sh:minInclusive ; sh:order 1 ; sh:optional true ;
+          sh:name "Ondergrens (telt mee)"@nl ] ,
+        [ sh:path sh:maxInclusive ; sh:order 2 ; sh:optional true ;
+          sh:name "Bovengrens (telt mee)"@nl ] ,
+        [ sh:path sh:minExclusive ; sh:order 3 ; sh:optional true ;
+          sh:name "Ondergrens (telt niet mee)"@nl ] ,
+        [ sh:path sh:maxExclusive ; sh:order 4 ; sh:optional true ;
+          sh:name "Bovengrens (telt niet mee)"@nl ] .
+
+soort:Consistentiecontrole a skos:Concept ;
+    skos:inScheme soort: ;
+    skos:prefLabel "Consistentiecontrole"@nl ;
+    skos:definition "Een voorwaarde over het getoetste attribuut en andere attributen van dezelfde knoop, in rekenmachine-notatie. Ook voor een rekenkundige controle met een tolerantie."@nl ;
+    dm:constraintComponent sh:SPARQLConstraintComponent ;
+    dm:standaardDimensie nora:Consistentie ;
+    dm:stroomtype stroom:Bericht ;
+    dm:sjabloon sjabloon:consistentiecontrole ;
+    sh:parameter
+        [ sh:path dm:voorwaarde ; sh:varName "voorwaarde" ; sh:order 1 ; sh:datatype xsd:string ;
+          sh:name "Voorwaarde"@nl ;
+          sh:description "Waar of onwaar, zoals gemiddeld_gewicht_per_dier <= 1000. De eis faalt als de voorwaarde onwaar is."@nl ] .
+
+# Kwaliteitseisen op een externe stroom (shapes-extern.ttl, PSA 5.3)
+
+soort:Referentiecontrole a skos:Concept ;
+    skos:inScheme soort: ;
+    skos:prefLabel "Referentiecontrole"@nl ;
+    skos:definition "De waarde komt voor in een register. De opgevraagde uitkomst (ja/nee) staat in een attribuut van de externe stroom; de eis faalt als die ontbreekt of onwaar is."@nl ;
+    dm:constraintComponent sh:SPARQLConstraintComponent ;
+    dm:standaardDimensie nora:Juistheid ;
+    dm:stroomtype stroom:Opvraging , stroom:Deskundigenbeoordeling ;
+    dm:sjabloon sjabloon:referentiecontrole ;
+    sh:parameter
+        [ sh:path dm:leest ; sh:varName "opgevraagd" ; sh:order 1 ; sh:class rdf:Property ;
+          sh:name "Opgevraagd attribuut"@nl ;
+          sh:description "Het ja/nee-attribuut van de externe stroom met de uitkomst van de opvraging."@nl ] .
+
+soort:ExterneBeoordeling a skos:Concept ;
+    skos:inScheme soort: ;
+    skos:prefLabel "Externe beoordeling"@nl ;
+    skos:definition "Een oordeel van buiten, zoals een deskundige of laboratorium, ligt binnen de toegestane waarden. Het getoetste attribuut is het attribuut van de externe stroom zelf."@nl ;
+    dm:constraintComponent sh:InConstraintComponent , sh:HasValueConstraintComponent ,
+        sh:MinInclusiveConstraintComponent , sh:MaxInclusiveConstraintComponent ;
+    dm:standaardDimensie nora:Plausibiliteit ;
+    dm:stroomtype stroom:Opvraging , stroom:Deskundigenbeoordeling ;
+    sh:parameter
+        [ sh:path sh:in ; sh:order 1 ; sh:optional true ;
+          sh:name "Toegestane waarden"@nl ] ,
+        [ sh:path sh:hasValue ; sh:order 2 ; sh:optional true ;
+          sh:name "Vereiste waarde"@nl ] ,
+        [ sh:path sh:minInclusive ; sh:order 3 ; sh:optional true ;
+          sh:name "Ondergrens (telt mee)"@nl ] ,
+        [ sh:path sh:maxInclusive ; sh:order 4 ; sh:optional true ;
+          sh:name "Bovengrens (telt mee)"@nl ] .

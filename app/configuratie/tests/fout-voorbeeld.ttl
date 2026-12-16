@@ -1,0 +1,265 @@
+# Bewust fout voorbeeld voor de metashapes (DM-004): het voorbeeld Diertransport, ingekort tot
+# één bestand, met per controle minstens één fout. Elke fout staat aangegeven met FOUT en de
+# metashape die hem moet melden. Alles zonder FOUT is gelijk aan het referentievoorbeeld.
+
+@prefix ex:     <https://example.org/diertransport#> .
+@prefix nora:   <https://example.org/nora-placeholder#> .
+@prefix stroom: <https://w3id.org/datamodeller/stroomtype#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix dcat:   <http://www.w3.org/ns/dcat#> .
+@prefix dqv:    <http://www.w3.org/ns/dqv#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix mf:     <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sht:    <http://www.w3.org/ns/shacl-test#> .
+
+# --- pakket.ttl -------------------------------------------------------------------------------
+
+# FOUT meta:dataproduct-titel, meta:dataproduct-beschrijving, meta:dataproduct-uitgever.
+ex:dp-diertransport a dcat:Dataset ;
+    dct:conformsTo ex:Output-Diertransport , ex:Output-Dier ;
+    prov:wasDerivedFrom ex:stroom-melding , ex:stroom-ienr , ex:stroom-leeg , ex:stroom-fax .
+
+# FOUT meta:stroom-type, meta:stroom-uitgever, meta:stroom-beschrijving, meta:stroom-titel,
+# meta:stroom-shapes: een stroom zonder beschrijving.
+ex:stroom-leeg a dcat:Dataset .
+
+# FOUT meta:stroom-type (geen type uit de waardelijst) en meta:stroom-shapes.
+ex:stroom-fax a dcat:Dataset ;
+    dct:title "Fax van de dierenarts"@nl ;
+    dct:description "Verklaring die per fax binnenkomt."@nl ;
+    dct:type ex:Fax ;
+    dct:publisher ex:Dierenarts .
+
+ex:stroom-melding a dcat:Dataset ;
+    dct:title "Diertransportmelding"@nl ;
+    dct:description "Melding die de vervoerder vóór vertrek uit zijn planningssysteem verstuurt."@nl ;
+    dct:type stroom:Bericht ;
+    dct:publisher ex:Vervoerder ;
+    dct:conformsTo ex:Herkomst-Diertransport , ex:Herkomst-Dier .
+
+# FOUT meta:stroom-uitgever: externe stroom zonder dct:publisher (PSA 4.2, B11).
+ex:stroom-ienr a dcat:Dataset ;
+    dct:title "Opvraging I&R-register"@nl ;
+    dct:description "Per diernummer wordt opgevraagd of het dier in het I&R-register staat."@nl ;
+    dct:type stroom:Opvraging ;
+    dct:conformsTo ex:Extern-Dier .
+
+# --- model.ttl --------------------------------------------------------------------------------
+
+ex:Diertransport a rdfs:Class ;
+    skos:prefLabel "Diertransport"@nl ;
+    skos:definition "Eén transport van levende dieren."@nl .
+
+# FOUT meta:gegevensverzameling-definitie: geen skos:definition.
+ex:Dier a rdfs:Class ;
+    skos:prefLabel "Dier"@nl .
+
+# FOUT meta:gegevensverzameling-naam en meta:gegevensverzameling-definitie.
+ex:Laadruimte a rdfs:Class .
+
+# FOUT meta:input-wordt-berekend: komt binnen via de melding én wordt berekend (ex:afl-aantal).
+ex:aantal_dieren a rdf:Property ;
+    skos:prefLabel "Aantal dieren"@nl ;
+    skos:definition "Het aantal levende dieren dat in het transport wordt vervoerd."@nl .
+
+ex:def-aantal_dieren a sh:PropertyShape ;
+    sh:path ex:aantal_dieren ; sh:datatype xsd:integer ;
+    sh:minCount 1 ; sh:maxCount 1 ; sh:severity sh:Violation .
+
+ex:totaalgewicht a rdf:Property ;
+    skos:prefLabel "Totaalgewicht"@nl ;
+    skos:definition "Het gezamenlijke gewicht van de vervoerde dieren."@nl .
+
+ex:def-totaalgewicht a sh:PropertyShape ;
+    sh:path ex:totaalgewicht ; sh:datatype xsd:decimal ;
+    sh:minCount 1 ; sh:maxCount 1 ; sh:severity sh:Violation .
+
+# FOUT meta:berekend-meer-regels: berekend door ex:afl-gemiddeld-gewicht en ex:afl-gemiddeld-gewicht-2.
+ex:gemiddeld_gewicht_per_dier a rdf:Property ;
+    skos:prefLabel "Gemiddeld gewicht per dier"@nl ;
+    skos:definition "Het totaalgewicht gedeeld door het aantal dieren."@nl .
+
+ex:def-gemiddeld_gewicht_per_dier a sh:PropertyShape ;
+    sh:path ex:gemiddeld_gewicht_per_dier ; sh:datatype xsd:decimal ;
+    sh:maxCount 1 ; sh:severity sh:Violation .
+
+# FOUT meta:attribuut-definitie en meta:overbodig: geen definitie; alleen input, door niets gebruikt.
+ex:opmerking a rdf:Property ;
+    skos:prefLabel "Opmerking"@nl .
+
+ex:def-opmerking a sh:PropertyShape ;
+    sh:path ex:opmerking ; sh:datatype xsd:string ;
+    sh:maxCount 1 ; sh:severity sh:Violation .
+
+# FOUT meta:berekend-zonder-regel en meta:overbodig: in geen stroom, geen regel, door niets gebruikt.
+# FOUT meta:attribuut-naam: geen skos:prefLabel.
+ex:laadvolume a rdf:Property ;
+    skos:definition "De inhoud van de laadruimte."@nl .
+
+ex:dier a rdf:Property ;
+    skos:prefLabel "Dier"@nl ;
+    skos:definition "Een dier in het transport."@nl .
+
+ex:def-dier a sh:PropertyShape ;
+    sh:path ex:dier ; sh:class ex:Dier ; sh:nodeKind sh:IRI ;
+    sh:minCount 1 ; sh:severity sh:Violation .
+
+ex:diernummer a rdf:Property ;
+    skos:prefLabel "Diernummer"@nl ;
+    skos:definition "Uniek nummer waarmee een dier in het I&R-register is geregistreerd."@nl .
+
+ex:def-diernummer a sh:PropertyShape ;
+    sh:path ex:diernummer ; sh:datatype xsd:string ;
+    sh:minCount 1 ; sh:maxCount 1 ; sh:severity sh:Violation .
+
+# FOUT meta:doorgeleverd-extern: komt via de opvraging binnen en staat in de output.
+ex:dier_bestaat_in_register a rdf:Property ;
+    skos:prefLabel "Dier bestaat in register"@nl ;
+    skos:definition "Of het diernummer in het I&R-register voorkomt."@nl .
+
+ex:def-dier_bestaat_in_register a sh:PropertyShape ;
+    sh:path ex:dier_bestaat_in_register ; sh:datatype xsd:boolean ;
+    sh:minCount 1 ; sh:maxCount 1 ; sh:severity sh:Violation .
+
+# --- shapes.ttl -------------------------------------------------------------------------------
+
+ex:prefixen sh:declare [
+    sh:prefix "ex" ;
+    sh:namespace "https://example.org/diertransport#"^^xsd:anyURI ] .
+
+ex:Herkomst-Diertransport a sh:NodeShape ;
+    sh:targetClass ex:Diertransport ;
+    sh:property ex:def-aantal_dieren , ex:def-totaalgewicht , ex:def-dier , ex:def-opmerking ,
+                ex:eis-aantal-dieren , ex:eis-gewicht-per-dier , ex:eis-leeg .
+
+ex:Herkomst-Dier a sh:NodeShape ;
+    sh:targetClass ex:Dier ;
+    sh:property ex:def-diernummer .
+
+# FOUT meta:eis-testgeval-faalt: alleen een testgeval dat moet slagen.
+ex:eis-aantal-dieren a sh:PropertyShape , dqv:Metric ;
+    sh:name "Aantal dieren binnen bereik"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:minInclusive 1 ; sh:maxInclusive 500 ;
+    sh:severity sh:Violation ;
+    sh:message "Het aantal dieren ligt niet tussen 1 en 500."@nl ;
+    dct:description "Een transport heeft 1 tot en met 500 dieren."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-toetst-zonder-input: toetst het berekende gemiddelde in plaats van het totaalgewicht.
+# FOUT meta:eis-dimensie: geen dqv:inDimension.  FOUT meta:eis-melding: geen sh:message.
+ex:eis-gewicht-per-dier a sh:PropertyShape , dqv:Metric ;
+    sh:name "Gewicht per dier plausibel"@nl ;
+    sh:path ex:gemiddeld_gewicht_per_dier ;
+    sh:maxInclusive 1000 ;
+    sh:severity sh:Warning ;
+    dct:description "Een gemiddeld gewicht boven 1000 kg per dier wijst op een invoerfout."@nl .
+
+# FOUT meta:eis-getoetst-attribuut, meta:eis-oordeel, meta:eis-dimensie, meta:eis-naam,
+# meta:eis-doel, meta:eis-melding, meta:eis-testgeval-slaagt, meta:eis-testgeval-faalt:
+# een eis die alleen bestaat.
+ex:eis-leeg a sh:PropertyShape , dqv:Metric .
+
+ex:Verwerking-Diertransport a sh:NodeShape ;
+    sh:targetClass ex:Diertransport ;
+    sh:rule ex:afl-gemiddeld-gewicht , ex:afl-gemiddeld-gewicht-2 , ex:afl-aantal .
+
+ex:afl-gemiddeld-gewicht a sh:SPARQLRule ;
+    rdfs:label "Gemiddeld gewicht per dier"@nl ;
+    sh:order 1 ;
+    sh:condition ex:def-aantal_dieren , ex:def-totaalgewicht , ex:eis-aantal-dieren ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:gemiddeld_gewicht_per_dier ?gemiddeld_gewicht_per_dier }
+        WHERE {
+            $this ex:totaalgewicht ?totaalgewicht ;
+                  ex:aantal_dieren ?aantal_dieren .
+            BIND ((?totaalgewicht / ?aantal_dieren) AS ?gemiddeld_gewicht_per_dier)
+        }""" .
+
+# FOUT meta:regel-naam: geen rdfs:label.  FOUT meta:regel-testgeval: geen testgeval.
+ex:afl-gemiddeld-gewicht-2 a sh:SPARQLRule ;
+    sh:order 1 ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:gemiddeld_gewicht_per_dier ?gemiddeld_gewicht_per_dier }
+        WHERE {
+            $this ex:totaalgewicht ?totaalgewicht .
+            BIND ((?totaalgewicht / 10) AS ?gemiddeld_gewicht_per_dier)
+        }""" .
+
+ex:afl-aantal a sh:SPARQLRule ;
+    rdfs:label "Aantal dieren geteld"@nl ;
+    sh:order 1 ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:aantal_dieren ?aantal_dieren }
+        WHERE {
+            { SELECT $this (COUNT(?d) AS ?aantal_dieren) WHERE { $this ex:dier ?d } GROUP BY $this }
+        }""" .
+
+# --- shapes-extern.ttl ------------------------------------------------------------------------
+
+ex:prefixen-extern sh:declare [
+    sh:prefix "ex" ;
+    sh:namespace "https://example.org/diertransport#"^^xsd:anyURI ] .
+
+ex:Extern-Dier a sh:NodeShape ;
+    sh:targetClass ex:Dier ;
+    sh:property ex:def-dier_bestaat_in_register , ex:eis-diernummer-bestaat .
+
+# FOUT meta:eis-testgeval-slaagt en meta:eis-testgeval-faalt: geen testgevallen.
+ex:eis-diernummer-bestaat a sh:PropertyShape , dqv:Metric ;
+    sh:name "Diernummer bestaat in het register"@nl ;
+    sh:path ex:diernummer ;
+    sh:severity sh:Violation ;
+    sh:message "Het diernummer komt niet voor in het I&R-register."@nl ;
+    dct:description "Een bericht over een onbekend dier mag niet worden verwerkt."@nl ;
+    dqv:inDimension nora:ClassificatieJuistheid ;
+    sh:sparql [
+        sh:prefixes ex:prefixen-extern ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                FILTER NOT EXISTS { $this ex:dier_bestaat_in_register true }
+            }""" ] .
+
+# --- shapes-output.ttl ------------------------------------------------------------------------
+
+ex:Output-Diertransport a sh:NodeShape ;
+    sh:targetClass ex:Diertransport ;
+    sh:property ex:def-aantal_dieren , ex:def-gemiddeld_gewicht_per_dier , ex:def-dier .
+
+ex:Output-Dier a sh:NodeShape ;
+    sh:targetClass ex:Dier ;
+    sh:property ex:def-diernummer , ex:def-dier_bestaat_in_register .
+
+# --- tests/manifest.ttl (alleen wat de metashapes lezen) -------------------------------------
+
+ex:test-aantal-slaagt a sht:Validate ;
+    dct:subject ex:eis-aantal-dieren ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] .
+
+ex:test-gewicht-slaagt a sht:Validate ;
+    dct:subject ex:eis-gewicht-per-dier ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] .
+
+ex:test-gewicht-faalt a sht:Validate ;
+    dct:subject ex:eis-gewicht-per-dier ;
+    mf:result [ a sh:ValidationReport ; sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:t3 ;
+            sh:sourceShape ex:eis-gewicht-per-dier ] ] .
+
+ex:test-afleiding a sht:Validate ;
+    dct:subject ex:afl-gemiddeld-gewicht ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] .
+
+ex:test-afleiding-aantal a sht:Validate ;
+    dct:subject ex:afl-aantal ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] .

@@ -1,0 +1,60 @@
+# Sjablonen voor de generator: configuratie van de app (ADR 0003).
+# Gaat NIET mee in het specificatiepakket.
+#
+# Notatie: Mustache (https://mustache.github.io/mustache.5.html), deze deelverzameling:
+#   {{naam}}                 waarde invullen, zonder escaping
+#   {{#lijst}} ... {{/lijst}} herhalen per element; bij ja/nee: alleen als ja
+#   {{^naam}} ... {{/naam}}  alleen als de lijst leeg is of de waarde nee
+# Een sectietag alleen op een regel verdwijnt met die hele regel (standalone-regel van Mustache).
+# Geen partials, geen lambda's, geen {{{ }}} of {{& }} (er wordt nooit ge-escapet).
+#
+# De tekst (rdf:value) is precies de waarde van de literal in het pakket, inclusief het
+# eerste regeleinde en de inspringing, zodat de export isomorf is met het voorbeeld (DM-006).
+# Waarden die de generator meegeeft:
+#   iri          de IRI als prefixnaam volgens sh:declare van het pakket, zoals ex:totaalgewicht
+#   variabele    de variabelenaam (lokale naam van de attribuut-IRI)
+#   voorwaarde, formule   de vertaling naar SPARQL (Vocabulaire 4.2), zonder buitenste haakjes
+#   eerste, laatste       ja/nee per element van een lijst
+# Lijsten staan in de volgorde waarin de variabelen voor het eerst in de formule of voorwaarde
+# voorkomen.
+
+@prefix sjabloon: <https://w3id.org/datamodeller/sjabloon#> .
+@prefix rdf:      <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:     <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+
+sjabloon:consistentiecontrole
+    rdfs:label "Consistentiecontrole (sh:select)"@nl ;
+    rdfs:comment "Vocabulaire 3.1. Waarden: gebruikt (lijst van iri en variabele: de gebruikte attributen, zonder het getoetste attribuut), voorwaarde."@nl ;
+    rdfs:seeAlso sh:select ;
+    rdf:value """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+{{#gebruikt}}
+                $this {{iri}} ?{{variabele}} .
+{{/gebruikt}}
+                FILTER (!({{voorwaarde}}))
+            }""" .
+
+sjabloon:referentiecontrole
+    rdfs:label "Referentiecontrole (sh:select)"@nl ;
+    rdfs:comment "Vocabulaire 3.1. Waarden: opgevraagd (iri van het ja/nee-attribuut van de externe stroom)."@nl ;
+    rdfs:seeAlso sh:select ;
+    rdf:value """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                FILTER NOT EXISTS { $this {{opgevraagd}} true }
+            }""" .
+
+sjabloon:afleidingsregel
+    rdfs:label "Afleidingsregel (sh:construct)"@nl ;
+    rdfs:comment "Vocabulaire 3.2. Waarden: berekend_iri en berekend_variabele (het berekende attribuut), gelezen (lijst van iri, variabele, eerste en laatste: de gelezen attributen), formule."@nl ;
+    rdfs:seeAlso sh:construct ;
+    rdf:value """
+        CONSTRUCT { $this {{berekend_iri}} ?{{berekend_variabele}} }
+        WHERE {
+{{#gelezen}}
+            {{#eerste}}$this{{/eerste}}{{^eerste}}     {{/eerste}} {{iri}} ?{{variabele}}{{#laatste}} .{{/laatste}}{{^laatste}} ;{{/laatste}}
+{{/gelezen}}
+            BIND (({{formule}}) AS ?{{berekend_variabele}})
+        }""" .
