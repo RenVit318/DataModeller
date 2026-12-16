@@ -218,7 +218,7 @@ describe('referentievoorbeeld Diertransport', () => {
   it('de voorwaarde van de consistentiecontrole geeft de FILTER uit shapes.ttl', () => {
     const o = ontleedVoorwaarde('gemiddeld_gewicht_per_dier <= 1000');
     expect(o.ok && o.variabelen).toEqual(['gemiddeld_gewicht_per_dier']);
-    expect(shapes).toContain(`FILTER (!(${v('gemiddeld_gewicht_per_dier <= 1000')}))`);
+    expect(shapes).toContain(`FILTER (!COALESCE(${v('gemiddeld_gewicht_per_dier <= 1000')}, false))`);
   });
 });
 
