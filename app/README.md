@@ -36,3 +36,7 @@ Staat Chromium al ergens anders, zet dan `PW_CHROMIUM` op het pad van het progra
 ## Formuleparser (DM-005)
 
 `ontleedFormule(tekst)` (afleidingsregel, niveau `som`) en `ontleedVoorwaarde(tekst)` (consistentiecontrole, niveau `expressie`) volgen de grammatica in `docs/Vocabulaire.md` 4.1. Ze geven `{ ok: true, boom, sparql, variabelen }` of `{ ok: false, fout: { melding, positie } }`. `sparql` is de vertaling volgens Vocabulaire 4.2, met alleen de haakjes die SPARQL nodig heeft en het prefix `math:`; `variabelen` zijn de gebruikte namen in volgorde van eerste gebruik. De melding is in gewoon Nederlands; `positie` telt tekens vanaf 0.
+
+## Generator (DM-006)
+
+`genereer({ spec, manifest, testbestanden, werkbestand }, { versie, datum })` in `src/lib/kern/generator.ts` maakt van de specificatie (één graaf, zonder vastgelegd bestand per triple) de bestanden van PSA 5.1 plus het werkbestand. Hij laat `dm:`-triples weg uit het pakket, maakt de SPARQL van eisen met een voorwaarde en regels met een formule uit de sjablonen in `configuratie/sjablonen.ttl`, zet de formule in `rdfs:comment` van de regel, leidt `sh:condition`, `sh:order` en `dct:requires` af (`afhankelijkheden.ts`) en weigert bij een kringloop (`blokkeertExport`), een formulefout of een onbekend attribuut. Uitvoer: `{ ok: true, pakket, werkbestand, overig, weggelaten }` of `{ ok: false, blokkades }`. De Turtle komt uit `turtle.ts`: per onderwerp gegroepeerd, lege knopen als `[ ... ]`, lijsten als `( ... )`, SPARQL als `"""..."""` en IRI's in het pakket relatief.
