@@ -74,7 +74,7 @@ De sjabloontekst (`rdf:value`) is precies de waarde van de literal in het pakket
 
 | Optie | Voor | Tegen |
 | --- | --- | --- |
-| Configuratie in Turtle met SKOS/SHACL en zes `dm:`-termen (gekozen) | "Regels zijn data" (PSA 3); dezelfde engine voert metashapes uit; vervangbaar zonder release (PSA 5) | Zes eigen termen in de app |
+| Configuratie in Turtle met SKOS/SHACL en zes `dm:`-termen (gekozen) | "Regels zijn data" (PSA 3); dezelfde engine voert metashapes uit; vervangbaar zonder release (PSA 5; vanaf versie 1, ADR 0008) | Zes eigen termen in de app |
 | Configuratie in JSON of TypeScript | Geen eigen termen | Niet met SHACL uit te voeren; tweede formaat naast RDF |
 | Analyse in SPARQL op de tekst van de queries (regex) | Geen analysefeiten nodig | Kwetsbaar: prefixen, opmaak en hand geschreven pakketten |
 | Sjabloon met eigen notatie of als code | Volledige vrijheid | Eigen parser; Mustache is een bestaande, kleine, logicaloze notatie met implementaties in TypeScript en Python |
@@ -86,6 +86,8 @@ De sjabloontekst (`rdf:value`) is precies de waarde van de literal in het pakket
    *Opgepakt in DM-026:* de producteigenaar staat de zes termen voorlopig toe (besluit 1, 16-12-2026). De PSA (inleiding, 5.1, B26) zei wel "`dm:` alleen in het werkbestand"; het voorstel past PSA, Vocabulaire 6 en `CLAUDE.md` daarop aan.
 2. Vocabulaire 3.1 noemt bij Externe beoordeling "Het attribuut uit de externe stroom" als gebruikt attribuut, maar een SHACL Core-constraint toetst zijn eigen `sh:path`. In de catalogus is het getoetste attribuut daarom het attribuut van de externe stroom zelf, zonder gebruikte attributen.
 3. PSA 4.5 geeft Juistheid als advies voor Referentiecontrole; het voorbeeld gebruikt Classificatie-juistheid. Het advies blijft Juistheid; de gebruiker kiest.
+4. PSA 5 zegt dat de configuratie als bestanden wordt geladen en zonder release te vervangen is. In de PoC zit ze in de bundel (Vite `?raw`).
+   *Opgepakt in DM-043:* ADR 0008 legt vast dat de PoC bundelt en dat de app vanaf versie 1 de bestanden laadt; een voorstel-PR past PSA 5 daarop aan.
 
 ## Toetsing
 
