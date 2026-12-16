@@ -11,6 +11,7 @@ import { Store } from 'n3';
 import { leesAfhankelijkheidsinvoer, leidAfhankelijkhedenAf, pasAfhankelijkhedenToe } from '../kern/afhankelijkheden';
 import { GERESERVEERD, ontleedFormule, ontleedVoorwaarde, SJABLOONNAMEN } from '../kern/formule';
 import { voerRegelsUit } from '../kern/regels';
+import { metFunctienamen, schrijverVoor, type Schrijver } from '../kern/prefixen';
 import { prefixen as prefixRegels } from '../kern/sparql';
 import { valideer } from '../kern/valideren';
 import type { CatalogusParameter } from './catalogus';
@@ -101,9 +102,11 @@ const nieuweIri = (s: Specificatie, lokaal: string, teken = '-'): string => s.na
 
 const isExtern = (k: Kanaal | null): boolean => k !== null && k !== 'Bericht';
 
-/** Prefixed name per the sh:declare of the package (`ex:aantal_dieren`), else `<iri>`. */
-const verkort = (s: Specificatie, x: string): string =>
-  x.startsWith(s.namespace) && /^[A-Za-z_][\w-]*$/.test(x.slice(s.namespace.length)) ? `ex:${x.slice(s.namespace.length)}` : `<${x}>`;
+/**
+ * How to write IRIs in SPARQL whose sh:prefixes points to `knoop` (ADR 0011): with the prefixes
+ * declared there, adding ex, math or xsd when missing; there is no fixed prefix in code.
+ */
+const schrijver = (s: Specificatie, knoop: RDF.Term): Schrijver => schrijverVoor(s.spec, knoop, s.namespace);
 
 /** The sh:declare node for SPARQL in shapes.ttl or shapes-extern.ttl (Vocabulaire 2). */
 function prefixen(s: Specificatie, extern: boolean): string {
@@ -534,7 +537,7 @@ function stroomVoorEis(s: Specificatie, invoer: EisInvoer, typen: Kanaal[]): { i
 }
 
 /** The SPARQL of a requirement from its template (Vocabulaire 3.1), or null if the input is not complete. */
-function eisSparql(s: Specificatie, soortSjabloon: string, invoer: EisInvoer, varNamen: CatalogusParameter[]): string | null {
+function eisSparql(s: Specificatie, soortSjabloon: string, invoer: EisInvoer, varNamen: CatalogusParameter[], verkort: (x: string) => string): string | null {
   const opNaam = new Map([...s.attributen.keys()].map((a) => [lokaleNaam(a), a]));
   if (soortSjabloon === 'consistentiecontrole') {
     const p = varNamen.find((x) => x.varName === 'voorwaarde');
@@ -545,16 +548,16 @@ function eisSparql(s: Specificatie, soortSjabloon: string, invoer: EisInvoer, va
     const getoetst = invoer.getoetstAttribuut ? lokaleNaam(invoer.getoetstAttribuut) : null;
     const gebruikt = o.variabelen
       .filter((v) => v !== getoetst)
-      .map((v) => ({ iri: verkort(s, opNaam.get(v) ?? ''), variabele: v }));
+      .map((v) => ({ iri: verkort(opNaam.get(v) ?? ''), variabele: v }));
     // DM-030: bind the tested attribute when the condition uses it.
     const bindGetoetst = getoetst !== null && o.variabelen.includes(getoetst) ? getoetst : false;
-    return vulIn(sjabloon(soortSjabloon), { getoetst: bindGetoetst, gebruikt: lijst(gebruikt), voorwaarde: o.sparql });
+    return vulIn(sjabloon(soortSjabloon), { getoetst: bindGetoetst, gebruikt: lijst(gebruikt), voorwaarde: metFunctienamen(o.sparql, verkort) });
   }
   const context: Record<string, string> = {};
   for (const p of varNamen) {
     const w = invoer.parameters[p.sleutel];
     if (typeof w !== 'string' || !w) return null;
-    context[p.varName ?? p.sleutel] = p.soort === 'attribuut' ? verkort(s, w) : w;
+    context[p.varName ?? p.sleutel] = p.soort === 'attribuut' ? verkort(w) : w;
   }
   return vulIn(sjabloon(soortSjabloon), context);
 }
@@ -569,6 +572,8 @@ function schrijfEis(s: Specificatie, id: string, invoer: EisInvoer): void {
       if (q.object.termType === 'BlankNode') verwijderBron(s.spec, q.object);
     }
   }
+  // An existing requirement keeps its sh:prefixes (ADR 0011 point 4).
+  const eerderePrefixen = s.spec.getObjects(id, t('sh', 'sparql'), null).flatMap((c) => s.spec.getObjects(c, t('sh', 'prefixes'), null))[0];
   for (const c of s.spec.getObjects(id, t('sh', 'sparql'), null)) if (c.termType === 'BlankNode') verwijderBron(s.spec, c);
   zet(s.spec, id, t('sh', 'sparql'), null);
   voegToe(s.spec, id, t('rdf', 'type'), t('sh', 'PropertyShape'));
@@ -610,11 +615,14 @@ function schrijfEis(s: Specificatie, id: string, invoer: EisInvoer): void {
     for (const o of parameterWaarde(p, w)) voegToe(s.spec, id, iri(p.pad), o);
   }
   if (sjabloonIri) {
-    const sparql = eisSparql(s, sjabloonIri, invoer, soort.parameters.filter((p) => p.varName));
+    const knoop = eerderePrefixen ?? iri(prefixen(s, isExtern(stroom?.kanaal ?? null)));
+    const w = schrijver(s, knoop);
+    const sparql = eisSparql(s, sjabloonIri, invoer, soort.parameters.filter((p) => p.varName), w.naam);
     if (sparql !== null) {
+      w.bevestig();
       const c = nieuweKnoop();
       voegToe(s.spec, id, t('sh', 'sparql'), c);
-      voegToe(s.spec, c, t('sh', 'prefixes'), iri(prefixen(s, isExtern(stroom?.kanaal ?? null))));
+      voegToe(s.spec, c, t('sh', 'prefixes'), knoop);
       voegToe(s.spec, c, t('sh', 'select'), getypt(sparql, 'string'));
     }
   }
@@ -660,7 +668,9 @@ function schrijfRegel(s: Specificatie, id: string, invoer: AfleidingsregelInvoer
   const formule = invoer.formule.trim();
   zetTekst(s.spec, id, t('rdfs', 'comment'), formule ? `Formule: ${formule}` : '');
   zet(s.werkbestand, id, t('dm', 'formule'), formule ? getypt(formule, 'string') : null);
-  zetIri(s.spec, id, t('sh', 'prefixes'), prefixen(s, false));
+  // An existing rule keeps its sh:prefixes (ADR 0011 point 4).
+  const knoop = s.spec.getObjects(id, t('sh', 'prefixes'), null)[0] ?? iri(prefixen(s, false));
+  zet(s.spec, id, t('sh', 'prefixes'), knoop);
   zet(s.spec, id, t('sh', 'construct'), null);
 
   // Attached to the processing shape of the data collection of the computed attribute.
@@ -687,13 +697,15 @@ function schrijfRegel(s: Specificatie, id: string, invoer: AfleidingsregelInvoer
   const o = ontleedFormule(formule);
   const opNaam = new Map([...s.attributen.keys()].map((a) => [lokaleNaam(a), a]));
   if (!o.ok || o.variabelen.some((v) => !opNaam.has(v))) return;
-  const gelezen = o.variabelen.map((v) => ({ iri: verkort(s, opNaam.get(v) ?? ''), variabele: v }));
+  const w = schrijver(s, knoop);
+  const gelezen = o.variabelen.map((v) => ({ iri: w.naam(opNaam.get(v) ?? ''), variabele: v }));
   const tekst = vulIn(sjabloon('afleidingsregel'), {
-    berekend_iri: verkort(s, invoer.berekendAttribuut),
+    berekend_iri: w.naam(invoer.berekendAttribuut),
     berekend_variabele: lokaleNaam(invoer.berekendAttribuut),
     gelezen: lijst(gelezen),
-    formule: o.sparql,
+    formule: metFunctienamen(o.sparql, w.naam),
   });
+  w.bevestig();
   voegToe(s.spec, id, t('sh', 'construct'), getypt(tekst, 'string'));
 }
 
