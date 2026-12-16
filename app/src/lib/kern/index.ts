@@ -1,0 +1,7 @@
+// Public surface of the core layer (PSA 5). The presentation layer uses these
+// functions only; the API agreement follows in DM-011.
+export { type Bestanden, laad } from './laden';
+export { draaiManifest, type TestgevalUitkomst, type Uitkomst } from './manifest';
+export { voerRegelsUit, type RegelLog } from './regels';
+export { mathFuncties, selecteerEen } from './sparql';
+export { valideer } from './valideren';
