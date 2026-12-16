@@ -1,0 +1,58 @@
+# Specificatiepakket Diertransport: GDO, dataproduct, stromen en pakketgegevens.
+# Input en output volgen uit de stromen: een attribuut is input als het in een shape
+# staat van een stroom waarvan het dataproduct is afgeleid (prov:wasDerivedFrom),
+# en output als het in een shape van het dataproduct zelf staat.
+
+@prefix ex:     <https://example.org/diertransport#> .
+@prefix stroom: <https://w3id.org/datamodeller/stroomtype#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix odrl:   <http://www.w3.org/ns/odrl/2/> .
+@prefix dcat:   <http://www.w3.org/ns/dcat#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+
+# Pakket
+
+ex:pakket-diertransport a dct:Standard ;
+    dct:title "Specificatie Diertransport"@nl ;
+    dcat:version "2.1.0" ;
+    dct:issued "2026-12-16"^^xsd:date ;
+    dct:creator ex:Datamodelleur ;
+    dct:hasPart <model.ttl> , <shapes.ttl> , <shapes-extern.ttl> ,
+                <shapes-output.ttl> , <tests/manifest.ttl> .
+
+# Gegevensdeelovereenkomst
+
+ex:gdo-diertransport a odrl:Agreement ;
+    odrl:uid ex:gdo-diertransport ;
+    odrl:assigner ex:Vervoerder ;
+    odrl:assignee ex:Toezichthouder ;
+    odrl:permission [
+        odrl:target ex:dp-diertransport ;
+        odrl:action odrl:use ] .
+
+# Dataproduct (output)
+
+ex:dp-diertransport a dcat:Dataset ;
+    dct:title "Diertransport"@nl ;
+    dct:description "Gecontroleerde gegevens over transporten van levende dieren, met het gemiddeld gewicht per dier."@nl ;
+    dct:publisher ex:Vervoerder ;
+    dct:conformsTo ex:pakket-diertransport , ex:Output-Diertransport , ex:Output-Dier ;
+    prov:wasDerivedFrom ex:stroom-melding , ex:stroom-ienr .
+
+# Stromen (input)
+
+ex:stroom-melding a dcat:Dataset ;
+    dct:title "Diertransportmelding"@nl ;
+    dct:description "Melding die de vervoerder vóór vertrek uit zijn planningssysteem verstuurt."@nl ;
+    dct:type stroom:Bericht ;
+    dct:publisher ex:Vervoerder ;
+    dct:conformsTo ex:Herkomst-Diertransport , ex:Herkomst-Dier .
+
+ex:stroom-ienr a dcat:Dataset ;
+    dct:title "Opvraging I&R-register"@nl ;
+    dct:description "Per diernummer wordt opgevraagd of het dier in het I&R-register staat."@nl ;
+    dct:type stroom:Opvraging ;
+    dct:publisher ex:IenR-register ;
+    dct:conformsTo ex:Extern-Dier .

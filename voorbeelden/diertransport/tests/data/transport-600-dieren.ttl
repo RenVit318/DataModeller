@@ -1,0 +1,4 @@
+@prefix ex: <https://example.org/diertransport#> .
+# 600 dieren is boven het maximum; de deling zou wel werken (20000 kg per dier).
+ex:t5 a ex:Diertransport ; ex:aantal_dieren 600 ; ex:totaalgewicht 12000000.0 ; ex:dier ex:d7 .
+ex:d7 a ex:Dier ; ex:diernummer "NL123456789012" .

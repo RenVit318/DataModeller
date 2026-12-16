@@ -1,0 +1,3 @@
+@prefix ex: <https://example.org/diertransport#> .
+# De waarde van dier_bestaat_in_register is met de hand ingevuld, alsof het register is opgevraagd.
+ex:d4 a ex:Dier ; ex:diernummer "NL123456789012" ; ex:dier_bestaat_in_register true .

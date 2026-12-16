@@ -1,0 +1,22 @@
+PREFIX rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
+PREFIX sh:   <http://www.w3.org/ns/shacl#>
+PREFIX dct:  <http://purl.org/dc/terms/>
+PREFIX dqv:  <http://www.w3.org/ns/dqv#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+
+# Per attribuut: input, output en kanaal, afgeleid uit de stromen.
+# Alleen definities tellen mee, geen kwaliteitseisen (die zijn ook dqv:Metric).
+SELECT ?attribuut (BOUND(?in) AS ?input) (BOUND(?uit) AS ?output) ?kanaal
+WHERE {
+  ?attribuut a rdf:Property .
+  ?dataproduct prov:wasDerivedFrom [] .
+  OPTIONAL {
+    ?dataproduct prov:wasDerivedFrom ?in .
+    ?in dct:conformsTo/sh:property ?def1 ; dct:type ?kanaal .
+    ?def1 sh:path ?attribuut .
+    FILTER NOT EXISTS { ?def1 a dqv:Metric } }
+  OPTIONAL {
+    ?dataproduct dct:conformsTo/sh:property ?def2 .
+    ?def2 sh:path ?attribuut .
+    BIND (?def2 AS ?uit) }
+}

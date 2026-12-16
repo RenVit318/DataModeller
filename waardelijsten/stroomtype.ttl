@@ -1,0 +1,25 @@
+# Waardelijst voor het soort stroom (dct:type van een dcat:Dataset in een specificatiepakket).
+# Dit is een gewone SKOS-waardelijst, geen uitbreiding van een standaard.
+
+@prefix stroom: <https://w3id.org/datamodeller/stroomtype#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+
+stroom: a skos:ConceptScheme ;
+    skos:prefLabel "Stroomtype"@nl ;
+    skos:definition "Langs welke weg gegevens het proces binnenkomen."@nl ;
+    skos:hasTopConcept stroom:Bericht , stroom:Opvraging , stroom:Deskundigenbeoordeling .
+
+stroom:Bericht a skos:Concept ;
+    skos:inScheme stroom: ;
+    skos:prefLabel "Bericht"@nl ;
+    skos:definition "Gegevens die de dataleverancier aanlevert in het bericht."@nl .
+
+stroom:Opvraging a skos:Concept ;
+    skos:inScheme stroom: ;
+    skos:prefLabel "Opvraging"@nl ;
+    skos:definition "Gegevens die bij een extern systeem worden opgevraagd, zoals een basisregistratie."@nl .
+
+stroom:Deskundigenbeoordeling a skos:Concept ;
+    skos:inScheme stroom: ;
+    skos:prefLabel "Deskundigenbeoordeling"@nl ;
+    skos:definition "Gegevens die een mens of laboratorium vaststelt."@nl .

@@ -1,0 +1,20 @@
+# Shapes voor de output: wat de afnemer ontvangt (het dataproduct van de GDO).
+
+@prefix ex:   <https://example.org/diertransport#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Outputshapes Diertransport"@nl ;
+    owl:imports <model.ttl> .
+
+ex:Output-Diertransport a sh:NodeShape ;
+    rdfs:label "Diertransport in de output"@nl ;
+    sh:targetClass ex:Diertransport ;
+    sh:property ex:def-aantal_dieren , ex:def-gemiddeld_gewicht_per_dier , ex:def-dier .
+
+ex:Output-Dier a sh:NodeShape ;
+    rdfs:label "Dier in de output"@nl ;
+    sh:targetClass ex:Dier ;
+    sh:property ex:def-diernummer .

@@ -1,0 +1,3 @@
+@prefix ex: <https://example.org/diertransport#> .
+ex:t3 a ex:Diertransport ; ex:aantal_dieren 10 ; ex:totaalgewicht 20000.0 ; ex:dier ex:d3 .
+ex:d3 a ex:Dier ; ex:diernummer "NL123456789012" .
