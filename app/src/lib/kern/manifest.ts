@@ -7,21 +7,26 @@ import type * as RDF from '@rdfjs/types';
 import type { Store } from 'n3';
 import { type Bestanden, iriNaarPad, laad } from './laden';
 import { DataFactory } from 'n3';
-import { NS, mf, rdf, sh, sht } from './namen';
+import { NS, getalSleutel, isNumeriek, mf, rdf, sh, sht } from './namen';
 import { leidNietVastgesteldAf, type NietVastgesteld } from './nietvastgesteld';
 import { type RegelLog, voerRegelsUit } from './regels';
 import { valideer } from './valideren';
 
 const SLEUTELS = ['focusNode', 'resultPath', 'resultSeverity', 'sourceShape', 'sourceConstraintComponent', 'value'];
-const NUMERIEK = /^(integer|decimal|double|float|int|long|short|byte|nonNegativeInteger|positiveInteger|nonPositiveInteger|negativeInteger|unsigned\w+)$/;
-
-/** Compare literals by value (0 and "0"^^xsd:integer, 20000.0 and 20000.00). */
-function normaliseer(t: RDF.Term | undefined): string {
+/**
+ * Key of one field of a result, as termsleutel in tools/conformiteit.py: literals by
+ * value (0, "0"^^xsd:integer and 0.0E0 are equal; exact, without JS numbers), every
+ * blank node equal to every other (labels mean nothing across graphs).
+ */
+function normaliseer(t: RDF.Term | undefined | null): string {
   if (!t) return '-';
+  if (t.termType === 'BlankNode') return '_:';
   if (t.termType !== 'Literal') return `<${t.value}>`;
-  const xsd = t.datatype.value.startsWith(NS.xsd) ? t.datatype.value.slice(NS.xsd.length) : '';
-  if (NUMERIEK.test(xsd)) return `num:${Number(t.value)}`;
-  if (xsd === 'boolean') return `bool:${t.value === 'true' || t.value === '1'}`;
+  if (isNumeriek(t)) {
+    const sleutel = getalSleutel(t.value);
+    if (sleutel !== null) return `num:${sleutel}`;
+  }
+  if (t.datatype.value === NS.xsd + 'boolean') return `bool:${t.value === 'true' || t.value === '1'}`;
   return `lit:${JSON.stringify(t.value)}@${t.language}^^${t.datatype.value}`;
 }
 
@@ -43,7 +48,7 @@ export function resultaten(g: Store, wortel: RDF.Term): Resultaat[] {
   return g
     .getObjects(wortel, sh('result'), null)
     .map((r) => ({
-      sleutel: SLEUTELS.map((k) => normaliseer(veld(r, k) ?? undefined)).join(' | '),
+      sleutel: SLEUTELS.map((k) => normaliseer(veld(r, k))).join(' | '),
       knoop: veld(r, 'focusNode')?.value ?? '',
       attribuut: veld(r, 'resultPath')?.value ?? null,
       oordeel: veld(r, 'resultSeverity')?.value ?? null,

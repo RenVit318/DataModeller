@@ -18,7 +18,9 @@
 
 ex:prefixen sh:declare [
     sh:prefix "ex" ;
-    sh:namespace "https://example.org/soorten-controle#"^^xsd:anyURI ] .
+    sh:namespace "https://example.org/soorten-controle#"^^xsd:anyURI ] , [
+    sh:prefix "math" ;
+    sh:namespace "http://www.w3.org/2005/xpath-functions/math#"^^xsd:anyURI ] .
 
 ex:Herkomst-Melding a sh:NodeShape ;
     rdfs:label "Melding van de vervoerder"@nl ;
@@ -145,3 +147,130 @@ ex:eis-gewicht-per-dier a sh:PropertyShape , dqv:Metric ;
                 $this ex:aantal_dieren ?aantal_dieren .
                 FILTER (!COALESCE(?totaalgewicht / ?aantal_dieren <= 1000, false))
             }""" ] .
+
+# Rekenfouten (DM-039): een meting met een meetwaarde als xsd:double.
+# Een functie buiten haar domein (wortel of logaritme van een negatief getal, logaritme van 0) en
+# delen door nul met een double zijn niet uit te rekenen. In een voorwaarde geeft de eis dan een
+# melding (Vocabulaire 3.1, besluit 5); een afleidingsregel berekent dan geen waarde. Zonder die
+# afspraak zou SPARQL NaN of INF geven en zou een voorwaarde als "niet (x > 10)" stil slagen.
+
+ex:Herkomst-Meting a sh:NodeShape ;
+    rdfs:label "Meting van de sensoren"@nl ;
+    sh:targetClass ex:Meting ;
+    sh:property ex:def-meetwaarde , ex:def-aantal_sensoren ,
+                ex:eis-meetwaarde-wortel , ex:eis-meetwaarde-ln , ex:eis-meetwaarde-log ,
+                ex:eis-meetwaarde-per-sensor .
+
+# Voorwaarde: not (sqrt(meetwaarde) > 10)
+ex:eis-meetwaarde-wortel a sh:PropertyShape , dqv:Metric ;
+    sh:name "Wortel van de meetwaarde hoogstens 10"@nl ;
+    sh:path ex:meetwaarde ;
+    sh:severity sh:Warning ;
+    sh:message "De wortel van de meetwaarde is groter dan 10 of niet uit te rekenen."@nl ;
+    dct:description "Een wortel boven 10 wijst op een defecte sensor."@nl ;
+    dqv:inDimension nora:Plausibiliteit ;
+    sh:sparql [
+        sh:prefixes ex:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                BIND (?value AS ?meetwaarde)
+                FILTER (!COALESCE(!(math:sqrt(?meetwaarde) > 10), false))
+            }""" ] .
+
+# Voorwaarde: not (ln(meetwaarde) > 5)
+ex:eis-meetwaarde-ln a sh:PropertyShape , dqv:Metric ;
+    sh:name "Natuurlijke logaritme van de meetwaarde hoogstens 5"@nl ;
+    sh:path ex:meetwaarde ;
+    sh:severity sh:Warning ;
+    sh:message "De natuurlijke logaritme van de meetwaarde is groter dan 5 of niet uit te rekenen."@nl ;
+    dct:description "Een logaritme boven 5 wijst op een defecte sensor."@nl ;
+    dqv:inDimension nora:Plausibiliteit ;
+    sh:sparql [
+        sh:prefixes ex:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                BIND (?value AS ?meetwaarde)
+                FILTER (!COALESCE(!(math:log(?meetwaarde) > 5), false))
+            }""" ] .
+
+# Voorwaarde: not (log(meetwaarde) > 2)
+ex:eis-meetwaarde-log a sh:PropertyShape , dqv:Metric ;
+    sh:name "Logaritme van de meetwaarde hoogstens 2"@nl ;
+    sh:path ex:meetwaarde ;
+    sh:severity sh:Warning ;
+    sh:message "De logaritme van de meetwaarde is groter dan 2 of niet uit te rekenen."@nl ;
+    dct:description "Een meetwaarde boven 100 wijst op een defecte sensor."@nl ;
+    dqv:inDimension nora:Plausibiliteit ;
+    sh:sparql [
+        sh:prefixes ex:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                BIND (?value AS ?meetwaarde)
+                FILTER (!COALESCE(!(math:log10(?meetwaarde) > 2), false))
+            }""" ] .
+
+# Voorwaarde: meetwaarde / aantal_sensoren >= 0
+ex:eis-meetwaarde-per-sensor a sh:PropertyShape , dqv:Metric ;
+    sh:name "Meetwaarde per sensor niet negatief"@nl ;
+    sh:path ex:meetwaarde ;
+    sh:severity sh:Warning ;
+    sh:message "De meetwaarde per sensor is negatief of niet uit te rekenen."@nl ;
+    dct:description "Een sensor meet nooit een negatieve waarde."@nl ;
+    dqv:inDimension nora:Plausibiliteit ;
+    sh:sparql [
+        sh:prefixes ex:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                BIND (?value AS ?meetwaarde)
+                $this ex:aantal_sensoren ?aantal_sensoren .
+                FILTER (!COALESCE(?meetwaarde / ?aantal_sensoren >= 0, false))
+            }""" ] .
+
+ex:Verwerking-Meting a sh:NodeShape ;
+    rdfs:label "Verwerking van een meting"@nl ;
+    sh:targetClass ex:Meting ;
+    sh:rule ex:afl-wortel-meetwaarde , ex:afl-ln-meetwaarde , ex:afl-meetwaarde-per-sensor .
+
+ex:afl-wortel-meetwaarde a sh:SPARQLRule ;
+    rdfs:label "Wortel van de meetwaarde"@nl ;
+    rdfs:comment "Formule: sqrt(meetwaarde)"@nl ;
+    sh:order 1 ;
+    sh:condition ex:def-meetwaarde ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:wortel_meetwaarde ?wortel_meetwaarde }
+        WHERE {
+            $this ex:meetwaarde ?meetwaarde .
+            BIND ((math:sqrt(?meetwaarde)) AS ?wortel_meetwaarde)
+        }""" .
+
+ex:afl-ln-meetwaarde a sh:SPARQLRule ;
+    rdfs:label "Natuurlijke logaritme van de meetwaarde"@nl ;
+    rdfs:comment "Formule: ln(meetwaarde)"@nl ;
+    sh:order 1 ;
+    sh:condition ex:def-meetwaarde ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:ln_meetwaarde ?ln_meetwaarde }
+        WHERE {
+            $this ex:meetwaarde ?meetwaarde .
+            BIND ((math:log(?meetwaarde)) AS ?ln_meetwaarde)
+        }""" .
+
+ex:afl-meetwaarde-per-sensor a sh:SPARQLRule ;
+    rdfs:label "Meetwaarde per sensor"@nl ;
+    rdfs:comment "Formule: meetwaarde / aantal_sensoren"@nl ;
+    sh:order 1 ;
+    sh:condition ex:def-meetwaarde , ex:def-aantal_sensoren ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:meetwaarde_per_sensor ?meetwaarde_per_sensor }
+        WHERE {
+            $this ex:meetwaarde ?meetwaarde ;
+                  ex:aantal_sensoren ?aantal_sensoren .
+            BIND ((?meetwaarde / ?aantal_sensoren) AS ?meetwaarde_per_sensor)
+        }""" .

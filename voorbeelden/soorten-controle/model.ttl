@@ -189,6 +189,64 @@ ex:def-welzijnsscore a sh:PropertyShape ;
     sh:maxCount 1 ;
     sh:severity sh:Violation .
 
+# Meting: rekenfouten (DM-039)
+# Een meting met een meetwaarde als xsd:double, zodat de voorwaarden en formules rekenen met
+# doubles: math:-functies buiten hun domein en delen door nul met een double.
+
+ex:Meting a rdfs:Class ;
+    skos:prefLabel "Meting"@nl ;
+    skos:definition "Een meting van de sensoren in de laadruimte."@nl .
+
+ex:meetwaarde a rdf:Property ;
+    skos:prefLabel "Meetwaarde"@nl ;
+    skos:definition "De opgetelde waarde die de sensoren meten."@nl .
+
+ex:def-meetwaarde a sh:PropertyShape ;
+    sh:path ex:meetwaarde ;
+    sh:datatype xsd:double ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:aantal_sensoren a rdf:Property ;
+    skos:prefLabel "Aantal sensoren"@nl ;
+    skos:definition "Het aantal sensoren dat aan de meting bijdroeg."@nl .
+
+ex:def-aantal_sensoren a sh:PropertyShape ;
+    sh:path ex:aantal_sensoren ;
+    sh:datatype xsd:integer ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:wortel_meetwaarde a rdf:Property ;
+    skos:prefLabel "Wortel van de meetwaarde"@nl ;
+    skos:definition "De vierkantswortel van de meetwaarde, berekend."@nl .
+
+ex:def-wortel_meetwaarde a sh:PropertyShape ;
+    sh:path ex:wortel_meetwaarde ;
+    sh:datatype xsd:double ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:ln_meetwaarde a rdf:Property ;
+    skos:prefLabel "Natuurlijke logaritme van de meetwaarde"@nl ;
+    skos:definition "De natuurlijke logaritme van de meetwaarde, berekend."@nl .
+
+ex:def-ln_meetwaarde a sh:PropertyShape ;
+    sh:path ex:ln_meetwaarde ;
+    sh:datatype xsd:double ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:meetwaarde_per_sensor a rdf:Property ;
+    skos:prefLabel "Meetwaarde per sensor"@nl ;
+    skos:definition "De meetwaarde gedeeld door het aantal sensoren, berekend."@nl .
+
+ex:def-meetwaarde_per_sensor a sh:PropertyShape ;
+    sh:path ex:meetwaarde_per_sensor ;
+    sh:datatype xsd:double ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
 # Waardelijst Oordeel dierenarts
 
 ex:Oordeel a skos:ConceptScheme ;

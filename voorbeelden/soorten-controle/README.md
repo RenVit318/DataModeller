@@ -20,3 +20,6 @@ In de app draait de suite in `app/tests/integratie/voorbeelden.test.ts`.
 | Consistentiecontrole | `ex:eis-aantallen-sluiten`, `ex:eis-gewicht-binnen-tolerantie`, `ex:eis-gewicht-per-dier` | ontbrekend gebruikt attribuut, precies op de tolerantie, delen door nul |
 | Referentiecontrole | `ex:eis-ubn-bestaat` | onbekend, niet opgevraagd, uitkomst als tekst |
 | Externe beoordeling | `ex:eis-oordeel-geschikt` (`sh:in`), `ex:eis-keuring-afgerond` (`sh:hasValue`), `ex:eis-welzijnsscore-bereik` | tekst in plaats van begrip, ontbrekende waarde, grenzen |
+| Rekenfouten (DM-039) | `ex:eis-meetwaarde-wortel`, `ex:eis-meetwaarde-ln`, `ex:eis-meetwaarde-log`, `ex:eis-meetwaarde-per-sensor` en de afleidingsregels `ex:afl-wortel-meetwaarde`, `ex:afl-ln-meetwaarde`, `ex:afl-meetwaarde-per-sensor` op `ex:Meting` | wortel en logaritme van een negatief getal, logaritme van 0, delen door nul met een double; in een voorwaarde geeft dat een melding, in een afleidingsregel geen waarde (Vocabulaire 3.1) |
+
+Een afleidingsregel wordt getest met een verwachtingsshape in `tests/verwacht/` (Vocabulaire 5). Die importeert `shapes.ttl`, dus de meldingen van de eisen op dezelfde meetwaarde staan ook in het verwachte rapport.

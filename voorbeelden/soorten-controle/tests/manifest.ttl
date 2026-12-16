@@ -32,6 +32,8 @@
         <#oordeel-ongeschikt> <#oordeel-als-tekst> <#oordeel-ontbreekt>
         <#keuring-afgerond> <#keuring-niet-afgerond> <#keuring-ontbreekt>
         <#welzijnsscore-op-grenzen> <#welzijnsscore-buiten-grenzen>
+        <#meting-slaagt> <#meting-negatief> <#meting-nul> <#meting-geen-sensoren>
+        <#afleiding-meting-16-2> <#afleiding-meting-negatief> <#afleiding-meting-nul> <#afleiding-meting-geen-sensoren>
     ) .
 
 <#postcode-slaagt> a sht:Validate ;
@@ -658,4 +660,172 @@
             sh:sourceShape ex:eis-welzijnsscore-bereik ;
             sh:sourceConstraintComponent sh:MaxInclusiveConstraintComponent ;
             sh:value 11 ] ] ;
+    mf:status sht:approved .
+
+<#meting-slaagt> a sht:Validate ;
+    rdfs:label "Meetwaarde 16 met 2 sensoren slaagt voor alle rekeneisen"@nl ;
+    rdfs:comment "sqrt(16) = 4, ln(16) = 2,77, log(16) = 1,20 en 16 / 2 = 8: alles uit te rekenen en binnen de grens."@nl ;
+    dct:subject ex:eis-meetwaarde-wortel ;
+    mf:action [ sht:dataGraph <data/meting-slaagt.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#meting-negatief> a sht:Validate ;
+    rdfs:label "Een negatieve meetwaarde geeft meldingen: wortel en logaritmen zijn niet uit te rekenen"@nl ;
+    rdfs:comment "sqrt(-4), ln(-4) en log(-4) zijn buiten hun domein: de voorwaarde is niet uit te rekenen en de eis meldt het (Vocabulaire 3.1, besluit 5, DM-039). Zonder die afspraak gaf de app NaN en slaagden niet (... > 10) en dergelijke stil. De eis per sensor faalt gewoon: -4 / 2 is negatief."@nl ;
+    dct:subject ex:eis-meetwaarde-wortel ;
+    mf:action [ sht:dataGraph <data/meting-negatief.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-wortel ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value -4.0E0 ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-ln ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value -4.0E0 ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-log ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value -4.0E0 ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-per-sensor ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value -4.0E0 ] ] ;
+    mf:status sht:approved .
+
+<#meting-nul> a sht:Validate ;
+    rdfs:label "Meetwaarde 0 geeft meldingen voor ln(0) en log(0)"@nl ;
+    rdfs:comment "ln(0) en log(0) zijn niet uit te rekenen; sqrt(0) = 0 wel (Vocabulaire 3.1, besluit 5, DM-039)."@nl ;
+    dct:subject ex:eis-meetwaarde-log ;
+    mf:action [ sht:dataGraph <data/meting-nul.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-ln ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 0.0E0 ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-log ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 0.0E0 ] ] ;
+    mf:status sht:approved .
+
+<#meting-geen-sensoren> a sht:Validate ;
+    rdfs:label "Delen door nul sensoren met een double geeft een melding"@nl ;
+    rdfs:comment "16,0E0 / 0 is een deling van een double door nul. SPARQL geeft daar INF; de app en de referentie-engine geven allebei een fout, dus de voorwaarde is niet uit te rekenen en de eis meldt het (Vocabulaire 3.1, besluit 5, DM-039)."@nl ;
+    dct:subject ex:eis-meetwaarde-per-sensor ;
+    mf:action [ sht:dataGraph <data/meting-geen-sensoren.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-per-sensor ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 1.6E1 ] ] ;
+    mf:status sht:approved .
+
+<#afleiding-meting-16-2> a sht:Validate ;
+    rdfs:label "Afleidingen bij meetwaarde 16 en 2 sensoren: wortel 4, ln 2,77, per sensor 8"@nl ;
+    rdfs:comment "De verwachtingsshape controleert de berekende waarden op waarde."@nl ;
+    dct:subject ex:afl-wortel-meetwaarde ;
+    mf:action [ sht:dataGraph <data/meting-slaagt.ttl> ; sht:shapesGraph <verwacht/meting-16-2.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#afleiding-meting-negatief> a sht:Validate ;
+    rdfs:label "Een negatieve meetwaarde geeft geen wortel en geen ln"@nl ;
+    rdfs:comment "Een afleidingsregel met een formule die niet uit te rekenen is, berekent geen waarde (Vocabulaire 3.1, besluit 5, DM-039). De verwachtingsshape eist sh:maxCount 0; de meldingen van de eisen op de meetwaarde draaien mee."@nl ;
+    dct:subject ex:afl-wortel-meetwaarde ;
+    mf:action [ sht:dataGraph <data/meting-negatief.ttl> ; sht:shapesGraph <verwacht/meting-negatief.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-wortel ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value -4.0E0 ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-ln ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value -4.0E0 ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-log ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value -4.0E0 ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-per-sensor ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value -4.0E0 ] ] ;
+    mf:status sht:approved .
+
+<#afleiding-meting-nul> a sht:Validate ;
+    rdfs:label "Meetwaarde 0 geeft wortel 0 en geen ln"@nl ;
+    rdfs:comment "ln(0) is niet uit te rekenen, dus geen waarde (Vocabulaire 3.1, besluit 5, DM-039)."@nl ;
+    dct:subject ex:afl-ln-meetwaarde ;
+    mf:action [ sht:dataGraph <data/meting-nul.ttl> ; sht:shapesGraph <verwacht/meting-nul.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-ln ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 0.0E0 ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-log ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 0.0E0 ] ] ;
+    mf:status sht:approved .
+
+<#afleiding-meting-geen-sensoren> a sht:Validate ;
+    rdfs:label "Nul sensoren geeft geen meetwaarde per sensor"@nl ;
+    rdfs:comment "Delen door nul met een double berekent geen waarde, ook niet INF (Vocabulaire 3.1, besluit 5, DM-039)."@nl ;
+    dct:subject ex:afl-meetwaarde-per-sensor ;
+    mf:action [ sht:dataGraph <data/meting-geen-sensoren.ttl> ; sht:shapesGraph <verwacht/meting-geen-sensoren.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:s1 ;
+            sh:resultPath ex:meetwaarde ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-meetwaarde-per-sensor ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 1.6E1 ] ] ;
     mf:status sht:approved .

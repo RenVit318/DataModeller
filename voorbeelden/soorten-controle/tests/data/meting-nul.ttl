@@ -1,0 +1,5 @@
+@prefix ex:  <https://example.org/soorten-controle#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+ex:s1 a ex:Meting ;
+    ex:meetwaarde 0.0E0 ;
+    ex:aantal_sensoren 2 .

@@ -1,0 +1,24 @@
+# Testshape voor de afleidingsregels van Meting (DM-039).
+# Na de regels heeft ex:s1 (0 sensoren) geen meetwaarde per sensor: delen door nul met een double is niet uit te rekenen.
+# Geen waarde: sh:maxCount 0. Een waarde: vergelijking op waarde (minInclusive en maxInclusive).
+# De shapes worden geimporteerd, dus ook de eisen op de meetwaarde draaien mee.
+
+@prefix ex:   <https://example.org/soorten-controle#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Verwachte uitkomst afleidingen meting-geen-sensoren"@nl ;
+    owl:imports <../../shapes.ttl> .
+
+ex:verwacht-meting-geen-sensoren a sh:NodeShape ;
+    sh:targetNode ex:s1 ;
+    sh:property [
+        sh:path ex:wortel_meetwaarde ;
+        sh:minCount 1 ;
+        sh:minInclusive 4 ;
+        sh:maxInclusive 4 ] ;
+    sh:property [
+        sh:path ex:meetwaarde_per_sensor ;
+        sh:maxCount 0 ] .
