@@ -403,7 +403,7 @@ Het pakket is een map met deze bestanden. `voorbeelden/diertransport/` is het ui
 | `shapes-output.ttl` | Shapes van wat de afnemer ontvangt |
 | `tests/manifest.ttl` | De testgevallen, met de testgegevens in `tests/data/` en eventuele verwachtingsshapes in `tests/verwacht/` |
 
-Naast het pakket houdt de app een **werkbestand** bij met wat alleen de app nodig heeft om te bewerken: de formules en voorwaarden in rekenmachine-notatie. Daarin staan de eigen termen `dm:formule` en `dm:voorwaarde`. Het werkbestand gaat niet mee in het pakket. Zonder werkbestand kan de app een pakket nog steeds inlezen; de formules zijn dan alleen als SPARQL te zien.
+Naast het pakket houdt de app een **werkbestand** bij met wat alleen de app nodig heeft om te bewerken: de formules en voorwaarden in rekenmachine-notatie, de gekozen soort controle per eis, de gegevensverzameling van een attribuut dat nog in geen stroom staat, en de zinnen die de gebruiker heeft bevestigd (paragraaf 8.5). Daarin staan de eigen termen uit het Vocabulaire, paragraaf 6.1 (ADR 0006). Het werkbestand gaat niet mee in het pakket. Zonder werkbestand kan de app een pakket nog steeds inlezen; de formules zijn dan alleen als SPARQL te zien, de soort controle leidt de app af uit de constraint, en geen zin is bevestigd.
 
 De enige andere plek met eigen termen is de **configuratie** van de app (`app/configuratie/`: catalogus van soorten controle, metashapes, sjablonen). Die beschrijft hoe de app werkt, niet een specificatie, en gaat ook niet mee in het pakket. De termen staan in het Vocabulaire, paragraaf 6.
 
