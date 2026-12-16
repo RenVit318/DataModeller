@@ -1,0 +1,34 @@
+# Testshape voor het datatype van berekende attributen (ADR 0012, DM-060).
+# Na de regels heeft ex:s1 (meetwaarde 1.6E1, 2 sensoren) per sensor 8 (xsd:double),
+# meetwaarde maal sensoren 32 (xsd:decimal) en kwadraat 256 (xsd:decimal). De shape gebruikt
+# de definities uit model.ttl, dus controleert ze precies het sh:datatype van elk attribuut.
+# Zonder cast faalt in rdflib de definitie van meetwaarde per sensor (xsd:decimal in plaats
+# van xsd:double), en in beide engines die van het kwadraat (xsd:double in plaats van xsd:decimal).
+
+@prefix ex:   <https://example.org/soorten-controle#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Verwacht datatype van berekende attributen bij meting-slaagt"@nl ;
+    owl:imports <../../shapes.ttl> .
+
+ex:verwacht-meting-datatype a sh:NodeShape ;
+    sh:targetNode ex:s1 ;
+    sh:property ex:def-meetwaarde_per_sensor , ex:def-meetwaarde_maal_sensoren , ex:def-kwadraat_meetwaarde ;
+    sh:property [
+        sh:path ex:meetwaarde_per_sensor ;
+        sh:minCount 1 ;
+        sh:minInclusive 8 ;
+        sh:maxInclusive 8 ] ;
+    sh:property [
+        sh:path ex:meetwaarde_maal_sensoren ;
+        sh:minCount 1 ;
+        sh:minInclusive 32 ;
+        sh:maxInclusive 32 ] ;
+    sh:property [
+        sh:path ex:kwadraat_meetwaarde ;
+        sh:minCount 1 ;
+        sh:minInclusive 256 ;
+        sh:maxInclusive 256 ] .

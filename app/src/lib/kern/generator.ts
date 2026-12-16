@@ -22,7 +22,7 @@ import {
   leidAfhankelijkhedenAf,
   pasAfhankelijkhedenToe,
 } from './afhankelijkheden';
-import { ontleedFormule, ontleedVoorwaarde, type Ontleding } from './formule';
+import { castVoor, geeftGeheelGetal, isGeheelDatatype, ontleedFormule, ontleedVoorwaarde, type Ontleding } from './formule';
 import type { Bestanden } from './laden';
 import { consistentieSelect, leesSjablonen, regelConstruct, type SjabloonAttribuut } from './sjablonen';
 import { schrijfTurtle } from './turtle';
@@ -174,6 +174,10 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
   // The attribute a rule computes follows from its current sh:construct (ADR 0004 analysis facts).
   const analyse = analyseer(werk);
 
+  // The sh:datatype of an attribute: from a property shape with that sh:path (its definition).
+  const datatypeVan = (attribuut: string): string | undefined =>
+    werk.getSubjects(iri('sh', 'path'), namedNode(attribuut), null).flatMap((x) => werk.getObjects(x, iri('sh', 'datatype'), null))[0]?.value;
+
   const attributenVan = (eigenaar: string, o: Ontleding & { ok: true }): SjabloonAttribuut[] | null => {
     const onbekend = o.variabelen.filter((v) => !attribuutVan.has(v));
     if (onbekend.length) {
@@ -237,13 +241,36 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
     }
     const attrs = attributenVan(regel, o);
     if (!attrs) continue;
+    // The result gets the datatype of the computed attribute (ADR 0012, Vocabulaire 4.3).
+    const doeltype = datatypeVan(berekend);
+    const cast = doeltype === undefined ? undefined : castVoor(doeltype);
+    if (doeltype === undefined || cast === undefined) {
+      blokkades.push(
+        formulefout(
+          regel,
+          naam(regel),
+          doeltype === undefined
+            ? `Het datatype van ${lokaleNaam(berekend)} is nog niet bekend; geef het attribuut eerst een datatype.`
+            : `${lokaleNaam(berekend)} heeft geen getal als datatype; een formule kan alleen een attribuut met een getal berekenen.`,
+        ),
+      );
+      continue;
+    }
+    if (isGeheelDatatype(doeltype) && !geeftGeheelGetal(o.boom, new Map(attrs.map((a) => [a.variabele, datatypeVan(a.iri)])))) {
+      blokkades.push(
+        formulefout(regel, naam(regel), `${lokaleNaam(berekend)} is een geheel getal, maar deze formule kan een uitkomst met decimalen geven. Rond de uitkomst af met round, floor of ceil.`),
+      );
+      continue;
+    }
     const r = namedNode(regel);
     const prefixen = zorgVoorPrefixen(werk, r, bestandVan(regel), bestandVan);
+    if (prefixen) zorgVoorXsd(werk, prefixen);
     const alsNaam = prefixNaam(werk, prefixen);
     const construct = regelConstruct(sjablonen, {
       berekend: { iri: alsNaam(berekend), variabele: lokaleNaam(berekend) },
       gelezen: attrs.map((a) => ({ iri: alsNaam(a.iri), variabele: a.variabele })),
       formule: o.sparql,
+      cast: alsNaam(N.xsd + cast.slice('xsd:'.length)),
     });
     vervang(werk, r, iri('sh', 'construct'), literal(construct));
     for (const c of werk.getObjects(r, iri('rdfs', 'comment'), null)) {
@@ -480,6 +507,21 @@ function zorgVoorPrefixen(
   const keuze = declaraties.find((d) => bestandVan(d.value) === bestand) ?? declaraties[0];
   if (keuze) werk.addQuad(knoop as RDF.Quad_Subject, iri('sh', 'prefixes'), keuze);
   return keuze ?? null;
+}
+
+/**
+ * ADR 0011/0012: the cast in a rule uses the prefix xsd, so declare it in `prefixen` when no
+ * declaration there has the XSD namespace and the prefix xsd is still free. Otherwise
+ * `prefixNaam` writes the cast with the prefix that is there, or as a full IRI.
+ */
+function zorgVoorXsd(werk: Store, prefixen: RDF.Term): void {
+  const declaraties = werk.getObjects(prefixen, iri('sh', 'declare'), null);
+  const waarde = (d: RDF.Term, p: 'prefix' | 'namespace') => werk.getObjects(d, iri('sh', p), null)[0]?.value;
+  if (declaraties.some((d) => waarde(d, 'namespace') === N.xsd || waarde(d, 'prefix') === 'xsd')) return;
+  const d = werk.createBlankNode();
+  werk.addQuad(prefixen as RDF.Quad_Subject, iri('sh', 'declare'), d);
+  werk.addQuad(d, iri('sh', 'prefix'), literal('xsd'));
+  werk.addQuad(d, iri('sh', 'namespace'), literal(N.xsd, iri('xsd', 'anyURI')));
 }
 
 /** IRI -> prefixed name per the sh:declare of `prefixen`, else <IRI>. */

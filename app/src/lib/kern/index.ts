@@ -15,8 +15,11 @@ export { voerRegelsUit, type RegelLog } from './regels';
 export { mathFuncties, selecteerEen } from './sparql';
 export { valideer } from './valideren';
 export {
+  castVoor,
   controleerType,
   FUNCTIENAMEN,
+  geeftGeheelGetal,
+  isGeheelDatatype,
   GERESERVEERD,
   SJABLOONNAMEN,
   naarSparql,
@@ -28,6 +31,7 @@ export {
   type Formuletype,
   type Typecontrole,
   type Typefout,
+  type Regeluitkomst,
   type Knoop,
   type Ontleding,
 } from './formule';

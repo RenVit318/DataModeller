@@ -395,7 +395,9 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
     verwijderEis: wijzig(w.verwijderEis),
 
     // 3.6 ------------------------------------------------------------------------------------
-    analyseerFormule: lees((s, tekst: string, soort: 'formule' | 'voorwaarde') => controleerFormule(s, tekst, soort).analyse),
+    analyseerFormule: lees((s, tekst: string, soort: 'formule' | 'voorwaarde', context?: { attribuut: string | null }) =>
+      controleerFormule(s, tekst, soort, soort === 'formule' ? context?.attribuut : null).analyse,
+    ),
     vulAan: lees((s, tekst: string, cursor: number) => vulAan(s, tekst, cursor)),
 
     // 3.7 ------------------------------------------------------------------------------------

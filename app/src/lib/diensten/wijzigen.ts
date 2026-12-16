@@ -9,7 +9,7 @@
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { leesAfhankelijkheidsinvoer, leidAfhankelijkhedenAf, pasAfhankelijkhedenToe } from '../kern/afhankelijkheden';
-import { GERESERVEERD, ontleedFormule, ontleedVoorwaarde, SJABLOONNAMEN } from '../kern/formule';
+import { castVoor, GERESERVEERD, ontleedFormule, ontleedVoorwaarde, SJABLOONNAMEN } from '../kern/formule';
 import { voerRegelsUit } from '../kern/regels';
 import { prefixen as prefixRegels } from '../kern/sparql';
 import { valideer } from '../kern/valideren';
@@ -115,6 +115,27 @@ function prefixen(s: Specificatie, extern: boolean): string {
     voegToe(s.spec, d, t('sh', 'namespace'), getypt(s.namespace, 'anyURI'));
   }
   return x;
+}
+
+const XSD = 'http://www.w3.org/2001/XMLSchema#';
+
+/**
+ * The cast `xsd:<naam>` as SPARQL for a rule whose SPARQL uses the sh:declare node `knoop`
+ * (ADR 0012): declares the prefix xsd there if it is missing (ADR 0011), or writes the full
+ * IRI when that node already uses the prefix xsd for another namespace.
+ */
+function castNaam(s: Specificatie, knoop: string, cast: string): string {
+  const lokaal = cast.slice('xsd:'.length);
+  const declaraties = s.spec.getObjects(knoop, t('sh', 'declare'), null);
+  const paar = (d: RDF.Term) => [s.spec.getObjects(d, t('sh', 'prefix'), null)[0]?.value, s.spec.getObjects(d, t('sh', 'namespace'), null)[0]?.value];
+  const metXsd = declaraties.map(paar).find(([, ns]) => ns === XSD);
+  if (metXsd?.[0]) return `${metXsd[0]}:${lokaal}`;
+  if (declaraties.map(paar).some(([p]) => p === 'xsd')) return `<${XSD}${lokaal}>`;
+  const d = nieuweKnoop();
+  voegToe(s.spec, knoop, t('sh', 'declare'), d);
+  voegToe(s.spec, d, t('sh', 'prefix'), getypt('xsd', 'string'));
+  voegToe(s.spec, d, t('sh', 'namespace'), getypt(XSD, 'anyURI'));
+  return cast;
 }
 
 /** Derive sh:condition, sh:order and dct:requires (PSA 4.7) and rebuild the index. */
@@ -660,7 +681,8 @@ function schrijfRegel(s: Specificatie, id: string, invoer: AfleidingsregelInvoer
   const formule = invoer.formule.trim();
   zetTekst(s.spec, id, t('rdfs', 'comment'), formule ? `Formule: ${formule}` : '');
   zet(s.werkbestand, id, t('dm', 'formule'), formule ? getypt(formule, 'string') : null);
-  zetIri(s.spec, id, t('sh', 'prefixes'), prefixen(s, false));
+  const prefixKnoop = prefixen(s, false);
+  zetIri(s.spec, id, t('sh', 'prefixes'), prefixKnoop);
   zet(s.spec, id, t('sh', 'construct'), null);
 
   // Attached to the processing shape of the data collection of the computed attribute.
@@ -682,17 +704,24 @@ function schrijfRegel(s: Specificatie, id: string, invoer: AfleidingsregelInvoer
   }
   ruimVerwerkingOp(s);
 
-  // sh:construct from the template (Vocabulaire 3.2), when the formula is complete.
+  // sh:construct from the template (Vocabulaire 3.2), when the formula is complete: the
+  // computed attribute has a numeric datatype, which gives the cast (ADR 0012). A formula
+  // without an integer result on an integer attribute still gets its rule, with the message
+  // of Vocabulaire 4.3 (Blokkade), so the choice of attribute is kept.
   if (!invoer.berekendAttribuut || !formule) return;
   const o = ontleedFormule(formule);
   const opNaam = new Map([...s.attributen.keys()].map((a) => [lokaleNaam(a), a]));
   if (!o.ok || o.variabelen.some((v) => !opNaam.has(v))) return;
+  const doeltype = datatypeVan(s, invoer.berekendAttribuut);
+  const cast = doeltype === undefined ? undefined : castVoor(doeltype);
+  if (cast === undefined) return;
   const gelezen = o.variabelen.map((v) => ({ iri: verkort(s, opNaam.get(v) ?? ''), variabele: v }));
   const tekst = vulIn(sjabloon('afleidingsregel'), {
     berekend_iri: verkort(s, invoer.berekendAttribuut),
     berekend_variabele: lokaleNaam(invoer.berekendAttribuut),
     gelezen: lijst(gelezen),
     formule: o.sparql,
+    cast: castNaam(s, prefixKnoop, cast),
   });
   voegToe(s.spec, id, t('sh', 'construct'), getypt(tekst, 'string'));
 }

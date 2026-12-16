@@ -863,7 +863,7 @@ export class Specificatie {
   }
 
   /** FormuleAnalyse of a stored formula or condition (API 3.6). */
-  formuleAnalyse(iri: string, gelezen: string[], werkTerm: 'formule' | 'voorwaarde'): FormuleAnalyse {
+  formuleAnalyse(iri: string, gelezen: string[], werkTerm: 'formule' | 'voorwaarde', berekend?: string | null): FormuleAnalyse {
     const tekst = this.object(iri, t('dm', werkTerm), this.werkbestand)?.value;
     if (tekst === undefined) {
       return {
@@ -874,7 +874,7 @@ export class Specificatie {
         alleenSparql: this.zonderWerkbestand || !this.werkbestand.size ? this.sparqlVan(iri) : null,
       };
     }
-    return controleerFormule(this, tekst, werkTerm).analyse;
+    return controleerFormule(this, tekst, werkTerm, berekend).analyse;
   }
 
   leesEis(id: Id): Eis {
@@ -966,7 +966,7 @@ export class Specificatie {
     const gelezen = this.analyse.leest.get(id) ?? [];
     const voorwaarden = this.spec.getObjects(id, t('sh', 'condition'), null).map((x) => this.verwijzingNaarRegelOfDefinitie(x.value));
     const volgorde = this.regels.indexOf(id) + 1;
-    const formule = this.formuleAnalyse(id, gelezen, 'formule');
+    const formule = this.formuleAnalyse(id, gelezen, 'formule', b);
     return {
       id,
       invoer: {
