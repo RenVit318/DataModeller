@@ -8,6 +8,7 @@ import type * as RDF from '@rdfjs/types';
 import { Parser, Store } from 'n3';
 import { analyseer, type Analyse } from '../kern/analyse';
 import { ontleedFormule, ontleedVoorwaarde, type Ontleding } from '../kern/formule';
+import { leidNietVastgesteldAf } from '../kern/nietvastgesteld';
 import { type CatalogusSoort, herkenSoort, kanaalVan, leesCatalogus } from './catalogus';
 import { dienstFout } from './fout';
 import { NS, t } from './termen';
@@ -827,10 +828,13 @@ export class Specificatie {
       eis: this.object(res, t('sh', 'sourceShape'), this.manifest)?.value ?? '',
       knoop: lokaleNaam(this.object(res, t('sh', 'focusNode'), this.manifest)?.value ?? ''),
     });
-    if (resultaten.length > 0) {
+    if (r && resultaten.length > 0) {
       const meldingen = resultaten.map(melding);
-      if (x.onderwerp && meldingen.some((m) => m.eis === x.onderwerp)) return { soort: 'faalt', meldingen };
-      return { soort: 'nietVastgesteld', gefaald: meldingen };
+      // Niet vastgesteld only when the subject relies through dct:requires on a result
+      // of the expected report (PSA 4.6, 4.7); otherwise another shape is expected to fail.
+      const nietVastgesteld = leidNietVastgesteldAf(this.spec, this.manifest, r).some((n) => n.eis === x.onderwerp);
+      if (nietVastgesteld && !meldingen.some((m) => m.eis === x.onderwerp)) return { soort: 'nietVastgesteld', gefaald: meldingen };
+      return { soort: 'faalt', meldingen };
     }
     if (x.onderwerp && this.regels.includes(x.onderwerp) && x.shapes) return this.verwachteUitkomst(x.shapes) ?? { soort: 'slaagt' };
     return { soort: 'slaagt' };
