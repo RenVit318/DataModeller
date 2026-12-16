@@ -28,6 +28,19 @@ describe('voorbeeld Diertransport', () => {
   });
 });
 
+describe('testsuite Soorten controle (DM-015)', () => {
+  // Known deviation from tools/conformiteit.py (finding DM-015): shacl-engine counts
+  // sh:maxLength in UTF-16 code units, SHACL counts characters (STRLEN). Once the core
+  // is fixed this list must become empty.
+  const bekendeAfwijkingen = ['omschrijving-buiten-bmp'];
+
+  it('alle testgevallen geven de verwachte uitkomst, op de bekende afwijkingen na', async () => {
+    const uitkomst = await draaiManifest(voorbeelden, 'soorten-controle/tests/manifest.ttl');
+    expect(uitkomst).toHaveLength(47);
+    expect(uitkomst.filter((t) => !t.geslaagd).map((t) => t.naam)).toEqual(bekendeAfwijkingen);
+  });
+});
+
 describe('rekensuite uit DM-001 (math: in regels en sh:sparql, sh:order)', () => {
   it('alle testgevallen geven de verwachte uitkomst', async () => {
     const uitkomst = await draaiManifest(fixtures, 'rekenen/tests/manifest.ttl');

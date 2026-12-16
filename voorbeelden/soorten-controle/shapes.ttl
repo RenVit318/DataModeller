@@ -1,0 +1,148 @@
+# Controleshapes van de testsuite Soorten controle (DM-015): de berichtstroom.
+# Per soort controle in de PoC (PSA 4.5) een of meer kwaliteitseisen, gegenereerd zoals in
+# Vocabulaire 3.1. Geen echt dataproduct: deze shapes bestaan om de app en de
+# referentie-engine op randgevallen te vergelijken (PSA B27).
+
+@prefix ex:   <https://example.org/soorten-controle#> .
+@prefix nora: <https://example.org/nora-placeholder#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix dqv:  <http://www.w3.org/ns/dqv#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Controleshapes testsuite Soorten controle"@nl ;
+    owl:imports <model.ttl> .
+
+ex:prefixen sh:declare [
+    sh:prefix "ex" ;
+    sh:namespace "https://example.org/soorten-controle#"^^xsd:anyURI ] .
+
+ex:Herkomst-Melding a sh:NodeShape ;
+    rdfs:label "Melding van de vervoerder"@nl ;
+    sh:targetClass ex:Melding ;
+    sh:property ex:def-postcode , ex:def-kenteken , ex:def-omschrijving , ex:def-temperatuur ,
+                ex:def-laadduur , ex:def-aantal_dieren , ex:def-aantal_gezond , ex:def-aantal_ziek ,
+                ex:def-totaalgewicht , ex:def-gewicht_per_dier ,
+                ex:eis-postcode-formaat , ex:eis-kenteken-formaat , ex:eis-omschrijving-lengte ,
+                ex:eis-temperatuur-bereik , ex:eis-laadduur-bereik ,
+                ex:eis-aantallen-sluiten , ex:eis-gewicht-binnen-tolerantie , ex:eis-gewicht-per-dier .
+
+# Formaatcontrole (sh:pattern)
+
+ex:eis-postcode-formaat a sh:PropertyShape , dqv:Metric ;
+    sh:name "Postcode heeft het Nederlandse formaat"@nl ;
+    sh:path ex:postcode ;
+    sh:pattern "^[1-9][0-9]{3}[A-Z]{2}$" ;
+    sh:severity sh:Violation ;
+    sh:message "De postcode bestaat niet uit vier cijfers en twee hoofdletters."@nl ;
+    dct:description "Een postcode is vier cijfers (niet beginnend met 0) en twee hoofdletters, zonder spatie."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+ex:eis-kenteken-formaat a sh:PropertyShape , dqv:Metric ;
+    sh:name "Kenteken heeft het formaat XX-999-X"@nl ;
+    sh:path ex:kenteken ;
+    sh:pattern "^[A-Z]{2}-[0-9]{3}-[A-Z]$" ;
+    sh:flags "i" ;
+    sh:severity sh:Warning ;
+    sh:message "Het kenteken heeft niet het formaat XX-999-X."@nl ;
+    dct:description "Twee letters, drie cijfers en een letter, met streepjes; hoofdletters en kleine letters gelijk."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Lengtecontrole (sh:minLength, sh:maxLength)
+
+ex:eis-omschrijving-lengte a sh:PropertyShape , dqv:Metric ;
+    sh:name "Omschrijving van 2 tot en met 10 tekens"@nl ;
+    sh:path ex:omschrijving ;
+    sh:minLength 2 ;
+    sh:maxLength 10 ;
+    sh:severity sh:Warning ;
+    sh:message "De omschrijving is korter dan 2 of langer dan 10 tekens."@nl ;
+    dct:description "Een omschrijving van een teken zegt niets; een lange omschrijving past niet op het label."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Bereikcontrole (sh:minExclusive en verwante termen)
+
+ex:eis-temperatuur-bereik a sh:PropertyShape , dqv:Metric ;
+    sh:name "Temperatuur boven -5 en onder 40 graden"@nl ;
+    sh:path ex:temperatuur ;
+    sh:minExclusive -5.0 ;
+    sh:maxExclusive 40.0 ;
+    sh:severity sh:Violation ;
+    sh:message "De temperatuur is niet hoger dan -5 en lager dan 40 graden."@nl ;
+    dct:description "Bij -5 graden of kouder en bij 40 graden of warmer is vervoer niet toegestaan."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+ex:eis-laadduur-bereik a sh:PropertyShape , dqv:Metric ;
+    sh:name "Laadduur 0 tot en met 24 uur"@nl ;
+    sh:path ex:laadduur ;
+    sh:minInclusive 0 ;
+    sh:maxInclusive 24 ;
+    sh:severity sh:Warning ;
+    sh:message "De laadduur ligt niet tussen 0 en 24 uur."@nl ;
+    dct:description "Een laadduur buiten 0 tot en met 24 uur wijst op een invoerfout."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Consistentiecontrole (sh:sparql, sjabloon Vocabulaire 3.1)
+# Het sjabloon bindt alleen de gebruikte attributen "behalve het getoetste attribuut" aan hun
+# variabelenaam. Gebruikt de voorwaarde ook het getoetste attribuut, zoals hieronder, dan
+# moet dat ook gebonden zijn; daarom staat het hier wel in de lijst (bevinding DM-015).
+
+ex:eis-aantallen-sluiten a sh:PropertyShape , dqv:Metric ;
+    sh:name "Gezonde en zieke dieren samen is het aantal dieren"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:severity sh:Violation ;
+    sh:message "Het aantal gezonde en zieke dieren samen is niet gelijk aan het aantal dieren."@nl ;
+    dct:description "Elk dier is gezond of ziek; de aantallen moeten sluiten."@nl ;
+    dqv:inDimension nora:Consistentie ;
+    sh:sparql [
+        sh:prefixes ex:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                $this ex:aantal_gezond ?aantal_gezond .
+                $this ex:aantal_ziek ?aantal_ziek .
+                $this ex:aantal_dieren ?aantal_dieren .
+                FILTER (!(?aantal_gezond + ?aantal_ziek = ?aantal_dieren))
+            }""" ] .
+
+# Rekenkundige controle met een tolerantie: voorwaarde
+#   abs(totaalgewicht - aantal_dieren * gewicht_per_dier) <= 0,5
+ex:eis-gewicht-binnen-tolerantie a sh:PropertyShape , dqv:Metric ;
+    sh:name "Totaalgewicht klopt met het gewicht per dier"@nl ;
+    sh:path ex:totaalgewicht ;
+    sh:severity sh:Warning ;
+    sh:message "Het totaalgewicht wijkt meer dan 0,5 kg af van aantal dieren maal gewicht per dier."@nl ;
+    dct:description "Afrondingsverschillen tot een halve kilo zijn toegestaan."@nl ;
+    dqv:inDimension nora:Consistentie ;
+    sh:sparql [
+        sh:prefixes ex:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                $this ex:totaalgewicht ?totaalgewicht .
+                $this ex:aantal_dieren ?aantal_dieren .
+                $this ex:gewicht_per_dier ?gewicht_per_dier .
+                FILTER (!(ABS(?totaalgewicht - ?aantal_dieren * ?gewicht_per_dier) <= 0.5))
+            }""" ] .
+
+# Een deling in de voorwaarde, zonder voorliggende eis op het aantal: voorwaarde
+#   totaalgewicht / aantal_dieren <= 1000
+ex:eis-gewicht-per-dier a sh:PropertyShape , dqv:Metric ;
+    sh:name "Gewicht per dier plausibel"@nl ;
+    sh:path ex:totaalgewicht ;
+    sh:severity sh:Warning ;
+    sh:message "Het totaalgewicht gedeeld door het aantal dieren is hoger dan 1000 kg."@nl ;
+    dct:description "Een gemiddeld gewicht boven 1000 kg per dier wijst op een invoerfout."@nl ;
+    dqv:inDimension nora:Plausibiliteit ;
+    sh:sparql [
+        sh:prefixes ex:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                $this ex:totaalgewicht ?totaalgewicht .
+                $this ex:aantal_dieren ?aantal_dieren .
+                FILTER (!(?totaalgewicht / ?aantal_dieren <= 1000))
+            }""" ] .
