@@ -3,7 +3,8 @@
 Outcomes:
   routine  - format is fine and nothing needs the product owner; auto-merge may proceed
   akkoord  - needs the product owner, and the label 'akkoord-rens' is present
-  review   - needs the product owner (exit code 2)
+  review   - needs the product owner; the job passes, but the commit status
+             'akkoord' stays pending, which blocks the merge without a failure mail
   fout     - the PR breaks a working agreement and must be fixed (exit code 1)
 
 The rules mirror CLAUDE.md and docs/adr/0002-mergeregels.md. Messages are Dutch (UI text).
@@ -24,7 +25,7 @@ from dataclasses import dataclass, field
 
 APPROVAL_LABEL = "akkoord-rens"
 BOT_AUTHORS = {"dependabot[bot]"}
-MAX_CHANGED_LINES = 1000
+MAX_CHANGED_LINES = 3000
 
 SPEC_DOCS = {"docs/PSA.md", "docs/Vocabulaire.md"}
 
@@ -40,7 +41,6 @@ SENSITIVE_PATHS = [
     ("requirements.txt", "wijzigt de versies van de referentie-engine"),
     ("voorbeelden/*", "wijzigt het referentievoorbeeld"),
     ("waardelijsten/*", "wijzigt een gepubliceerde waardelijst"),
-    ("app/package.json", "wijzigt afhankelijkheden van de app"),
 ]
 
 # Generated files that do not count towards the size limit.
@@ -99,8 +99,8 @@ def evaluate(title: str, body: str, labels: list[str], author: str,
                 res.errors.append("Het overdrachtsblok mist 'Status: klaar | deels | geblokkeerd'.")
             elif status.group(1).lower() not in {"klaar", "deels", "geblokkeerd"}:
                 res.errors.append(f"Onbekende status '{status.group(1)}' in het overdrachtsblok.")
-            elif status.group(1).lower() != "klaar":
-                res.reasons.append(f"Status is '{status.group(1).lower()}', niet 'klaar'.")
+            elif status.group(1).lower() == "geblokkeerd":
+                res.reasons.append("Status is 'geblokkeerd'.")
 
     # 2. Specification documents only in their own 'Voorstel:' PR, never with code.
     spec_changed = [p for p in paths if p in SPEC_DOCS]
@@ -114,20 +114,14 @@ def evaluate(title: str, body: str, labels: list[str], author: str,
     if is_voorstel:
         res.reasons.append("Voorstel aan de producteigenaar.")
 
-    # 3. Sensitive paths.
-    for pattern, reason in SENSITIVE_PATHS:
+    # 3. Sensitive paths. Version bumps by Dependabot are routine.
+    for pattern, reason in ([] if is_bot else SENSITIVE_PATHS):
         hits = [p for p in paths if _match(p, pattern)]
         if hits and reason not in res.reasons:
             res.reasons.append(f"{reason[0].upper()}{reason[1:]}: {', '.join(sorted(hits)[:3])}"
                                + (" ..." if len(hits) > 3 else ""))
 
-    # 4. Deletions.
-    deleted = [f.path for f in files if f.status.startswith("D")]
-    if deleted:
-        res.reasons.append("Verwijdert bestanden: " + ", ".join(sorted(deleted)[:3])
-                           + (" ..." if len(deleted) > 3 else ""))
-
-    # 5. Size.
+    # 4. Size.
     size = sum(f.added + f.deleted for f in files
                if not any(_match(f.path, p) for p in IGNORED_FOR_SIZE))
     if size > MAX_CHANGED_LINES:
@@ -157,7 +151,7 @@ def report(res: Result) -> str:
         "routine": "Routine: mag automatisch mergen zodra de andere controles groen zijn.",
         "akkoord": f"Vraagt de producteigenaar, en het label '{APPROVAL_LABEL}' staat erop.",
         "review": f"Wacht op Rens. Bekijk de pull request en zet het label '{APPROVAL_LABEL}' "
-                  "erop om te mergen, of merge zelf.",
+                  "erop om te mergen, of merge zelf. De check 'akkoord' staat tot dan op wachten.",
         "fout": "Voldoet niet aan de werkafspraken. Herstel de pull request.",
     }[res.outcome]
     lines = ["## PR-poort", "", f"**{head}**", ""]
@@ -189,7 +183,7 @@ def main(argv: list[str] | None = None) -> int:
         if os.environ.get(var):
             with open(os.environ[var], "a", encoding="utf-8") as fh:
                 fh.write(content)
-    return {"routine": 0, "akkoord": 0, "review": 2, "fout": 1}[res.outcome]
+    return 1 if res.outcome == "fout" else 0
 
 
 if __name__ == "__main__":

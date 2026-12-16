@@ -47,6 +47,9 @@
           },
           {
             "context": "app"
+          },
+          {
+            "context": "akkoord"
           }
         ]
       }

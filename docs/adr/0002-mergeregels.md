@@ -8,18 +8,20 @@ Datum: 2026-12-16
 1. **Niets direct op `main`.** Een ruleset op `main` eist een pull request, verbiedt force-push en verwijderen, en eist een lineaire geschiedenis. Mergen gebeurt alleen met squash: één werkpakket wordt één commit, met de PR-beschrijving (en dus het overdrachtsblok) als commitbericht. Branches worden na het mergen verwijderd.
 2. **Verplichte controles.** Een pull request merget pas als deze checks groen zijn:
    - `referentie-engine` (workflow `conformiteit`): alle testgevallen van alle voorbeelden en geen `dm:` in een pakket.
-   - `pr-poort` (workflow `pr-poort`): de werkafspraken uit `CLAUDE.md` en de vraag of Rens moet kijken.
-   Nieuwe checks, zoals de app-tests uit DM-003, worden verplicht door ze aan de ruleset toe te voegen.
+   - `app` (workflow `app`): lint, typecontrole, tests en build van de app.
+   - `pr-poort` (workflow `pr-poort`): de werkafspraken uit `CLAUDE.md`. Faalt alleen als een werkafspraak geschonden is.
+   - `akkoord` (commitstatus, gezet door `pr-poort`): staat op wachten zolang Rens moet kijken. Een wachtende status blokkeert het mergen zonder een mail "checks failed".
+   Nieuwe checks worden verplicht door ze aan de ruleset toe te voegen.
 3. **De PR-poort** (`tools/pr_poort.py`) geeft één van vier uitkomsten:
 
    | Uitkomst | Wanneer | Gevolg |
    | --- | --- | --- |
-   | routine | Overdrachtsblok in orde, niets hieronder van toepassing | Groen; merget automatisch |
-   | review | Iets uit de lijst hieronder | Rood, label `review-rens`; wacht op Rens |
-   | akkoord | Als review, en Rens zette het label `akkoord-rens` | Groen; merget automatisch |
-   | fout | Werkafspraak geschonden | Rood; de thread herstelt de PR |
+   | routine | Overdrachtsblok in orde, niets hieronder van toepassing | Alles groen; merget automatisch |
+   | review | Iets uit de lijst hieronder | `pr-poort` groen, `akkoord` wacht, label `review-rens`; wacht op Rens |
+   | akkoord | Als review, en Rens zette het label `akkoord-rens` | Alles groen; merget automatisch |
+   | fout | Werkafspraak geschonden | `pr-poort` rood; de thread herstelt de PR |
 
-   **Rens kijkt** bij: titel "Voorstel: ..."; wijzigingen in PSA, Vocabulaire, `CLAUDE.md`, `.claude/`, `.github/`, `tools/conformiteit.py`, `tools/pr_poort.py`, `requirements.txt`, `voorbeelden/`, `waardelijsten/` of `app/package.json`; verwijderde bestanden; status anders dan "klaar"; meer dan 1000 gewijzigde regels (lockbestanden niet meegeteld).
+   **Rens kijkt** bij: titel "Voorstel: ..."; wijzigingen in PSA, Vocabulaire, `CLAUDE.md`, `.claude/`, `.github/`, `tools/conformiteit.py`, `tools/pr_poort.py`, `requirements.txt`, `voorbeelden/` of `waardelijsten/`; status "geblokkeerd"; meer dan 3000 gewijzigde regels (lockbestanden niet meegeteld). Versie-updates van Dependabot zijn routine.
 
    **Fout** is: geen overdrachtsblok, geen of meer dan één werkpakket, onbekende status, PSA of Vocabulaire gewijzigd zonder titel "Voorstel:" of samen met bestanden buiten `docs/`.
 4. **Automatisch mergen.** Wie een pull request opent, zet er auto-merge (squash) op. GitHub merget zodra alle verplichte checks groen zijn. Een routine-PR merget dus zonder Rens; een review-PR wacht tot Rens het label `akkoord-rens` zet of zelf merget.
@@ -35,8 +37,16 @@ Datum: 2026-12-16
 - **Squash** houdt `main` leesbaar per werkpakket; de tussenstappen blijven in de gesloten PR.
 - **Regels in Python** in plaats van in de workflow: zo zijn ze lokaal te testen en staan ze naast de referentie-engine.
 
+## Herziening 2026-12-16 (DM-021)
+
+Rens kreeg te veel mails "checks failed" en vond de poort te streng. Daarom:
+- Een PR die Rens nodig heeft, maakt `pr-poort` niet meer rood maar zet de status `akkoord` op wachten.
+- Niet langer reden voor review: afhankelijkheden van de app (`app/package.json`), verwijderde bestanden, status "deels", 1000 tot 3000 regels, en versie-updates van Dependabot.
+- `app` is een verplichte check.
+
 ## Toetsing
 
 - `python -m unittest discover -s tools -p 'test_*.py'`: 17 tests, één per regel.
 - De poort lokaal gedraaid op de open PR's #2 (DM-002) en #3 (DM-001): beide routine.
 - Op de PR die dit besluit invoert: de poort is rood met "wijzigt CI, mergeregels" en "wijzigt de werkafspraken", zoals bedoeld.
+- Herziening: unittests aangepast en uitgebreid (deels, geblokkeerd, Dependabot, app-afhankelijkheden, grens 3000).
