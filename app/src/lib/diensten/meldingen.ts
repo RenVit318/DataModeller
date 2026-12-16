@@ -149,7 +149,7 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
     const tekst = s.werkbestand.getObjects(eis, t('dm', 'voorwaarde'), null)[0]?.value;
     if (tekst === undefined && (s.zonderWerkbestand || s.spec.getObjects(eis, t('sh', 'sparql'), null).length > 0)) continue;
     controleerFormule(s, tekst ?? '', 'voorwaarde').analyse.fouten.forEach((f, i) =>
-      uit.push({ sleutel: sleutelVan('voorwaarde', lokaleNaam(eis), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: eis, veld: `parameters.${param.sleutel}`, blokkeertExport: true }),
+      uit.push({ sleutel: sleutelVan('voorwaarde', lokaleNaam(eis), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: eis, veld: `parameters.${param.sleutel}`, blokkeertExport: f.oordeel === 'Blokkade' }),
     );
   }
   for (const regel of s.regels) {
@@ -157,7 +157,7 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
     const tekst = s.werkbestand.getObjects(regel, t('dm', 'formule'), null)[0]?.value;
     if (tekst === undefined && (s.zonderWerkbestand || s.spec.getObjects(regel, t('sh', 'construct'), null).length > 0)) continue;
     controleerFormule(s, tekst ?? '', 'formule').analyse.fouten.forEach((f, i) =>
-      uit.push({ sleutel: sleutelVan('formule', lokaleNaam(regel), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: regel, veld: 'formule', blokkeertExport: true }),
+      uit.push({ sleutel: sleutelVan('formule', lokaleNaam(regel), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: regel, veld: 'formule', blokkeertExport: f.oordeel === 'Blokkade' }),
     );
     if ((s.analyse.berekent.get(regel) ?? []).length === 0 && s.spec.getQuads(null, t('sh', 'rule'), regel, null).length === 0) {
       uit.push({ sleutel: sleutelVan('regel-zonder-attribuut', lokaleNaam(regel)), oordeel: 'Blokkade', tekst: 'Kies het attribuut dat deze regel berekent.', over: regel, veld: 'berekendAttribuut', blokkeertExport: true });

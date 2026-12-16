@@ -54,7 +54,9 @@ export function controleerFormule(s: Specificatie, tekst: string, soort: Formule
       for (const f of type.fouten) {
         const begin = f.variabele ? positie(f.variabele) : Math.min(f.positie ?? 0, tekst.length);
         const eind = f.variabele ? begin + f.variabele.length : Math.min(tekst.length, begin + 1);
-        fouten.push({ begin, eind, tekst: f.melding, oordeel: type.onvolledig ? 'Waarschuwing' : 'Blokkade' });
+        // Incomplete is not wrong (Vocabulaire 4.3), but it stops the export all the same,
+        // so its verdict is Blokkade (ADR 0010: the verdict says what a message does to the export).
+        fouten.push({ begin, eind, tekst: f.melding, oordeel: 'Blokkade' });
       }
     }
   }
