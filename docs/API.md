@@ -782,7 +782,7 @@ export interface Afhankelijkheid {
 
 Zo werkt de export (DM-041):
 
-- `blokkades` zijn de meldingen met `blokkeertExport` (PSA 4.2, 4.6, 4.7), plus wat de generator weigert en nog geen melding heeft. `exporteer` voegt daar een versie zonder drie delen (PSA 5.4, sleutel `export-versie`) en elk testgeval dat niet slaagt (PSA 4.6, 8.8, sleutel `export-testgeval-...`) aan toe.
+- `blokkades` zijn de meldingen met `blokkeertExport` (PSA 4.2, 4.6, 4.7), plus wat de generator weigert en nog geen melding heeft. `exporteer` voegt daar een versie zonder drie delen (PSA 5.4, sleutel `export-versie`) en elk testgeval dat niet slaagt (PSA 4.6, 8.8, ADR 0009, sleutel `export-testgeval-...`) aan toe.
 - `exporteer` draait alle testgevallen op het pakket dat het exporteert, met de gekozen versie en de datum van vandaag. Kan het pakket niet gemaakt worden of is de versie ongeldig, dan is `testRun` `null`. De run wordt ook `laatsteTestRun`.
 - Na een geslaagde export zijn versie en datum die van de specificatie: `kop().versie` en `vorigeVersie` worden de geëxporteerde versie. Dat is een wijziging zoals elke andere: lokaal bewaard, met een `Wijziging` voor `export` en `afspraak`.
 
@@ -942,7 +942,7 @@ Gemeld aan de procesmanager; niet in dit werkpakket opgelost.
 
 | Nr | Open punt | Eigenaar |
 | --- | --- | --- |
-| A1 | Waar het vinkje "Deze zin en het doel zeggen hetzelfde" (PSA 4.5, 8.5) wordt bewaard. Het hoort niet in het pakket. In het werkbestand vraagt het een nieuwe term (Vocabulaire 6), en dus een ADR. Tot dat besluit bewaart de app het alleen lokaal en gaat het verloren bij export en import | Architect |
+| A1 | *Opgelost.* Het vinkje "Deze zin en het doel zeggen hetzelfde" (PSA 4.5, 8.5) staat als `dm:bevestigdeZin` in het werkbestand (ADR 0006, DM-037), en gaat dus mee bij export en import van het werkbestand. Het hoort alleen bij een kwaliteitseis: een afleidingsregel heeft geen doel om de zin mee te vergelijken (PSA 8.5), dus `bevestigZin` werkt op eisen. Vocabulaire 6.1 noemt ook de afleidingsregel; dat wordt rechtgezet in de voorstel-PR van DM-057 | Architect |
 | A2 | De basis-IRI van een nieuwe specificatie. De gebruiker ziet geen IRI's (PSA 8.1), maar het pakket heeft een vaste namespace nodig. Voorstel: de app maakt er een uit de naam, en de gebruiker kan hem op het exportscherm aanpassen. `nieuweSpecificatie` neemt alvast een optionele `namespace`, zodat tests een vaste namespace kunnen gebruiken | Architect, ontwerper |
 | A3 | Of de dienstenlaag in een Web Worker draait. Volgt uit de meting van N4 in DM-017; deze afspraak maakt het mogelijk zonder wijziging (uitgangspunt 2) | Kernontwikkelaar |
 | A4 | Zinnen met verwijzingen: namen in een zin als link tonen, met `zin` als lijst van tekstdelen en verwijzingen. De PoC begint met tekst; dit kan later naast `zin` komen | Ontwerper |
