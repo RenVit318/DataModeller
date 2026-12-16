@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { build, type Rolldown } from 'vite';
 import { leesMap } from '../tests/bestanden';
+import { bundel } from './bundel';
 
 // DM-008 (Klaar als: all test cases of the example pass in the app) and the open point of
 // DM-003: the core runs in the browser. The services are bundled with the app's Vite
@@ -10,25 +10,9 @@ const alles = leesMap(fileURLToPath(new URL('../../voorbeelden/diertransport/', 
 const pakket = Object.fromEntries(Object.entries(alles).filter(([p]) => !p.startsWith('app/')));
 const werkbestand = alles['app/werkbestand.ttl'];
 
-async function bundel(): Promise<string> {
-  const uit = await build({
-    configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)),
-    logLevel: 'warn',
-    build: {
-      write: false,
-      sourcemap: false,
-      lib: { entry: fileURLToPath(new URL('browser/testrunner.ts', import.meta.url)), formats: ['es'], fileName: 'testrunner' },
-    },
-  });
-  const outputs = (Array.isArray(uit) ? uit : [uit]) as Rolldown.RolldownOutput[];
-  const chunks = outputs.flatMap((o) => o.output).filter((c) => c.type === 'chunk');
-  if (chunks.length !== 1 || !chunks[0]) throw new Error(`Verwacht één bundel, kreeg ${chunks.length}`);
-  return chunks[0].code;
-}
-
 test('het voorbeeld Diertransport: 9 van 9 testgevallen geslaagd in Chromium', async ({ page, baseURL }) => {
   test.setTimeout(180_000);
-  const code = await bundel();
+  const code = await bundel(new URL('browser/testrunner.ts', import.meta.url));
   const basis = baseURL ?? '';
   const extern: string[] = [];
   const fouten: string[] = [];

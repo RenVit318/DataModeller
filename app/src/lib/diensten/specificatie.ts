@@ -12,7 +12,7 @@ import { leidNietVastgesteldAf } from '../kern/nietvastgesteld';
 import { type CatalogusSoort, herkenSoort, kanaalVan, leesCatalogus } from './catalogus';
 import { dienstFout } from './fout';
 import { NS, t } from './termen';
-import { waaromKanaal, waaromRol } from './teksten';
+import { samenvattingRollen, waaromKanaal, waaromRol } from './teksten';
 import type {
   Afgeleid,
   Afleidingsregel,
@@ -501,7 +501,7 @@ export class Specificatie {
         consistentie: [],
       };
     });
-    return { rijen, samenvatting: '' };
+    return { rijen, samenvatting: samenvattingRollen(rijen.map((r) => ({ rol: r.rol.waarde, kanaal: r.kanaal, consistentie: r.consistentie.length }))) };
   }
 
   /** Attributes with output first (PSA 4.2: "De app begint bij de attributen met output"), then the rest, each in model order. */

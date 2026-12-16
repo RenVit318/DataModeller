@@ -85,6 +85,11 @@ describe('rol en kanaal (Klaar als: gelijk aan tools/input-output.rq)', () => {
     expect(rij?.gegevensverzameling).toEqual({ soort: 'gegevensverzameling', id: ex('Diertransport'), naam: 'Diertransport' });
   });
 
+  it('vat de tabel samen in een korte tekst (PSA 7, DM-014)', async () => {
+    const tabel = await d.tabelStromenEnAttributen();
+    expect(tabel.samenvatting).toBe('6 attributen: 3 doorgeleverd, 2 alleen input en 1 berekend. 1 attribuut komt binnen via een opvraging.');
+  });
+
   it('begint de tabel bij de attributen met output (PSA 4.2)', async () => {
     const tabel = await d.tabelStromenEnAttributen();
     const output = tabel.rijen.map((r) => r.gaatNaarAfnemer);
