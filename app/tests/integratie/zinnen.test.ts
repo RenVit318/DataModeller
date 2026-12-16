@@ -24,19 +24,19 @@ const ZINNEN_EIS = {
   'eis-diernummer-bestaat':
     'Als bij een dier diernummer niet in het register voorkomt, volgt een blokkade: ' +
     '"Het diernummer komt niet voor in het I&R-register." Deze eis wordt alleen vastgesteld als dier bestaat in register geen blokkade heeft. ' +
-    'De eis wordt uitgevoerd bij de stroom Opvraging I&R-register, niet op het bericht.',
+    'De controle gebeurt niet op het bericht, maar bij de stroom ‘Opvraging I&R-register’.',
 };
 
-const VERPLICHT_EEN = 'Het attribuut is verplicht en heeft hoogstens één waarde. Klopt dat niet, dan volgt een blokkade.';
+const VERPLICHT_EEN = 'met precies één waarde. Ontbreekt de waarde of klopt die niet, dan volgt een blokkade.';
 const ZINNEN_ATTRIBUUT = {
-  aantal_dieren: `Aantal dieren is een geheel getal bij een diertransport. ${VERPLICHT_EEN}`,
-  totaalgewicht: `Totaalgewicht is een hoeveelheid in kg bij een diertransport. ${VERPLICHT_EEN}`,
+  aantal_dieren: `Aantal dieren is een geheel getal bij een diertransport, ${VERPLICHT_EEN}`,
+  totaalgewicht: `Totaalgewicht is een hoeveelheid in kg bij een diertransport, ${VERPLICHT_EEN}`,
   gemiddeld_gewicht_per_dier:
-    'Gemiddeld gewicht per dier is een hoeveelheid in kg bij een diertransport. Het attribuut is niet verplicht en heeft hoogstens één waarde. ' +
-    'Klopt dat niet, dan volgt een blokkade. Het wordt berekend met de afleidingsregel Gemiddeld gewicht per dier.',
-  dier: 'Dier is een verwijzing naar een dier bij een diertransport. Het attribuut is verplicht en heeft een of meer waarden. Klopt dat niet, dan volgt een blokkade.',
-  diernummer: `Diernummer is een tekst bij een dier. ${VERPLICHT_EEN}`,
-  dier_bestaat_in_register: `Dier bestaat in register is ja of nee bij een dier. ${VERPLICHT_EEN}`,
+    'Gemiddeld gewicht per dier is een hoeveelheid in kg bij een diertransport, met hoogstens één waarde. ' +
+    'Klopt de waarde niet, dan volgt een blokkade. Het wordt berekend met de afleidingsregel ‘Gemiddeld gewicht per dier’.',
+  dier: 'Dier is een verwijzing naar een dier bij een diertransport, met een of meer waarden. Is er geen waarde of klopt er een niet, dan volgt een blokkade.',
+  diernummer: `Diernummer is een tekst bij een dier, ${VERPLICHT_EEN}`,
+  dier_bestaat_in_register: `Dier bestaat in register is ja of nee bij een dier, ${VERPLICHT_EEN}`,
 };
 
 describe('teruggelezen zinnen van het voorbeeld (met werkbestand)', () => {

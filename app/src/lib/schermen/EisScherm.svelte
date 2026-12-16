@@ -43,10 +43,10 @@
     (l) => d.opWijziging(l),
     () => d.attributen({}),
   );
-  let soorten = $state<SoortControle[]>([]);
+  let alleSoorten = $state<SoortControle[]>([]);
   let dimensies = $state<DimensieGroep[] | null>(null);
   $effect(() => {
-    void d.soortenControle().then((s) => (soorten = s));
+    void d.soortenControle().then((s) => (alleSoorten = s));
     void d.dimensies().then((g) => (dimensies = g));
   });
 
@@ -79,7 +79,45 @@
   const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, opgeslagen));
   // Until the preview of the form is there, the stored derived data.
   const bron = $derived(voorbeeld.waarde ?? eis);
-  const soort = $derived(soorten.find((s) => s.id === invoer.soort) ?? null);
+  /**
+   * Only the kinds of check that fit the tested attribute (API 3.5, DM-055): checks on the
+   * message for an attribute in the message, the external checks for one from an external
+   * stream. Without a tested attribute, all of them. Null while loading.
+   */
+  let passend = $state<SoortControle[] | null>(null);
+  let soortenTeller = 0;
+  $effect(() => {
+    const attribuut = invoer.getoetstAttribuut;
+    const nr = ++soortenTeller;
+    d.soortenControle(attribuut ?? undefined).then(
+      (s) => {
+        if (nr === soortenTeller) passend = s;
+      },
+      () => {
+        if (nr === soortenTeller) passend = null;
+      },
+    );
+  });
+  const soorten = $derived(invoer.getoetstAttribuut ? (passend ?? []) : alleSoorten);
+  const soort = $derived(alleSoorten.find((s) => s.id === invoer.soort) ?? null);
+  /** The chosen kind no longer fits the tested attribute, for instance after changing the attribute. */
+  const pastNiet = $derived(Boolean(soort && passend && invoer.getoetstAttribuut && !passend.some((s) => s.id === soort.id)));
+  const getoetstNaam = $derived(
+    invoer.getoetstAttribuut ? (alleAttributen.waarde?.find((a) => a.id === invoer.getoetstAttribuut)?.naam ?? 'dit attribuut') : '',
+  );
+  const getoetstZonderStroom = $derived(
+    Boolean(invoer.getoetstAttribuut && metInput.waarde && !metInput.waarde.some((k) => k.id === invoer.getoetstAttribuut)),
+  );
+  /** Why the list of kinds is what it is, in one sentence under the field. */
+  const soortUitleg = $derived.by((): string => {
+    if (!invoer.getoetstAttribuut) return 'Kies eerst het getoetste attribuut; dan zie je alleen de soorten die erbij passen.';
+    if (passend === null) return '';
+    if (passend.length === 0)
+      return getoetstZonderStroom
+        ? `Bij ${getoetstNaam} past nog geen soort controle, omdat het via geen stroom binnenkomt. Neem het eerst op in een stroom.`
+        : `Bij ${getoetstNaam} past geen soort controle uit de catalogus.`;
+    return `Alleen de soorten die bij ${getoetstNaam} passen.`;
+  });
 
   /** A new kind of check: its default values and the advice for judgement and dimension (PSA 8.5, step 3). */
   function kiesSoort(nieuw: string | null) {
@@ -96,6 +134,8 @@
   const soortGroepen = $derived([
     { naam: 'Uitgevoerd met het bericht', soorten: soorten.filter((s) => s.stroomtypen.includes('Bericht')) },
     { naam: 'Uitgevoerd met een opvraging of beoordeling', soorten: soorten.filter((s) => !s.stroomtypen.includes('Bericht')) },
+    // A stored or earlier chosen kind stays visible, so the field shows what the requirement holds.
+    { naam: 'Past niet bij dit attribuut', soorten: pastNiet && soort ? [soort] : [] },
   ]);
   const dimensieGroepen = $derived.by((): { naam: string; keuzes: Keuze[] }[] => {
     // Grouped by main dimension; only a quality attribute can be chosen (PSA B25, ADR 0013).
@@ -198,23 +238,34 @@
 
         <div class="veld">
           <label for={veldId(V, 'soort')}>2. Soort controle</label>
+          {#if soortUitleg}<span class="uitleg" id="{veldId(V, 'soort')}-passend">{soortUitleg}</span>{/if}
           <select
             id={veldId(V, 'soort')}
             data-veld="soort"
             value={invoer.soort ?? ''}
             onchange={(e) => kiesSoort(e.currentTarget.value || null)}
-            aria-describedby={beschrevenDoor(meldingen, V, 'soort', soort ? `${veldId(V, 'soort')}-uitleg` : undefined)}
+            aria-describedby={beschrevenDoor(
+              meldingen,
+              V,
+              'soort',
+              [soortUitleg ? `${veldId(V, 'soort')}-passend` : '', soort ? `${veldId(V, 'soort')}-uitleg` : ''].filter(Boolean).join(' ') || undefined,
+            )}
           >
-            <option value="">Kies…</option>
+            <option value="" selected={!invoer.soort}>Kies…</option>
             {#each soortGroepen as g (g.naam)}
               {#if g.soorten.length}
                 <optgroup label={g.naam}>
-                  {#each g.soorten as s (s.id)}<option value={s.id}>{s.naam}</option>{/each}
+                  {#each g.soorten as s (s.id)}<option value={s.id} selected={s.id === invoer.soort}>{s.naam}</option>{/each}
                 </optgroup>
               {/if}
             {/each}
           </select>
-          {#if soort}<span class="uitleg" id="{veldId(V, 'soort')}-uitleg">{soort.uitleg}</span>{/if}
+          {#if soort}
+            <span class="uitleg" id="{veldId(V, 'soort')}-uitleg">
+              {#if pastNiet}<strong>Deze soort past niet bij {getoetstNaam}.</strong> Kies een andere soort of een ander attribuut.{/if}
+              {soort.uitleg}
+            </span>
+          {/if}
           <VeldMeldingen {meldingen} vorm={V} veld="soort" />
         </div>
 
@@ -307,14 +358,6 @@
         <Tekstveld label="Doel" bind:waarde={invoer.doel} vorm={V} veld="doel" regels={2} {meldingen} uitleg="Waarom deze eis er is, in eigen woorden." />
         <Tekstveld label="Melding" bind:waarde={invoer.melding} vorm={V} veld="melding" regels={2} {meldingen} uitleg="De tekst die de leverancier krijgt als de eis faalt." />
 
-        <Zin zin={voorbeeld.waarde?.zin || eis?.zin} kop="5. In gewone taal" />
-        {#if id && eis}
-          <div class="veld">
-            <label><input type="checkbox" checked={eis.zinBevestigd} onchange={(e) => bevestig(e.currentTarget.checked)} /> Deze zin en het doel zeggen hetzelfde</label>
-          </div>
-        {:else}
-          <p class="uitleg">Na het opslaan kun je bevestigen dat de zin en het doel hetzelfde zeggen.</p>
-        {/if}
         <Meldingenlijst meldingen={algemeen(meldingen, VELDEN)} />
         <div class="knoppen">
           <button type="submit" class="hoofd">Opslaan</button>
@@ -322,7 +365,25 @@
         </div>
       </form>
 
-      <div>
+      <div class="zijkolom">
+        <!-- The sentence next to the goal (PSA 8.5 step 5), beside the form so it changes visibly while filling in. -->
+        <div>
+          <Zin zin={voorbeeld.waarde?.zin || eis?.zin} kop="5. In gewone taal" />
+          <p class="doel"><span class="kop">Doel in je eigen woorden:</span> {invoer.doel.trim() || 'nog niet ingevuld'}</p>
+          {#if id && eis}
+            <div class="veld">
+              <label>
+                <input type="checkbox" checked={eis.zinBevestigd} onchange={(e) => bevestig(e.currentTarget.checked)} />
+                Deze zin en het doel zeggen hetzelfde
+              </label>
+              {#if eis.zinBevestigd && voorbeeld.waarde?.zin && eis.zin && voorbeeld.waarde.zin !== eis.zin}
+                <span class="uitleg">De zin is veranderd. Na het opslaan moet je hem opnieuw bevestigen.</span>
+              {/if}
+            </div>
+          {:else}
+            <p class="uitleg">Na het opslaan kun je bevestigen dat de zin en het doel hetzelfde zeggen.</p>
+          {/if}
+        </div>
         {#if bron}
           {@const a = bron.afgeleid}
           <h3>6. Afgeleid</h3>
@@ -359,5 +420,21 @@
   }
   .eisen li {
     margin-bottom: 0.3em;
+  }
+  .doel {
+    margin: 0 0 0.5em;
+  }
+  .doel .kop {
+    font-weight: bold;
+  }
+  /* The side column stays in view while the user fills in the form, so the sentence changes visibly. */
+  @media (min-width: 50em) {
+    .zijkolom {
+      position: sticky;
+      top: 0.5em;
+      align-self: flex-start;
+      max-height: calc(100vh - 1em);
+      overflow-y: auto;
+    }
   }
 </style>
