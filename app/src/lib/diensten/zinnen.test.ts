@@ -53,6 +53,8 @@ describe('zinnen.ttl', () => {
       alleenSparql: false, opgevraagd: '', waarde: '', naam: 'n', datatype: '', verplicht: true, meerdere: false, regel: '',
       eenheid: '', eenTeken: false, waardelijst: '', verwijstNaar: '', berekend: '', formule: '', voorwaarden: '', voorwaarde: '',
       knoop: 'k', tekst: '', nietTeBerekenen: false, Attribuut: 'X', eis: '',
+      titel: '', leverancier: '', afnemer: '', output: '', type: '', uitgever: '', attributen: '', testgegevens: '',
+      verwachting: '', onderwerp: '', knopen: '', gefaald: '', tolerantie: '',
     };
     for (const n of sjabloonnamen()) expect(() => vul(n, leeg), n).not.toThrow();
   });

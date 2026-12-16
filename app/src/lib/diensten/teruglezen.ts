@@ -7,7 +7,7 @@ import type { Store } from 'n3';
 import { ontleedFormule, ontleedVoorwaarde, type Knoop } from '../kern/formule';
 import type { Specificatie } from './specificatie';
 import { NS, t } from './termen';
-import type { Oordeel } from './typen';
+import type { AfspraakInvoer, Oordeel, StroomInvoer, TestgevalInvoer } from './typen';
 import {
   eenheidSymbool,
   heeftSjabloon,
@@ -210,6 +210,90 @@ export function zinFormule(boom: Knoop, soort: 'formule' | 'voorwaarde', v: Vari
   return soort === 'formule'
     ? vul('formule', { formule: leesFormule(boom, v) })
     : vul('voorwaarde', { voorwaarde: leesVoorwaarde(boom, v) });
+}
+
+// --- agreement, streams, data collections and test cases (DM-055) ------------------------------
+
+const naamOfLeeg = (spec: Specificatie, iri: string | null | undefined): string => (iri ? spec.naam(iri) : '');
+
+/** The read-back sentence of the agreement (PSA 8.4). */
+export function zinAfspraak(spec: Specificatie, invoer: AfspraakInvoer, output: string[]): string {
+  return hoofdletter(
+    vul('afspraak', {
+      titel: invoer.titel,
+      leverancier: naamOfLeeg(spec, invoer.leverancier),
+      afnemer: naamOfLeeg(spec, invoer.afnemer),
+      output: output.length > 0 ? lijstTekst(spec.vasteVolgorde(output).map((a) => naamInZin(spec, a))) : '',
+    }),
+  );
+}
+
+/** The read-back sentence of a stream (PSA 4.2, 8.4). */
+export function zinStroom(spec: Specificatie, invoer: StroomInvoer): string {
+  const attributen = spec.vasteVolgorde(invoer.attributen.filter((a) => spec.attributen.has(a)));
+  return hoofdletter(
+    vul('stroom', {
+      naam: invoer.naam,
+      type: vul(`stroomtype-${invoer.type}`),
+      uitgever: naamOfLeeg(spec, invoer.uitgever),
+      attributen: attributen.length > 0 ? lijstTekst(attributen.map((a) => naamInZin(spec, a))) : '',
+      extern: invoer.type !== 'Bericht',
+    }),
+  );
+}
+
+/** The read-back sentence of a data collection (PSA 4.1). */
+export function zinGegevensverzameling(spec: Specificatie, naam: string, attributen: string[]): string {
+  return hoofdletter(
+    vul('gegevensverzameling', {
+      naam: inZin(naam),
+      attributen: attributen.length > 0 ? lijstTekst(spec.vasteVolgorde(attributen).map((a) => naamInZin(spec, a))) : '',
+    }),
+  );
+}
+
+function onderwerpTekst(spec: Specificatie, id: string): string {
+  if (spec.eisen.has(id)) return vul('onderwerp-eis', { naam: spec.naam(id) });
+  if (spec.regels.includes(id)) return vul('onderwerp-afleidingsregel', { naam: spec.naam(id) });
+  return vul('onderwerp-onbekend');
+}
+
+/** A number as the user reads it, with the unit of the computed attribute. */
+const getalMetEenheid = (tekst: string, eenheid: string): string => (eenheid ? `${tekst} ${eenheid}` : tekst);
+
+/** The read-back sentence of a test case (PSA 4.6, 8.6), also for a form that is not saved yet. */
+export function zinTestgeval(spec: Specificatie, invoer: Pick<TestgevalInvoer, 'onderwerp' | 'testgegevens' | 'verwachting'>): string {
+  const onderwerp = onderwerpTekst(spec, invoer.onderwerp);
+  const v = invoer.verwachting;
+  let verwachting: string;
+  switch (v.soort) {
+    case 'slaagt':
+      verwachting = vul('verwachting-slaagt', { onderwerp });
+      break;
+    case 'faalt': {
+      const knopen = [...new Set(v.meldingen.map((m) => m.knoop).filter((k) => k))];
+      verwachting = vul('verwachting-faalt', { onderwerp, knopen: knopen.length > 0 ? lijstTekst(knopen) : '' });
+      break;
+    }
+    case 'nietVastgesteld': {
+      const gefaald = [...new Set(v.gefaald.map((m) => m.eis))].map((e) => onderwerpTekst(spec, e));
+      verwachting = vul('verwachting-nietVastgesteld', { onderwerp, gefaald: lijstTekst(gefaald), meervoud: gefaald.length > 1 });
+      break;
+    }
+    case 'uitkomst': {
+      const berekend = spec.analyse.berekent.get(invoer.onderwerp)?.[0] ?? null;
+      const eenheid = eenheidVanAttribuut(spec, berekend);
+      const geenMarge = !v.tolerantie || Number(v.tolerantie.replace(',', '.')) === 0;
+      verwachting = vul('verwachting-uitkomst', {
+        onderwerp,
+        knoop: v.knoop,
+        waarde: getalMetEenheid(v.waarde, eenheid),
+        tolerantie: geenMarge ? '' : getalMetEenheid(v.tolerantie, eenheid),
+      });
+      break;
+    }
+  }
+  return hoofdletter(vul('testgeval', { testgegevens: invoer.testgegevens ? spec.naam(invoer.testgegevens) : '', verwachting }));
 }
 
 // --- messages on data (validation results) -------------------------------------------------------

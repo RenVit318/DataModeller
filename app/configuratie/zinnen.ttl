@@ -176,6 +176,59 @@ zin:functie-floor  rdf:value "{{a}} naar beneden afgerond" .
 zin:functie-ceil   rdf:value "{{a}} naar boven afgerond" .
 zin:constante-pi   rdf:value "pi" .
 
+# --- Afspraak, stromen, gegevensverzamelingen en testgevallen (PSA 8.2-8.6, DM-055) ---------
+# Namen van partijen, stromen, eisen en regels staan zoals de gebruiker ze schreef; namen van
+# gegevensverzamelingen en attributen met een kleine letter (zie boven).
+
+zin:afspraak
+    rdfs:label "Teruggelezen zin van de afspraak"@nl ;
+    rdfs:comment """Waarden: titel (van het dataproduct, kan leeg zijn), leverancier en afnemer (namen van
+partijen, kunnen leeg zijn), output (lijst van attributen die de afnemer ontvangt, kan leeg zijn)."""@nl ;
+    rdf:value "{{#leverancier}}{{leverancier}}{{/leverancier}}{{^leverancier}}Een nog niet gekozen leverancier{{/leverancier}} levert het dataproduct{{#titel}} {{titel}}{{/titel}} aan {{#afnemer}}{{afnemer}}{{/afnemer}}{{^afnemer}}een nog niet gekozen afnemer{{/afnemer}}.{{#output}} De afnemer ontvangt {{output}}.{{/output}}{{^output}} Wat de afnemer ontvangt, is nog niet gekozen.{{/output}}" .
+
+zin:stroom
+    rdfs:label "Teruggelezen zin van een stroom"@nl ;
+    rdfs:comment """Waarden: naam, type (een van de zin:stroomtype-sjablonen), uitgever (naam van een partij, kan
+leeg zijn), attributen (lijst van attributen in de shapes van de stroom, kan leeg zijn), extern (ja bij
+een stroom die geen bericht is)."""@nl ;
+    rdf:value "{{naam}} is {{type}}{{#uitgever}} van {{uitgever}}{{/uitgever}}{{#attributen}} met {{attributen}}{{/attributen}}{{^attributen}}, nog zonder attributen{{/attributen}}.{{#extern}} Eisen op deze stroom worden bij de stroom uitgevoerd, niet op het bericht.{{/extern}}" .
+
+zin:stroomtype-Bericht                rdf:value "een bericht" .
+zin:stroomtype-Opvraging              rdf:value "een opvraging" .
+zin:stroomtype-Deskundigenbeoordeling rdf:value "een beoordeling door een deskundige" .
+
+zin:gegevensverzameling
+    rdfs:label "Teruggelezen zin van een gegevensverzameling"@nl ;
+    rdfs:comment "Waarden: naam, attributen (lijst, kan leeg zijn)."@nl ;
+    rdf:value "Een {{naam}} heeft {{#attributen}}{{attributen}}{{/attributen}}{{^attributen}}nog geen attributen{{/attributen}}." .
+
+zin:testgeval
+    rdfs:label "Teruggelezen zin van een testgeval"@nl ;
+    rdfs:comment """Waarden: testgegevens (naam, kan leeg zijn), verwachting (een van de zin:verwachting-sjablonen).
+Elke verwachting krijgt onderwerp (zin:onderwerp-...); de andere waarden staan bij het sjabloon."""@nl ;
+    rdf:value "Met {{#testgegevens}}de testgegevens {{testgegevens}}{{/testgegevens}}{{^testgegevens}}nog te kiezen testgegevens{{/testgegevens}} {{verwachting}}." .
+
+zin:onderwerp-eis              rdf:value "de eis {{naam}}" .
+zin:onderwerp-afleidingsregel  rdf:value "de afleidingsregel {{naam}}" .
+zin:onderwerp-onbekend         rdf:value "het nog te kiezen onderwerp" .
+
+zin:verwachting-slaagt
+    rdfs:comment "Waarden: onderwerp."@nl ;
+    rdf:value "geeft {{onderwerp}} geen melding" .
+
+zin:verwachting-faalt
+    rdfs:comment "Waarden: onderwerp, knopen (lijst van knopen met een verwachte melding, kan leeg zijn)."@nl ;
+    rdf:value "geeft {{onderwerp}} een melding{{#knopen}} bij {{knopen}}{{/knopen}}" .
+
+zin:verwachting-nietVastgesteld
+    rdfs:comment "Waarden: onderwerp, gefaald (lijst van eisen die een blokkade geven, elk met zin:onderwerp-eis), meervoud."@nl ;
+    rdf:value "wordt {{onderwerp}} niet vastgesteld, omdat {{gefaald}} een blokkade {{#meervoud}}geven{{/meervoud}}{{^meervoud}}geeft{{/meervoud}}" .
+
+zin:verwachting-uitkomst
+    rdfs:comment "Waarden: onderwerp, knoop, waarde en tolerantie (met eenheid; tolerantie leeg als die 0 is)."@nl ;
+    rdf:value "berekent {{onderwerp}} voor {{knoop}} {{waarde}}{{#tolerantie}}, met een marge van {{tolerantie}}{{/tolerantie}}" .
+
+
 # --- Meldingen uit de validatie (PSA 4.6, 8.6, 8.7) ------------------------------------------
 
 zin:resultaat

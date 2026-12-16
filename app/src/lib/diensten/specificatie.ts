@@ -15,14 +15,17 @@ import { dienstFout } from './fout';
 import { controleerFormule } from './formules';
 import { NS, t } from './termen';
 import { samenvattingRollen, waaromKanaal, waaromRol } from './teksten';
-import { zinAfleidingsregel, zinAttribuut, zinEis } from './teruglezen';
+import { zinAfleidingsregel, zinAfspraak, zinAttribuut, zinEis, zinGegevensverzameling, zinStroom, zinTestgeval } from './teruglezen';
 import type {
   Afgeleid,
   Afleidingsregel,
   AfleidingsregelRegel,
   Afspraak,
   Attribuut,
+  AfspraakInvoer,
   AttribuutInvoer,
+  StroomInvoer,
+  TestgevalInvoer,
   Bestanden,
   DatatypeCode,
   Eis,
@@ -517,7 +520,7 @@ export class Specificatie {
     return {
       afspraak: this.tekst(this.pakket, t('dct', 'title')),
       dataproduct: this.tekst(this.dataproduct, t('dct', 'title')),
-      stromen: this.stromen.map((s) => ({ stroom: this.verwijzing(s.iri), zin: '' })),
+      stromen: this.stromen.map((s) => ({ stroom: this.verwijzing(s.iri), zin: zinStroom(this, this.stroomInvoer(s)) })),
       meldingen: this.telling(),
       samenvatting: '',
     };
@@ -527,8 +530,7 @@ export class Specificatie {
 
   leesAfspraak(): Afspraak {
     const id = (s: RDF.Term | null, p: RDF.NamedNode) => this.object(s, p)?.value ?? null;
-    return {
-      invoer: {
+    const invoer: AfspraakInvoer = {
         pakketTitel: this.tekst(this.pakket, t('dct', 'title')),
         maker: id(this.pakket, t('dct', 'creator')),
         leverancier: id(this.gdo, t('odrl', 'assigner')),
@@ -536,9 +538,12 @@ export class Specificatie {
         titel: this.tekst(this.dataproduct, t('dct', 'title')),
         beschrijving: this.tekst(this.dataproduct, t('dct', 'description')),
         uitgever: id(this.dataproduct, t('dct', 'publisher')),
-      },
-      output: [...this.attributen.values()].filter((a) => a.output).map((a) => this.verwijzing(a.iri)),
-      zin: '',
+    };
+    const output = this.vasteVolgorde([...this.attributen.values()].filter((a) => a.output).map((a) => a.iri));
+    return {
+      invoer,
+      output: output.map((a) => this.verwijzing(a)),
+      zin: zinAfspraak(this, invoer, output),
       meldingen: this.meldingenVan(...[this.pakket?.value, this.gdo?.value, this.dataproduct?.value].filter((x): x is string => x !== undefined)),
     };
   }
@@ -575,30 +580,35 @@ export class Specificatie {
     return [...this.eisen.values()].filter((e) => e.stroom === s).map((e) => e.iri);
   }
 
+  private stroomInvoer(s: StroomInfo): StroomInvoer {
+    return {
+      naam: this.tekst(s.iri, t('dct', 'title')),
+      type: s.kanaal ?? 'Bericht',
+      uitgever: this.object(s.iri, t('dct', 'publisher'))?.value ?? null,
+      beschrijving: this.tekst(s.iri, t('dct', 'description')),
+      attributen: this.stroomAttributen(s),
+    };
+  }
+
   lijstStromen(): StroomRegel[] {
     return this.stromen.map((s) => ({
       stroom: this.verwijzing(s.iri),
       type: s.kanaal ?? 'Bericht',
       extern: s.kanaal !== null && s.kanaal !== 'Bericht',
-      zin: '',
+      zin: zinStroom(this, this.stroomInvoer(s)),
       meldingen: this.telling(s.iri),
     }));
   }
 
   leesStroom(id: Id): Stroom {
     const s = this.stroomInfo(id);
+    const invoer = this.stroomInvoer(s);
     return {
       id,
-      invoer: {
-        naam: this.tekst(id, t('dct', 'title')),
-        type: s.kanaal ?? 'Bericht',
-        uitgever: this.object(id, t('dct', 'publisher'))?.value ?? null,
-        beschrijving: this.tekst(id, t('dct', 'description')),
-        attributen: this.stroomAttributen(s),
-      },
+      invoer,
       extern: s.kanaal !== null && s.kanaal !== 'Bericht',
       eisen: this.stroomEisen(s).map((e) => this.verwijzing(e)),
-      zin: '',
+      zin: zinStroom(this, invoer),
       meldingen: this.meldingenVan(id),
     };
   }
@@ -642,6 +652,56 @@ export class Specificatie {
     return { rijen, samenvatting: samenvattingRollen(rijen.map((r) => ({ rol: r.rol.waarde, kanaal: r.kanaal, consistentie: r.consistentie.length }))) };
   }
 
+  /**
+   * A fixed order of attributes for forms and sentences (DM-055), whatever the order of the
+   * store: per data collection, first what comes in through a message, then what is requested
+   * elsewhere, then what is computed, then references to another data collection; by name
+   * within each group.
+   */
+  vasteVolgorde(ids: string[]): string[] {
+    const groep = (id: string): number => {
+      const info = this.attributen.get(id);
+      if (!info) return 4;
+      if (info.definitie && this.object(info.definitie, t('sh', 'class'))) return 3;
+      if (info.input.some((s) => s.kanaal === null || s.kanaal === 'Bericht')) return 0;
+      if (info.input.length > 0) return 1;
+      return 2;
+    };
+    const gv = this.gegevensverzamelingenInVolgorde();
+    return [...new Set(ids)]
+      .map((id) => ({ id, gv: gv.indexOf(this.attributen.get(id)?.gegevensverzameling ?? ''), groep: groep(id), naam: this.naam(id) }))
+      .sort((a, b) => a.gv - b.gv || a.groep - b.groep || a.naam.localeCompare(b.naam, 'nl'))
+      .map((x) => x.id);
+  }
+
+  /**
+   * Data collections in a fixed order: one that nothing refers to first, then the ones it
+   * refers to (the tree of PSA 8.6), by name at the same depth.
+   */
+  gegevensverzamelingenInVolgorde(): string[] {
+    const diepte = new Map<string, number>();
+    const verwijzingen: [string, string][] = [];
+    for (const a of this.attributen.values()) {
+      const naar = a.definitie ? this.object(a.definitie, t('sh', 'class'))?.value : undefined;
+      if (naar && a.gegevensverzameling && naar !== a.gegevensverzameling) verwijzingen.push([a.gegevensverzameling, naar]);
+    }
+    for (const g of this.gegevensverzamelingen) if (!verwijzingen.some(([, naar]) => naar === g)) diepte.set(g, 0);
+    // Breadth first, so a cycle of references cannot loop.
+    for (let d = 0, nieuw = true; nieuw; d++) {
+      nieuw = false;
+      for (const [van, naar] of verwijzingen) {
+        if (diepte.get(van) === d && !diepte.has(naar)) {
+          diepte.set(naar, d + 1);
+          nieuw = true;
+        }
+      }
+    }
+    return [...this.gegevensverzamelingen]
+      .map((g) => ({ g, d: diepte.get(g) ?? Number.MAX_SAFE_INTEGER, naam: this.naam(g) }))
+      .sort((a, b) => a.d - b.d || a.naam.localeCompare(b.naam, 'nl'))
+      .map((x) => x.g);
+  }
+
   /** Attributes with output first (PSA 4.2: "De app begint bij de attributen met output"), then the rest, each in model order. */
   attributenInVolgorde(): string[] {
     const alle = [...this.attributen.values()];
@@ -664,11 +724,13 @@ export class Specificatie {
 
   leesGegevensverzameling(id: Id): Gegevensverzameling {
     this.bekend(this.gegevensverzamelingen, id, 'gegevensverzameling');
+    const naam = this.tekst(id, t('skos', 'prefLabel'));
+    const attributen = this.vasteVolgorde(this.attributenVan(id));
     return {
       id,
-      invoer: { naam: this.tekst(id, t('skos', 'prefLabel')), definitie: this.tekst(id, t('skos', 'definition')) },
-      attributen: this.attributenVan(id).map((a) => this.verwijzing(a)),
-      zin: '',
+      invoer: { naam, definitie: this.tekst(id, t('skos', 'definition')) },
+      attributen: attributen.map((a) => this.verwijzing(a)),
+      zin: zinGegevensverzameling(this, naam || this.naam(id), attributen),
       meldingen: this.meldingenVan(id),
     };
   }
@@ -991,18 +1053,19 @@ export class Specificatie {
 
   leesTestgeval(id: Id): Testgeval {
     const x = this.testgeval(id);
+    const invoer: TestgevalInvoer = {
+      naam: this.tekst(id, t('rdfs', 'label'), this.manifest),
+      onderwerp: x.onderwerp ?? '',
+      testgegevens: x.data ? padNaarIri(x.data) : '',
+      verwachting: this.verwachting(x),
+      toelichting: this.tekst(id, t('rdfs', 'comment'), this.manifest),
+    };
     return {
       id,
-      invoer: {
-        naam: this.tekst(id, t('rdfs', 'label'), this.manifest),
-        onderwerp: x.onderwerp ?? '',
-        testgegevens: x.data ? padNaarIri(x.data) : '',
-        verwachting: this.verwachting(x),
-        toelichting: this.tekst(id, t('rdfs', 'comment'), this.manifest),
-      },
+      invoer,
       uitkomst: null,
       verouderd: false,
-      zin: '',
+      zin: zinTestgeval(this, invoer),
       meldingen: this.meldingenVan(id),
     };
   }
