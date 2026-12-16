@@ -17,7 +17,7 @@
 #   - Namen in een zin beginnen met een kleine letter ("aantal dieren", "diertransport"),
 #     tenzij het eerste woord nog een hoofdletter heeft ("BSN", "I&R-register"). De eerste letter van
 #     een hele zin maakt de app een hoofdletter.
-#   - Getallen met een decimale komma; bij een hoeveelheid of bedrag het symbool van de eenheid
+#   - Getallen met een decimale komma; bij een hoeveelheid of bedrag de eenheid
 #     erachter ("1000 kg"), uit de tabel Eenheden onderaan.
 #   - Lijsten van namen komen als tekst ("aantal dieren en totaalgewicht"), gemaakt met
 #     zin:lijst.
@@ -30,7 +30,6 @@
 @prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix sh:   <http://www.w3.org/ns/shacl#> .
-@prefix qudt: <http://qudt.org/schema/qudt/> .
 @prefix unit: <http://qudt.org/vocab/unit/> .
 
 # --- Algemeen ---------------------------------------------------------------------------------
@@ -79,9 +78,9 @@ zin:afwijking-Consistentiecontrole
     rdf:value "{{^alleenSparql}}{{voorwaardeNiet}}{{/alleenSparql}}{{#alleenSparql}}{{attribuut}} niet voldoet aan een voorwaarde die alleen als SPARQL te lezen is{{/alleenSparql}}" .
 
 zin:afwijking-Referentiecontrole
-    rdfs:comment "Waarden: attribuut, opgevraagd (het ja/nee-attribuut van de externe stroom)."@nl ;
+    rdfs:comment "Waarden: attribuut, opgevraagd (het ja/nee-attribuut van de externe stroom; staat ook in de voorliggende eisen, dus hier niet nodig)."@nl ;
     rdfs:seeAlso <https://w3id.org/datamodeller/soort-controle#Referentiecontrole> ;
-    rdf:value "{{attribuut}} niet in het register voorkomt (de opgevraagde uitkomst {{opgevraagd}} ontbreekt of is nee)" .
+    rdf:value "{{attribuut}} niet in het register voorkomt" .
 
 zin:afwijking-onbekend
     rdfs:comment "Een eis waarvan de app de soort controle niet herkent. Waarden: attribuut."@nl ;
@@ -201,23 +200,25 @@ zin:definitie-anders                       rdf:value "{{Attribuut}} voldoet niet
 zin:eis-zonder-melding                     rdf:value "{{Attribuut}} voldoet niet aan de eis {{eis}}." .
 
 # --- Eenheden --------------------------------------------------------------------------------
-# Symbolen voor getallen in zinnen ("1000 kg"). Een eenheid die hier niet staat, krijgt de
-# lokale naam van de QUDT-IRI. Zonder internet is QUDT niet op te vragen (PSA 6).
+# Hoe een eenheid achter een getal in een zin staat ("1000 kg"), als rdfs:label@nl: de
+# Nederlandse weergave, niet qudt:symbol, want die wijkt soms af ("uur" tegenover h).
+# Een eenheid die hier niet staat, krijgt de lokale naam van de QUDT-IRI. Zonder internet is
+# QUDT niet op te vragen (PSA 6).
 
-unit:KiloGM    qudt:symbol "kg" .
-unit:GM        qudt:symbol "g" .
-unit:TONNE     qudt:symbol "t" .
-unit:M         qudt:symbol "m" .
-unit:KiloM     qudt:symbol "km" .
-unit:CentiM    qudt:symbol "cm" .
-unit:M2        qudt:symbol "m²" .
-unit:M3        qudt:symbol "m³" .
-unit:L         qudt:symbol "l" .
-unit:SEC       qudt:symbol "s" .
-unit:MIN       qudt:symbol "min" .
-unit:HR        qudt:symbol "uur" .
-unit:DAY       qudt:symbol "dagen" .
-unit:DEG_C     qudt:symbol "°C" .
-unit:PERCENT   qudt:symbol "%" .
-unit:PPM       qudt:symbol "ppm" .
-unit:CCY_EUR   qudt:symbol "euro" .
+unit:KiloGM    rdfs:label "kg"@nl .
+unit:GM        rdfs:label "g"@nl .
+unit:TONNE     rdfs:label "t"@nl .
+unit:M         rdfs:label "m"@nl .
+unit:KiloM     rdfs:label "km"@nl .
+unit:CentiM    rdfs:label "cm"@nl .
+unit:M2        rdfs:label "m²"@nl .
+unit:M3        rdfs:label "m³"@nl .
+unit:L         rdfs:label "l"@nl .
+unit:SEC       rdfs:label "s"@nl .
+unit:MIN       rdfs:label "min"@nl .
+unit:HR        rdfs:label "uur"@nl .
+unit:DAY       rdfs:label "dagen"@nl .
+unit:DEG_C     rdfs:label "°C"@nl .
+unit:PERCENT   rdfs:label "%"@nl .
+unit:PPM       rdfs:label "ppm"@nl .
+unit:CCY_EUR   rdfs:label "euro"@nl .

@@ -22,7 +22,7 @@ const ZINNEN_EIS = {
     'Als bij een diertransport gemiddeld gewicht per dier hoger is dan 1000 kg, volgt een waarschuwing: "Het gemiddeld gewicht per dier is hoger dan 1000 kg." ' +
     'De melding komt bij totaalgewicht. Deze eis wordt alleen vastgesteld als aantal dieren en totaalgewicht geen blokkade hebben.',
   'eis-diernummer-bestaat':
-    'Als bij een dier diernummer niet in het register voorkomt (de opgevraagde uitkomst dier bestaat in register ontbreekt of is nee), volgt een blokkade: ' +
+    'Als bij een dier diernummer niet in het register voorkomt, volgt een blokkade: ' +
     '"Het diernummer komt niet voor in het I&R-register." Deze eis wordt alleen vastgesteld als dier bestaat in register geen blokkade heeft. ' +
     'De eis wordt uitgevoerd bij de stroom Opvraging I&R-register, niet op het bericht.',
 };

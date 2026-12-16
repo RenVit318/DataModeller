@@ -10,7 +10,8 @@ import type { Oordeel } from './typen';
 
 const ZIN = 'https://w3id.org/datamodeller/zin#';
 const RDF_VALUE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#value';
-const QUDT_SYMBOL = 'http://qudt.org/schema/qudt/symbol';
+const RDFS_LABEL = 'http://www.w3.org/2000/01/rdf-schema#label';
+const UNIT = 'http://qudt.org/vocab/unit/';
 
 interface Zinnen {
   sjablonen: Map<string, string>;
@@ -26,7 +27,12 @@ export function leesZinnen(tekst: string): Zinnen {
   for (const q of store.getQuads(null, RDF_VALUE, null, null)) {
     if (q.subject.value.startsWith(ZIN)) sjablonen.set(q.subject.value.slice(ZIN.length), q.object.value);
   }
-  const symbolen = new Map(store.getQuads(null, QUDT_SYMBOL, null, null).map((q) => [q.subject.value, q.object.value]));
+  const symbolen = new Map(
+    store
+      .getQuads(null, RDFS_LABEL, null, null)
+      .filter((q) => q.subject.value.startsWith(UNIT))
+      .map((q) => [q.subject.value, q.object.value]),
+  );
   return { sjablonen, symbolen };
 }
 
@@ -65,7 +71,7 @@ export function ofTekst(delen: string[]): string {
   return vul('of-lijst', { lijst: metPlaats(delen.map((tekst) => ({ tekst }))) });
 }
 
-/** Symbol of a QUDT unit for sentences, such as "kg"; the local name for an unknown unit. */
+/** How a QUDT unit reads after a number, such as "kg" (rdfs:label in zinnen.ttl); the local name for an unknown unit. */
 export function eenheidSymbool(iri: string | undefined | null): string {
   if (!iri) return '';
   return zinnen().symbolen.get(iri) ?? iri.slice(Math.max(iri.lastIndexOf('/'), iri.lastIndexOf('#')) + 1);
