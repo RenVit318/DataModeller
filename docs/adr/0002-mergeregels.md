@@ -24,7 +24,8 @@ Datum: 2026-12-16
    **Fout** is: geen overdrachtsblok, geen of meer dan één werkpakket, onbekende status, PSA of Vocabulaire gewijzigd zonder titel "Voorstel:" of samen met bestanden buiten `docs/`.
 4. **Automatisch mergen.** Wie een pull request opent, zet er auto-merge (squash) op. GitHub merget zodra alle verplichte checks groen zijn. Een routine-PR merget dus zonder Rens; een review-PR wacht tot Rens het label `akkoord-rens` zet of zelf merget.
 5. **Alleen Rens zet `akkoord-rens`.** Geen thread of agent zet dat label, ook niet op verzoek van een andere thread.
-6. **Dependabot** houdt de gebruikte GitHub Actions bij, gegroepeerd, één keer per maand.
+6. **Vastgelegd in de repository.** De ruleset staat in `.github/rulesets/main.json` (te importeren onder Settings > Rules > Rulesets > New ruleset > Import). De repo-instellingen zijn: auto-merge toestaan, alleen squash (titel = PR-titel, bericht = PR-beschrijving), branches na merge verwijderen.
+7. **Dependabot** houdt de gebruikte GitHub Actions bij, gegroepeerd, één keer per maand.
 
 ## Afweging
 
