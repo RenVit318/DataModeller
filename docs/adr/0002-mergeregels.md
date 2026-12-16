@@ -21,7 +21,7 @@ Datum: 2026-12-16
    | akkoord | Als review, en Rens zette het label `akkoord-rens` | Alles groen; merget automatisch |
    | fout | Werkafspraak geschonden | `pr-poort` rood; de thread herstelt de PR |
 
-   **Rens kijkt** bij: titel "Voorstel: ..."; wijzigingen in PSA, Vocabulaire, `CLAUDE.md`, `.claude/`, `.github/`, `tools/conformiteit.py`, `tools/pr_poort.py`, `requirements.txt`, `voorbeelden/` of `waardelijsten/`; status "geblokkeerd"; meer dan 3000 gewijzigde regels (lockbestanden niet meegeteld). Versie-updates van Dependabot zijn routine.
+   **Rens kijkt** bij: titel "Voorstel: ..."; wijzigingen in PSA, Vocabulaire, `CLAUDE.md`, `.claude/`, `.github/` of `tools/pr_poort.py`; status "geblokkeerd". Al het andere (omvang, afhankelijkheden, referentie-engine, referentievoorbeeld, waardelijsten) is routine: de verplichte checks bewaken dat.
 
    **Fout** is: geen overdrachtsblok, geen of meer dan één werkpakket, onbekende status, PSA of Vocabulaire gewijzigd zonder titel "Voorstel:" of samen met bestanden buiten `docs/`.
 4. **Automatisch mergen.** Wie een pull request opent, zet er auto-merge (squash) op. GitHub merget zodra alle verplichte checks groen zijn. Een routine-PR merget dus zonder Rens; een review-PR wacht tot Rens het label `akkoord-rens` zet of zelf merget.
@@ -43,6 +43,10 @@ Rens kreeg te veel mails "checks failed" en vond de poort te streng. Daarom:
 - Een PR die Rens nodig heeft, maakt `pr-poort` niet meer rood maar zet de status `akkoord` op wachten.
 - Niet langer reden voor review: afhankelijkheden van de app (`app/package.json`), verwijderde bestanden, status "deels", 1000 tot 3000 regels, en versie-updates van Dependabot.
 - `app` is een verplichte check.
+
+## Tweede herziening 2026-12-16 (DM-034)
+
+Rens wil veel minder PR's die op hem wachten. Rens kijkt nu alleen nog bij de specificatiedocumenten (zijn vaste regel), de werkafspraken en rolbestanden, en CI en de poort zelf. Omvang, afhankelijkheden, `tools/conformiteit.py`, `requirements.txt`, `voorbeelden/` en `waardelijsten/` zijn routine zolang `referentie-engine`, `app` en de andere verplichte checks groen zijn.
 
 ## Toetsing
 

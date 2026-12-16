@@ -75,10 +75,10 @@ export async function draaiTestgevallen(
 
   const moment = new Date().toISOString();
   const kern =
-    spec.testgevallen.length === 0 || spec.bestanden[MANIFEST] === undefined
+    spec.testgevallen.length === 0 || spec.pakketBestanden()[MANIFEST] === undefined
       ? []
       : await draaiManifest(
-          spec.bestanden,
+          spec.pakketBestanden(),
           MANIFEST,
           (iri, onderwerp) => alles || testgevallen.has(alsId(iri)) || (onderwerp !== null && onderwerpen.has(onderwerp)),
         );

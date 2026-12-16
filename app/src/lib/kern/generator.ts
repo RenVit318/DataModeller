@@ -9,8 +9,9 @@
 //    (Vocabulaire 3.1, 3.2; ADR 0004), and puts the formula in rdfs:comment of the rule;
 // 3. derives sh:condition, sh:order and dct:requires (PSA 4.7, afhankelijkheden.ts)
 //    and refuses the export on a cycle between rules;
-// 4. sets version, issue date and the list of files on the package;
-// 5. assigns each subject to a file of PSA 5.1 by what it is, and writes the files.
+// 4. sets version and issue date on the package;
+// 5. assigns each subject to a file of PSA 5.1 by what it is, lists the files in
+//    dct:hasPart and writes them (`verdeel`, also used for local storage, DM-009).
 import type * as RDF from '@rdfjs/types';
 import { DataFactory, Store } from 'n3';
 import { analyseer } from './analyse';
@@ -263,11 +264,36 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
   if (blokkades.length || !pakket) return { ok: false, blokkades };
   pasAfhankelijkhedenToe(werk, afh);
 
-  // 5 (first half). Assign subjects to files.
+  // 4. Package data: version and date (the list of files follows in verdeel).
+  vervang(werk, pakket, iri('dcat', 'version'), literal(opties.versie));
+  vervang(werk, pakket, iri('dct', 'issued'), literal(opties.datum, iri('xsd', 'date')));
+
+  // 5. Assign subjects to files and write them.
+  const { pakket: uit, werkbestand, overig } = verdeel(werk, invoer, { wortel, voorvoegsels: opties.voorvoegsels });
+  return { ok: true, pakket: uit, werkbestand, overig, weggelaten };
+}
+
+/**
+ * Step 5 of the generator on its own: assign each subject of `werk` to a file of PSA 5.1,
+ * set the package's dct:hasPart to the files that have content, and write the files and
+ * the working file. It changes nothing else and refuses nothing, so local storage (DM-009)
+ * can use it for any state of a specification. Without package data (dct:Standard) there
+ * is no list of files to read back; then everything goes to pakket.ttl.
+ */
+export function verdeel(
+  werk: Store,
+  invoer: Omit<GeneratorInvoer, 'spec'>,
+  opties: { wortel?: string; voorvoegsels?: Record<string, string> } = {},
+): { pakket: Bestanden; werkbestand: string; overig: string[] } {
+  const wortel = opties.wortel ?? 'file:///pakket/';
+  const pakket = werk.getSubjects(iri('rdf', 'type'), iri('dct', 'Standard'), null)[0];
+  const bestandVan = indeling(werk, wortel);
+
+  // Assign subjects to files.
   const perBestand = Object.fromEntries(PAKKETBESTANDEN.map((b) => [b, new Store()])) as Record<Pakketbestand, Store>;
   const overig: string[] = [];
   for (const s of onderwerpen(werk)) {
-    let b = bestandVan(s.value);
+    let b = pakket ? bestandVan(s.value) : 'pakket.ttl';
     if (b === null) {
       overig.push(s.value);
       b = 'pakket.ttl';
@@ -290,16 +316,16 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
       store.addQuad(kop, iri('owl', 'imports'), namedNode(wortel + 'model.ttl'));
   }
 
-  // 4. Package data: version, date and parts.
+  // The parts of the package.
   const p = perBestand['pakket.ttl'];
-  vervang(p, pakket, iri('dcat', 'version'), literal(opties.versie));
-  vervang(p, pakket, iri('dct', 'issued'), literal(opties.datum, iri('xsd', 'date')));
-  p.removeQuads(p.getQuads(pakket, iri('dct', 'hasPart'), null, null));
-  const delen = PAKKETBESTANDEN.filter((b) => b !== 'pakket.ttl' && perBestand[b].size > 0) as string[];
-  if (invoer.manifest && invoer.manifest.size > 0) delen.push(MANIFEST);
-  for (const d of delen) p.addQuad(pakket, iri('dct', 'hasPart'), namedNode(wortel + d));
+  if (pakket) {
+    p.removeQuads(p.getQuads(pakket, iri('dct', 'hasPart'), null, null));
+    const delen = PAKKETBESTANDEN.filter((b) => b !== 'pakket.ttl' && perBestand[b].size > 0) as string[];
+    if (invoer.manifest && invoer.manifest.size > 0) delen.push(MANIFEST);
+    for (const d of delen) p.addQuad(pakket, iri('dct', 'hasPart'), namedNode(wortel + d));
+  }
 
-  // 5 (second half). Write.
+  // Write.
   const voorvoegsels = { ...declaraties(werk), ...opties.voorvoegsels, ...standaard() };
   const schrijf = (store: Store, pad: string, kop: string[]) =>
     schrijfTurtle(store, { basis: wortel + pad, wortel, voorvoegsels, kop, volgorde: volgordeIn(store) });
@@ -307,7 +333,7 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
   const uit: Bestanden = {};
   for (const b of PAKKETBESTANDEN) {
     const store = perBestand[b];
-    if (store.size > 0) uit[b] = schrijf(store, b, [KOP[b], 'Gemaakt met de DataModeller.']);
+    if (store.size > 0 || b === 'pakket.ttl') uit[b] = schrijf(store, b, [KOP[b], 'Gemaakt met de DataModeller.']);
   }
   if (invoer.manifest && invoer.manifest.size > 0) uit[MANIFEST] = schrijf(invoer.manifest, MANIFEST, [KOP[MANIFEST]]);
   for (const [pad, store] of invoer.testbestanden ?? []) uit[pad] = schrijf(store, pad, []);
@@ -320,7 +346,7 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
     kop: ['Werkbestand van de DataModeller: gaat niet mee in het specificatiepakket (PSA 5.1).'],
   });
 
-  return { ok: true, pakket: uit, werkbestand, overig, weggelaten };
+  return { pakket: uit, werkbestand, overig };
 }
 
 // --- assigning subjects to files --------------------------------------------------------

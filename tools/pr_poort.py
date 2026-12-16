@@ -25,7 +25,6 @@ from dataclasses import dataclass, field
 
 APPROVAL_LABEL = "akkoord-rens"
 BOT_AUTHORS = {"dependabot[bot]"}
-MAX_CHANGED_LINES = 3000
 
 SPEC_DOCS = {"docs/PSA.md", "docs/Vocabulaire.md"}
 
@@ -36,15 +35,10 @@ SENSITIVE_PATHS = [
     ("CLAUDE.md", "wijzigt de werkafspraken (CLAUDE.md)"),
     (".claude/*", "wijzigt een rolbeschrijving of agentinstelling"),
     (".github/*", "wijzigt CI, mergeregels of repo-instellingen"),
-    ("tools/conformiteit.py", "wijzigt de referentie-engine"),
     ("tools/pr_poort.py", "wijzigt de PR-poort zelf"),
-    ("requirements.txt", "wijzigt de versies van de referentie-engine"),
-    ("voorbeelden/*", "wijzigt het referentievoorbeeld"),
-    ("waardelijsten/*", "wijzigt een gepubliceerde waardelijst"),
 ]
-
-# Generated files that do not count towards the size limit.
-IGNORED_FOR_SIZE = ["*package-lock.json", "*pnpm-lock.yaml", "*yarn.lock"]
+# Size, dependencies, the reference engine, the reference example and value
+# lists are routine: the required checks (conformiteit, app) guard them.
 
 
 @dataclass
@@ -120,13 +114,6 @@ def evaluate(title: str, body: str, labels: list[str], author: str,
         if hits and reason not in res.reasons:
             res.reasons.append(f"{reason[0].upper()}{reason[1:]}: {', '.join(sorted(hits)[:3])}"
                                + (" ..." if len(hits) > 3 else ""))
-
-    # 4. Size.
-    size = sum(f.added + f.deleted for f in files
-               if not any(_match(f.path, p) for p in IGNORED_FOR_SIZE))
-    if size > MAX_CHANGED_LINES:
-        res.reasons.append(f"Groot: {size} gewijzigde regels (grens {MAX_CHANGED_LINES}, "
-                           "lockbestanden niet meegeteld).")
 
     return res
 

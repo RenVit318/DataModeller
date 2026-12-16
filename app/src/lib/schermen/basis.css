@@ -1,0 +1,63 @@
+/* Shared styles of the screens. Text contrast at least 4.5:1, visible focus (PSA 8.9). */
+.dm-scherm {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1a1a1a;
+}
+.dm-scherm :focus-visible {
+  outline: 3px solid #1e4f8a;
+  outline-offset: 2px;
+}
+.dm-scherm .samenvatting {
+  font-size: 1.1em;
+}
+/* Wide tables may scroll horizontally (PSA 8.9); the region can be scrolled with the keyboard. */
+.dm-scherm .breed {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.dm-scherm table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+.dm-scherm caption {
+  text-align: left;
+  font-style: italic;
+  padding-bottom: 0.25em;
+}
+.dm-scherm th,
+.dm-scherm td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.35em 0.6em;
+  border-bottom: 1px solid #bbb;
+}
+.dm-scherm thead th {
+  border-bottom: 2px solid #333;
+}
+.dm-scherm .kaal {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.dm-scherm button {
+  font: inherit;
+  padding: 0.15em 0.6em;
+  border: 1px solid #333;
+  border-radius: 0.25em;
+  background: #f4f4f4;
+  color: #1a1a1a;
+  cursor: pointer;
+}
+.dm-scherm .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.dm-scherm button[aria-disabled='true'] {
+  color: #555;
+  cursor: progress;
+}
