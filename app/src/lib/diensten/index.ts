@@ -3,12 +3,13 @@
 // `bekijk*`, the metashapes and the messages, `controleer` and `afhankelijkheden`.
 // DM-008 added the test runner; DM-009 local storage (opslag.ts, momentopname.ts) and the
 // files from and to disk (schijf.ts): every change is kept locally before its promise
-// resolves. Export (exportStatus, exporteer) follows in its own package, and so do the
-// lists that need configuration the app does not have yet (grootheden, eenheden,
-// waardelijsten, dimensies; PSA O1).
+// resolves. Export (exportStatus, exporteer) follows in its own package. DM-035 added the
+// choice lists (grootheden, eenheden, waardelijsten, dimensies) from the app configuration;
+// the NORA dimensions there are provisional until O1 (DM-025).
 import { FUNCTIENAMEN } from '../kern/formule';
 import { alsSoortControle, leesCatalogus } from './catalogus';
 import { dienstFout } from './fout';
+import * as kl from './keuzelijsten';
 import { controleerFormule } from './formules';
 import { bepaalMeldingen, eigenMeldingen, telTekst } from './meldingen';
 import { momentopname } from './momentopname';
@@ -16,6 +17,7 @@ import { type Opslag, standaardOpslag } from './opslag';
 import { bewaarOpSchijf, leesBestanden } from './schijf';
 import { slug } from './schrijven';
 import { lokaleNaam, Specificatie } from './specificatie';
+import { t } from './termen';
 import { draaiTestgevallen } from './testen';
 import type {
   Afhankelijkheid,
@@ -23,6 +25,7 @@ import type {
   DatatypeKeuze,
   Diensten,
   Id,
+  Keuze,
   Melding,
   Opgeslagen,
   TestFormulier,
@@ -78,10 +81,6 @@ export type Dienstenlaag = Omit<
   Diensten,
   | 'exportStatus'
   | 'exporteer'
-  | 'grootheden'
-  | 'eenheden'
-  | 'waardelijsten'
-  | 'dimensies'
 >;
 
 const ALLE: Wijziging['onderdelen'] = ['afspraak', 'stroom', 'gegevensverzameling', 'attribuut', 'eis', 'afleidingsregel', 'testgeval', 'testgegevens', 'export'];
@@ -317,6 +316,19 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
     wijzigGegevensverzameling: wijzig(w.wijzigGegevensverzameling),
     verwijderGegevensverzameling: wijzig(w.verwijderGegevensverzameling),
     datatypen: async () => DATATYPEN.map((d) => ({ ...d })),
+    grootheden: async () => kl.grootheden(),
+    eenheden: async (filter) => kl.eenheden(filter?.grootheid),
+    async waardelijsten() {
+      // The lists of the app, plus a list an opened package refers to that the app does not know.
+      const lijsten = kl.keuzelijsten().waardelijsten.map(({ id, naam, uitleg }): Keuze => (uitleg ? { id, naam, uitleg } : { id, naam }));
+      const store = spec?.spec;
+      for (const bron of store?.getObjects(null, t('dct', 'source'), null) ?? []) {
+        if (!store || bron.termType !== 'NamedNode' || lijsten.some((l) => l.id === bron.value)) continue;
+        const isLijst = store.getSubjects(t('dct', 'source'), bron, null).some((d) => store.getQuads(d, t('sh', 'in'), null, null).length > 0);
+        if (isLijst) lijsten.push({ id: bron.value, naam: store.getObjects(bron, t('skos', 'prefLabel'), null)[0]?.value || lokaleNaam(bron.value) || bron.value });
+      }
+      return lijsten;
+    },
     attributen: lees((s, filter: { metInput?: boolean }) => s.lijstAttributen(filter.metInput)),
     leesAttribuut: lees((s, id: string) => s.leesAttribuut(id)),
     bekijkAttribuut: (invoer, id) =>
@@ -350,6 +362,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
     verwijzingenNaar: lees((s, id: string) => s.verwijzingenNaar(id)),
 
     // 3.5 ------------------------------------------------------------------------------------
+    dimensies: async () => kl.dimensies(),
     async soortenControle(getoetstAttribuut) {
       // The kinds that fit the stream the attribute comes in through (ADR 0004, dm:stroomtype).
       const kanaal = getoetstAttribuut ? huidig().rol(getoetstAttribuut).kanaal : null;

@@ -9,7 +9,8 @@ export default defineConfig({
     target: 'es2022',
     sourcemap: true,
   },
-  server: { port: 5173, strictPort: true },
+  // waardelijsten/ (the SKOS lists the project publishes) sits next to app/.
+  server: { port: 5173, strictPort: true, fs: { allow: ['..'] } },
   preview: { port: 4173, strictPort: true },
   test: {
     include: ['src/**/*.test.ts', 'tests/**/*.test.ts'],
