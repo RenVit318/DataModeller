@@ -9,7 +9,7 @@
   import { laadBij } from './laden.svelte';
   import OordeelLabel from './OordeelLabel.svelte';
 
-  type Bron = Pick<Diensten, 'controleer' | 'afhankelijkheden' | 'lijstTestgevallen' | 'laatsteTestRun' | 'draaiTestgevallen' | 'opWijziging'>;
+  type Bron = Pick<Diensten, 'controleer' | 'afhankelijkheden' | 'samenvattingAfhankelijkheden' | 'lijstTestgevallen' | 'laatsteTestRun' | 'draaiTestgevallen' | 'opWijziging'>;
   type Tab = 'meldingen' | 'afhankelijkheden' | 'testuitkomsten';
 
   let { diensten, gaNaar, start = 'meldingen' }: { diensten: Bron; gaNaar?: (plek: Plek) => void; start?: Tab } = $props();
@@ -17,7 +17,7 @@
   const id = $props.id();
   const opWijziging: Diensten['opWijziging'] = (l) => diensten.opWijziging(l);
   const controle = laadBij(opWijziging, () => diensten.controleer());
-  const afhankelijk = laadBij(opWijziging, () => diensten.afhankelijkheden());
+  const afhankelijk = laadBij(opWijziging, async () => ({ lijst: await diensten.afhankelijkheden(), samenvatting: await diensten.samenvattingAfhankelijkheden() }));
   const testen = laadBij(opWijziging, async () => ({ groepen: await diensten.lijstTestgevallen(), run: await diensten.laatsteTestRun() }));
 
   const TABS: { tab: Tab; naam: string }[] = [
@@ -151,9 +151,8 @@
     {#if afhankelijk.fout}
       <p role="alert">{afhankelijk.fout}</p>
     {:else if afhankelijk.waarde}
-      {#if afhankelijk.waarde.length === 0}
-        <p>Er zijn nog geen eisen of afleidingsregels.</p>
-      {:else}
+      <p class="samenvatting">{afhankelijk.waarde.samenvatting}</p>
+      {#if afhankelijk.waarde.lijst.length > 0}
         <!-- A scrollable table must be reachable by keyboard (WCAG 2.1.1). -->
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
         <div class="breed" role="region" aria-label="Tabel afhankelijkheden" tabindex="0">
@@ -169,7 +168,7 @@
               </tr>
             </thead>
             <tbody>
-              {#each afhankelijk.waarde as a (a.regel.id)}
+              {#each afhankelijk.waarde.lijst as a (a.regel.id)}
                 <tr>
                   <th scope="row">{a.regel.naam}<span class="bij">{ONDERDEEL[a.regel.soort]}</span></th>
                   <td>{a.steuntOp.waarde.length ? a.steuntOp.waarde.map((v) => v.naam).join(', ') : 'Niets'}</td>

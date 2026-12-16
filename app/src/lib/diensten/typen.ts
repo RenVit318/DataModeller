@@ -708,6 +708,7 @@ export interface Diensten {
   // 3.9 Controle
   controleer(): Promise<Controle>;
   afhankelijkheden(): Promise<Afhankelijkheid[]>;
+  samenvattingAfhankelijkheden(): Promise<string>;
 
   // 3.10 Exporteren
   exportStatus(): Promise<ExportStatus>;

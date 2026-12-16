@@ -105,6 +105,11 @@ test('afhankelijkheden van het voorbeeld en de tabbladen met het toetsenbord (PS
   await expect(tabel.getByRole('row', { name: /^Aantal dieren binnen bereik/ }).getByRole('cell').nth(2)).toHaveText(
     'Gewicht per dier plausibel, Gemiddeld gewicht per dier',
   );
+  await expect(tabel.getByRole('row', { name: /^Gemiddeld gewicht per dier/ }).getByRole('cell').nth(2)).toHaveText('Gewicht per dier plausibel');
+  await expect(paneel.locator('p.samenvatting')).toHaveText(
+    '3 eisen en 1 afleidingsregel. 3 steunen op een andere eis, definitie of afleidingsregel; 1 steunt nergens op. ' +
+      'Op Aantal dieren binnen bereik steunen de meeste eisen en regels: 2. Er is geen kringloop.',
+  );
   if (SCHERMAFDRUKKEN) await page.locator('section.controle').screenshot({ path: `${SCHERMAFDRUKKEN}/afhankelijkheden.png` });
   await page.keyboard.press('End');
   await expect(page.getByRole('tab', { name: 'Testuitkomsten' })).toBeFocused();
