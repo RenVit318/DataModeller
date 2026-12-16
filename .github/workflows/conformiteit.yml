@@ -20,6 +20,8 @@ jobs:
           for m in voorbeelden/*/tests/manifest.ttl; do
             python tools/conformiteit.py "$m"
           done
+      - name: App-configuratie tegen het voorbeeld (DM-004, ADR 0004)
+        run: python tools/configuratie.py
       - name: Geen eigen vocabulaire in pakketten (PSA B26)
         run: |
           if grep -rl "w3id.org/datamodeller#" voorbeelden --include=*.ttl | grep -v "/app/"; then

@@ -31,26 +31,24 @@ const afhankelijkheidsdrietallen = (s: Store): string[] =>
     .sort();
 
 describe('afhankelijkheden van het voorbeeld Diertransport', () => {
-  // PSA 4.7 also gives the reference check in shapes-extern.ttl a dct:requires
-  // to the Blokkade definition of the attribute it reads from the register.
-  // The example does not have that triple: the difference is reported in the
-  // pull request for DM-007 and not resolved here.
-  const VERSCHIL = `${EX}eis-diernummer-bestaat ${DCT}requires ${EX}def-dier_bestaat_in_register`;
-
-  it('leidt dezelfde condities, volgorde en dct:requires af als in het voorbeeld, op één verschil na', () => {
+  // PSA 4.7: the reference check in shapes-extern.ttl requires the Blokkade
+  // definition of the attribute it reads from the register (DM-028).
+  it('leidt dezelfde condities, volgorde en dct:requires af als in het voorbeeld', () => {
     const origineel = laadVoorbeeld();
     const verwacht = afhankelijkheidsdrietallen(origineel);
-    expect(verwacht).toHaveLength(7);
+    expect(verwacht).toHaveLength(8);
+    expect(verwacht).toContain(`${EX}eis-diernummer-bestaat ${DCT}requires ${EX}def-dier_bestaat_in_register`);
 
     const afgeleid = laadVoorbeeld();
     for (const p of PREDICATEN) afgeleid.removeQuads(afgeleid.getQuads(null, namedNode(p), null, null));
     const afh = leidAfhankelijkhedenAf(leesAfhankelijkheidsinvoer(afgeleid));
     pasAfhankelijkhedenToe(afgeleid, afh);
 
-    expect(afhankelijkheidsdrietallen(afgeleid)).toEqual([...verwacht, VERSCHIL].sort());
+    expect(afhankelijkheidsdrietallen(afgeleid)).toEqual(verwacht);
+    expect(afh.vereist.get(EX + 'eis-diernummer-bestaat')).toEqual([EX + 'def-dier_bestaat_in_register']);
     expect(blokkeertExport(afh)).toBe(false);
-    // Same quads otherwise, including the literal datatype of sh:order.
-    expect(afgeleid.size).toBe(origineel.size + 1);
+    // Same quads, including the literal datatype of sh:order.
+    expect(afgeleid.size).toBe(origineel.size);
     const zonderBlanco = [...origineel].filter((q) => q.subject.termType !== 'BlankNode' && q.object.termType !== 'BlankNode');
     for (const q of zonderBlanco) expect(afgeleid.has(q), `${q.subject.value} ${q.predicate.value}`).toBe(true);
   });
