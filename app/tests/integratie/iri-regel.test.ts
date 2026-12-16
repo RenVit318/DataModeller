@@ -3,6 +3,7 @@
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type Bestanden, type Dienstenlaag, type EisInvoer, geheugenOpslag, maakDiensten, specificatieVan } from '../../src/lib/diensten';
+import { genereerPakket } from '../../src/lib/diensten/genereren';
 import { leesMap } from '../bestanden';
 
 const alles = leesMap(fileURLToPath(new URL('../../../voorbeelden/diertransport/', import.meta.url)));
@@ -30,7 +31,9 @@ function irisInPakket(bestanden: Bestanden): Set<string> {
 function pakketVan(x: Dienstenlaag): Bestanden {
   const s = specificatieVan(x);
   if (!s) throw new Error('geen specificatie');
-  return s.pakketBestanden();
+  const g = genereerPakket(s);
+  if (!g.ok) throw new Error(g.blokkades.map((b) => b.tekst).join(' '));
+  return g.pakket;
 }
 
 /** IRIs of requirements, streams, rules and test cases as the services layer lists them. */
