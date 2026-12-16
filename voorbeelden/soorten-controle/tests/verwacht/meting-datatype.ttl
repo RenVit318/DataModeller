@@ -1,4 +1,4 @@
-# Testshape voor het datatype van berekende attributen (ADR 0012, DM-060).
+# Testshape voor het datatype van berekende attributen (ADR 0012, DM-061).
 # Na de regels heeft ex:s1 (meetwaarde 1.6E1, 2 sensoren) per sensor 8 (xsd:double),
 # meetwaarde maal sensoren 32 (xsd:decimal) en kwadraat 256 (xsd:decimal). De shape gebruikt
 # de definities uit model.ttl, dus controleert ze precies het sh:datatype van elk attribuut.

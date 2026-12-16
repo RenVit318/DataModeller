@@ -1,4 +1,4 @@
-// ADR 0012 (DM-060): the services layer writes the cast to the datatype of the computed
+// ADR 0012 (DM-061): the services layer writes the cast to the datatype of the computed
 // attribute around the formula, declares the prefix xsd (ADR 0011), and asks for rounding
 // when an integer attribute gets a formula that can give decimals (Vocabulaire 4.3).
 import { fileURLToPath } from 'node:url';

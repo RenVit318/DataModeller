@@ -237,6 +237,7 @@ export function zinStroom(spec: Specificatie, invoer: StroomInvoer): string {
       type: vul(`stroomtype-${invoer.type}`),
       uitgever: naamOfLeeg(spec, invoer.uitgever),
       attributen: attributen.length > 0 ? lijstTekst(attributen.map((a) => naamInZin(spec, a))) : '',
+      meervoud: attributen.length > 1,
       extern: invoer.type !== 'Bericht',
     }),
   );
@@ -248,6 +249,7 @@ export function zinGegevensverzameling(spec: Specificatie, naam: string, attribu
     vul('gegevensverzameling', {
       naam: inZin(naam),
       attributen: attributen.length > 0 ? lijstTekst(spec.vasteVolgorde(attributen).map((a) => naamInZin(spec, a))) : '',
+      meervoud: attributen.length > 1,
     }),
   );
 }

@@ -18,9 +18,9 @@ async function geopend(): Promise<Dienstenlaag> {
   return d;
 }
 
-const MELDING = 'Diertransportmelding is een bericht van Vervoerder met aantal dieren, totaalgewicht, dier en diernummer.';
+const MELDING = 'Diertransportmelding is een bericht van Vervoerder, met de attributen aantal dieren, totaalgewicht, dier en diernummer.';
 const IENR =
-  'Opvraging I&R-register is een opvraging van I&R-register met dier bestaat in register. Eisen op deze stroom worden bij de stroom uitgevoerd, niet op het bericht.';
+  'Opvraging I&R-register is een opvraging van I&R-register, met het attribuut dier bestaat in register. Eisen op deze stroom worden niet op het bericht uitgevoerd, maar bij de stroom zelf.';
 
 describe('zinnen bij lezen (bevinding 1)', () => {
   it('overzicht, lijstStromen en leesStroom', async () => {
@@ -34,10 +34,10 @@ describe('zinnen bij lezen (bevinding 1)', () => {
   it('afspraak en gegevensverzamelingen', async () => {
     const d = await geopend();
     expect((await d.leesAfspraak()).zin).toBe(
-      'Vervoerder levert het dataproduct Diertransport aan Toezichthouder. De afnemer ontvangt aantal dieren, gemiddeld gewicht per dier, dier en diernummer.',
+      'Vervoerder levert het dataproduct ‘Diertransport’ aan Toezichthouder. De afnemer ontvangt aantal dieren, gemiddeld gewicht per dier, dier en diernummer.',
     );
-    expect((await d.leesGegevensverzameling(ex('Diertransport'))).zin).toBe('Een diertransport heeft aantal dieren, totaalgewicht, gemiddeld gewicht per dier en dier.');
-    expect((await d.leesGegevensverzameling(ex('Dier'))).zin).toBe('Een dier heeft diernummer en dier bestaat in register.');
+    expect((await d.leesGegevensverzameling(ex('Diertransport'))).zin).toBe('Een diertransport heeft de attributen aantal dieren, totaalgewicht, gemiddeld gewicht per dier en dier.');
+    expect((await d.leesGegevensverzameling(ex('Dier'))).zin).toBe('Een dier heeft de attributen diernummer en dier bestaat in register.');
   });
 
   it('elk testgeval heeft een zin, per soort verwachting', async () => {
@@ -46,12 +46,12 @@ describe('zinnen bij lezen (bevinding 1)', () => {
     for (const g of await d.lijstTestgevallen()) for (const x of g.testgevallen) zinnen.push((await d.leesTestgeval(x.testgeval.id)).zin);
     expect(zinnen).toHaveLength(9);
     expect(zinnen.every((z) => z.startsWith('Met de testgegevens '))).toBe(true);
-    expect(zinnen).toContain('Met de testgegevens Transport 25 dieren geeft de eis Aantal dieren binnen bereik geen melding.');
-    expect(zinnen).toContain('Met de testgegevens Transport 0 dieren geeft de eis Aantal dieren binnen bereik een melding bij t2.');
+    expect(zinnen).toContain('Met de testgegevens ‘Transport 25 dieren’ geeft de eis ‘Aantal dieren binnen bereik’ geen melding.');
+    expect(zinnen).toContain('Met de testgegevens ‘Transport 0 dieren’ geeft de eis ‘Aantal dieren binnen bereik’ een melding bij t2.');
     expect(zinnen).toContain(
-      'Met de testgegevens Transport 600 dieren wordt de eis Gewicht per dier plausibel niet vastgesteld, omdat de eis Aantal dieren binnen bereik een blokkade geeft.',
+      'Met de testgegevens ‘Transport 600 dieren’ wordt de eis ‘Gewicht per dier plausibel’ niet vastgesteld, omdat de eis ‘Aantal dieren binnen bereik’ een blokkade geeft.',
     );
-    expect(zinnen).toContain('Met de testgegevens Transport 4 dieren 1200 kg berekent de afleidingsregel Gemiddeld gewicht per dier voor t4 300 kg.');
+    expect(zinnen).toContain('Met de testgegevens ‘Transport 4 dieren 1200 kg’ berekent de afleidingsregel ‘Gemiddeld gewicht per dier’ voor t4 de uitkomst 300 kg.');
   });
 });
 
@@ -65,14 +65,14 @@ describe('zinnen bij bekijk* (bevinding 1, PSA 8.1)', () => {
 
     const stroom = await d.leesStroom(ex('stroom-melding'));
     const anders = { ...stroom.invoer, naam: 'Melding van een transport', attributen: [ex('aantal_dieren')] };
-    expect((await d.bekijkStroom(anders, stroom.id)).zin).toBe('Melding van een transport is een bericht van Vervoerder met aantal dieren.');
+    expect((await d.bekijkStroom(anders, stroom.id)).zin).toBe('Melding van een transport is een bericht van Vervoerder, met het attribuut aantal dieren.');
     expect((await d.bekijkStroom({ ...anders, naam: 'Nieuw', attributen: [] })).zin).toBe('Nieuw is een bericht van Vervoerder, nog zonder attributen.');
 
     expect((await d.bekijkGegevensverzameling({ naam: 'Vrachtwagen', definitie: '' })).zin).toBe('Een vrachtwagen heeft nog geen attributen.');
 
     const attribuut = await d.leesAttribuut(ex('aantal_dieren'));
     const bekeken = await d.bekijkAttribuut({ ...attribuut.invoer, naam: 'Aantal levende dieren' }, attribuut.id);
-    expect(bekeken.zin).toMatch(/^Aantal levende dieren is een geheel getal bij een diertransport\./);
+    expect(bekeken.zin).toMatch(/^Aantal levende dieren is een geheel getal bij een diertransport, /);
     expect(bekeken.zin).not.toBe(attribuut.zin);
 
     const eis = await d.leesEis(ex('eis-aantal-dieren'));
@@ -92,7 +92,7 @@ describe('zinnen bij bekijk* (bevinding 1, PSA 8.1)', () => {
 
     // After saving, read and preview agree.
     await d.wijzigStroom(stroom.id, anders);
-    expect((await d.leesStroom(stroom.id)).zin).toBe('Melding van een transport is een bericht van Vervoerder met aantal dieren.');
+    expect((await d.leesStroom(stroom.id)).zin).toBe('Melding van een transport is een bericht van Vervoerder, met het attribuut aantal dieren.');
   });
 });
 

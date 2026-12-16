@@ -10,6 +10,7 @@ import { Parser, Store } from 'n3';
 import { analyseer, type Analyse } from '../kern/analyse';
 import { ontleedVoorwaarde } from '../kern/formule';
 import { leidNietVastgesteldAf } from '../kern/nietvastgesteld';
+import { namespaceVanIri } from '../kern/prefixen';
 import { type CatalogusSoort, herkenSoort, kanaalVan, leesCatalogus } from './catalogus';
 import { dienstFout } from './fout';
 import { controleerFormule } from './formules';
@@ -228,8 +229,8 @@ export class Specificatie {
     }
     this.zonderWerkbestand = werkbestand === undefined;
     if (werkbestand !== undefined) this.parse(werkbestand, 'app/werkbestand.ttl', this.werkbestand);
-    const declaratie = this.spec.getObjects(null, t('sh', 'namespace'), null)[0]?.value;
-    this.namespace = declaratie ?? (pakket ? pakket.value.slice(0, Math.max(pakket.value.lastIndexOf('#'), pakket.value.lastIndexOf('/')) + 1) : BASIS);
+    // ADR 0011 point 1: the namespace of the package IRI, not the first sh:namespace found.
+    this.namespace = pakket ? namespaceVanIri(pakket.value) : BASIS;
     this.indexeer();
   }
 

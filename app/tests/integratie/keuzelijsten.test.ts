@@ -39,7 +39,7 @@ const voorbeeld = store(Object.values(pakket).join("\n"));
 describe("keuzelijsten (DM-035)", () => {
   const d = maakDiensten({ opslag: geheugenOpslag() });
 
-  it("de dimensies zijn het volledige NORA-raamwerk (O1, ADR 0009)", async () => {
+  it("de dimensies zijn het volledige NORA-raamwerk (O1, ADR 0013)", async () => {
     const groepen = await d.dimensies();
     expect(groepen.map((g) => g.hoofddimensie.naam)).toEqual([
       "Actualiteit",
