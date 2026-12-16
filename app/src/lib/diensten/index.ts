@@ -1,11 +1,12 @@
 // The services layer (PSA 5, docs/API.md): the only entry point for the presentation layer.
 // DM-022 delivers the read side: opening a package and the functions that read it.
 // The change functions, `bekijk*`, the metashapes and the messages follow in the next
-// package; storage (DM-009), tests (DM-008) and export (DM-006) in their own.
+// package; storage (DM-009) and export (DM-006) in their own. DM-008 adds the test runner.
 import { alsSoortControle, leesCatalogus } from './catalogus';
 import { dienstFout } from './fout';
 import { Specificatie } from './specificatie';
-import type { DatatypeKeuze, Diensten, Wijziging } from './typen';
+import { draaiTestgevallen } from './testen';
+import type { DatatypeKeuze, Diensten, TestgevalGroep, TestRun, Wijziging } from './typen';
 
 export type * from './typen';
 export { isDienstFout } from './fout';
@@ -37,6 +38,8 @@ export type Leesdiensten = Pick<
   | 'lijstTestgegevens'
   | 'leesTestgegevens'
   | 'leesTestgeval'
+  | 'draaiTestgevallen'
+  | 'laatsteTestRun'
 >;
 
 /** The datatypes of PSA 4.1, with the names of its first column. */
@@ -59,6 +62,7 @@ export function maakDiensten(): Leesdiensten {
   const catalogus = leesCatalogus();
   let spec: Specificatie | null = null;
   let versie = 0;
+  let laatsteRun: TestRun | null = null;
   const luisteraars = new Set<(w: Wijziging) => void>();
 
   const huidig = (): Specificatie => {
@@ -66,6 +70,18 @@ export function maakDiensten(): Leesdiensten {
     return spec;
   };
   // Every function is asynchronous (API 1 point 4), also when the work is not.
+  // The last run, marked stale once the specification changed after it (API 3.8).
+  const metStand = (run: TestRun | null): TestRun | null =>
+    run && { ...run, verouderd: run.versie !== versie, uitkomsten: run.uitkomsten.map((u) => ({ ...u, verschil: [...u.verschil] })) };
+  const uitkomstVan = (id: string) => laatsteRun?.uitkomsten.find((u) => u.testgeval.id === id) ?? null;
+  const metUitkomsten = (groepen: TestgevalGroep[]): TestgevalGroep[] =>
+    groepen.map((g) => ({
+      ...g,
+      testgevallen: g.testgevallen.map((r) => {
+        const u = uitkomstVan(r.testgeval.id);
+        return u ? { ...r, uitkomst: u.uitkomst, verouderd: laatsteRun?.versie !== versie } : r;
+      }),
+    }));
   const lees =
     <A extends unknown[], R>(f: (s: Specificatie, ...a: A) => R) =>
     async (...a: A): Promise<R> =>
@@ -76,6 +92,7 @@ export function maakDiensten(): Leesdiensten {
       const nieuw = new Specificatie(pakket, werkbestand, catalogus);
       spec = nieuw;
       versie += 1;
+      laatsteRun = null;
       const w: Wijziging = {
         versie,
         onderdelen: ['afspraak', 'stroom', 'gegevensverzameling', 'attribuut', 'eis', 'afleidingsregel', 'testgeval', 'testgegevens', 'export'],
@@ -113,9 +130,21 @@ export function maakDiensten(): Leesdiensten {
     leesEis: lees((s, id: string) => s.leesEis(id)),
     lijstAfleidingsregels: lees((s) => s.lijstAfleidingsregels()),
     leesAfleidingsregel: lees((s, id: string) => s.leesAfleidingsregel(id)),
-    lijstTestgevallen: lees((s) => s.lijstTestgevallen()),
+    lijstTestgevallen: lees((s) => metUitkomsten(s.lijstTestgevallen())),
     lijstTestgegevens: lees((s) => s.lijstTestgegevens()),
     leesTestgegevens: lees((s, id: string) => s.leesTestgegevens(id)),
-    leesTestgeval: lees((s, id: string) => s.leesTestgeval(id)),
+    leesTestgeval: lees((s, id: string) => {
+      const g = s.leesTestgeval(id);
+      const u = uitkomstVan(id);
+      return u ? { ...g, uitkomst: { ...u, verschil: [...u.verschil] }, verouderd: laatsteRun?.versie !== versie } : g;
+    }),
+    async draaiTestgevallen(keuze) {
+      // Runs on the state at its start (API 1 point 4).
+      const s = huidig();
+      const run = await draaiTestgevallen(s, versie, keuze);
+      if (spec === s) laatsteRun = run;
+      return metStand(run) ?? run;
+    },
+    laatsteTestRun: async () => metStand(laatsteRun),
   };
 }
