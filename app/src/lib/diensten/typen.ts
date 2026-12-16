@@ -58,7 +58,7 @@ export interface Melding {
   /** Label of a suggested action, such as "Testgeval toevoegen". */
   actie?: string;
   plek: Plek;
-  /** True if this finding stops the export (shown as a warning while editing). */
+  /** True if this finding stops the export: exactly when `oordeel` is 'Blokkade' (ADR 0010). */
   blokkeertExport: boolean;
 }
 
