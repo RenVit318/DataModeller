@@ -1,6 +1,8 @@
 # Configuratie van de app
 
-Data die de app inleest en die zonder nieuwe release te vervangen is (PSA 5). Niets hiervan gaat mee in het specificatiepakket. Besluit en afweging: [ADR 0004](../../docs/adr/0004-app-configuratie.md).
+Data die de app inleest. Niets hiervan gaat mee in het specificatiepakket. Besluit en afweging: [ADR 0004](../../docs/adr/0004-app-configuratie.md).
+
+In de PoC zitten deze bestanden in de bundel (Vite `?raw`): een wijziging vraagt een nieuwe bouw. Vanaf versie 1 laadt de app ze als bestanden en zijn ze zonder nieuwe release te vervangen (PSA 5, [ADR 0008](../../docs/adr/0008-configuratie-in-de-bundel.md)). Importeer een bestand alleen in de module die het leest; zie ADR 0008.
 
 | Bestand | Inhoud | Gebruikt door |
 | --- | --- | --- |
