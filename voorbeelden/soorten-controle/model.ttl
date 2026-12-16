@@ -247,6 +247,26 @@ ex:def-meetwaarde_per_sensor a sh:PropertyShape ;
     sh:maxCount 1 ;
     sh:severity sh:Violation .
 
+ex:meetwaarde_maal_sensoren a rdf:Property ;
+    skos:prefLabel "Meetwaarde maal aantal sensoren"@nl ;
+    skos:definition "De meetwaarde maal het aantal sensoren, berekend als decimaal getal (ADR 0012)."@nl .
+
+ex:def-meetwaarde_maal_sensoren a sh:PropertyShape ;
+    sh:path ex:meetwaarde_maal_sensoren ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:kwadraat_meetwaarde a rdf:Property ;
+    skos:prefLabel "Kwadraat van de meetwaarde"@nl ;
+    skos:definition "Het kwadraat van de meetwaarde, berekend als decimaal getal (ADR 0012)."@nl .
+
+ex:def-kwadraat_meetwaarde a sh:PropertyShape ;
+    sh:path ex:kwadraat_meetwaarde ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
 # Waardelijst Oordeel dierenarts
 
 ex:Oordeel a skos:ConceptScheme ;

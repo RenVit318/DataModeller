@@ -20,7 +20,9 @@ ex:prefixen sh:declare [
     sh:prefix "ex" ;
     sh:namespace "https://example.org/soorten-controle#"^^xsd:anyURI ] , [
     sh:prefix "math" ;
-    sh:namespace "http://www.w3.org/2005/xpath-functions/math#"^^xsd:anyURI ] .
+    sh:namespace "http://www.w3.org/2005/xpath-functions/math#"^^xsd:anyURI ] , [
+    sh:prefix "xsd" ;
+    sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] .
 
 ex:Herkomst-Melding a sh:NodeShape ;
     rdfs:label "Melding van de vervoerder"@nl ;
@@ -233,7 +235,8 @@ ex:eis-meetwaarde-per-sensor a sh:PropertyShape , dqv:Metric ;
 ex:Verwerking-Meting a sh:NodeShape ;
     rdfs:label "Verwerking van een meting"@nl ;
     sh:targetClass ex:Meting ;
-    sh:rule ex:afl-wortel-meetwaarde , ex:afl-ln-meetwaarde , ex:afl-meetwaarde-per-sensor .
+    sh:rule ex:afl-wortel-meetwaarde , ex:afl-ln-meetwaarde , ex:afl-meetwaarde-per-sensor ,
+            ex:afl-meetwaarde-maal-sensoren , ex:afl-kwadraat-meetwaarde .
 
 ex:afl-wortel-meetwaarde a sh:SPARQLRule ;
     rdfs:label "Wortel van de meetwaarde"@nl ;
@@ -245,7 +248,7 @@ ex:afl-wortel-meetwaarde a sh:SPARQLRule ;
         CONSTRUCT { $this ex:wortel_meetwaarde ?wortel_meetwaarde }
         WHERE {
             $this ex:meetwaarde ?meetwaarde .
-            BIND ((math:sqrt(?meetwaarde)) AS ?wortel_meetwaarde)
+            BIND (xsd:double(math:sqrt(?meetwaarde)) AS ?wortel_meetwaarde)
         }""" .
 
 ex:afl-ln-meetwaarde a sh:SPARQLRule ;
@@ -258,7 +261,7 @@ ex:afl-ln-meetwaarde a sh:SPARQLRule ;
         CONSTRUCT { $this ex:ln_meetwaarde ?ln_meetwaarde }
         WHERE {
             $this ex:meetwaarde ?meetwaarde .
-            BIND ((math:log(?meetwaarde)) AS ?ln_meetwaarde)
+            BIND (xsd:double(math:log(?meetwaarde)) AS ?ln_meetwaarde)
         }""" .
 
 ex:afl-meetwaarde-per-sensor a sh:SPARQLRule ;
@@ -272,5 +275,36 @@ ex:afl-meetwaarde-per-sensor a sh:SPARQLRule ;
         WHERE {
             $this ex:meetwaarde ?meetwaarde ;
                   ex:aantal_sensoren ?aantal_sensoren .
-            BIND ((?meetwaarde / ?aantal_sensoren) AS ?meetwaarde_per_sensor)
+            BIND (xsd:double(?meetwaarde / ?aantal_sensoren) AS ?meetwaarde_per_sensor)
+        }""" .
+
+# Uitkomst in het datatype van het berekende attribuut (ADR 0012): double keer geheel getal
+# geeft in rdflib een xsd:decimal en in Comunica een xsd:double, en math:pow altijd een
+# xsd:double. Met de cast krijgen beide attributen in beide engines hun xsd:decimal.
+
+ex:afl-meetwaarde-maal-sensoren a sh:SPARQLRule ;
+    rdfs:label "Meetwaarde maal aantal sensoren"@nl ;
+    rdfs:comment "Formule: meetwaarde * aantal_sensoren"@nl ;
+    sh:order 1 ;
+    sh:condition ex:def-meetwaarde , ex:def-aantal_sensoren ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:meetwaarde_maal_sensoren ?meetwaarde_maal_sensoren }
+        WHERE {
+            $this ex:meetwaarde ?meetwaarde ;
+                  ex:aantal_sensoren ?aantal_sensoren .
+            BIND (xsd:decimal(?meetwaarde * ?aantal_sensoren) AS ?meetwaarde_maal_sensoren)
+        }""" .
+
+ex:afl-kwadraat-meetwaarde a sh:SPARQLRule ;
+    rdfs:label "Kwadraat van de meetwaarde"@nl ;
+    rdfs:comment "Formule: meetwaarde ^ 2"@nl ;
+    sh:order 1 ;
+    sh:condition ex:def-meetwaarde ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:kwadraat_meetwaarde ?kwadraat_meetwaarde }
+        WHERE {
+            $this ex:meetwaarde ?meetwaarde .
+            BIND (xsd:decimal(math:pow(?meetwaarde, 2)) AS ?kwadraat_meetwaarde)
         }""" .

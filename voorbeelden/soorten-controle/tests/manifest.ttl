@@ -34,6 +34,7 @@
         <#welzijnsscore-op-grenzen> <#welzijnsscore-buiten-grenzen>
         <#meting-slaagt> <#meting-negatief> <#meting-nul> <#meting-geen-sensoren>
         <#afleiding-meting-16-2> <#afleiding-meting-negatief> <#afleiding-meting-nul> <#afleiding-meting-geen-sensoren>
+        <#afleiding-meting-datatype>
     ) .
 
 <#postcode-slaagt> a sht:Validate ;
@@ -828,4 +829,12 @@
             sh:sourceShape ex:eis-meetwaarde-per-sensor ;
             sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
             sh:value 1.6E1 ] ] ;
+    mf:status sht:approved .
+
+<#afleiding-meting-datatype> a sht:Validate ;
+    rdfs:label "Berekende attributen hebben het datatype van hun definitie"@nl ;
+    rdfs:comment "Double gedeeld door en keer een geheel getal, en een macht, met de cast naar het datatype van het berekende attribuut (ADR 0012). De verwachtingsshape controleert sh:datatype en de waarde; app en referentie-engine moeten hetzelfde datatype geven."@nl ;
+    dct:subject ex:afl-meetwaarde-maal-sensoren ;
+    mf:action [ sht:dataGraph <data/meting-slaagt.ttl> ; sht:shapesGraph <verwacht/meting-datatype.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
     mf:status sht:approved .

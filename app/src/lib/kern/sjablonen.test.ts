@@ -41,6 +41,7 @@ describe('sjablonen uit app/configuratie', () => {
         { iri: 'ex:aantal_dieren', variabele: 'aantal_dieren' },
       ],
       formule: '?totaalgewicht / ?aantal_dieren',
+      cast: 'xsd:decimal',
     });
     expect([uit]).toEqual(literal('shapes.ttl', 'construct'));
   });
@@ -50,8 +51,10 @@ describe('sjablonen uit app/configuratie', () => {
       berekend: { iri: 'ex:b', variabele: 'b' },
       gelezen: [{ iri: 'ex:a', variabele: 'a' }],
       formule: '?a * 2',
+      cast: 'xsd:integer',
     });
     expect(uit).toContain('\n            $this ex:a ?a .\n');
+    expect(uit).toContain('BIND (xsd:integer(?a * 2) AS ?b)');
   });
 
   it('escapet niets', () => {

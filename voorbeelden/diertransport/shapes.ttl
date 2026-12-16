@@ -17,7 +17,9 @@
 
 ex:prefixen sh:declare [
     sh:prefix "ex" ;
-    sh:namespace "https://example.org/diertransport#"^^xsd:anyURI ] .
+    sh:namespace "https://example.org/diertransport#"^^xsd:anyURI ] , [
+    sh:prefix "xsd" ;
+    sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] .
 
 # Stroom: melding van de vervoerder (herkomst)
 
@@ -79,5 +81,5 @@ ex:afl-gemiddeld-gewicht a sh:SPARQLRule ;
         WHERE {
             $this ex:totaalgewicht ?totaalgewicht ;
                   ex:aantal_dieren ?aantal_dieren .
-            BIND ((?totaalgewicht / ?aantal_dieren) AS ?gemiddeld_gewicht_per_dier)
+            BIND (xsd:decimal(?totaalgewicht / ?aantal_dieren) AS ?gemiddeld_gewicht_per_dier)
         }""" .
