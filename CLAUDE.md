@@ -28,12 +28,12 @@ Elke thread werkt in één rol. De taak noemt de rol en het werkpakket, bijvoorb
 ## Werkafspraken
 
 - **Specificatiedocumenten.** `docs/PSA.md` en `docs/Vocabulaire.md` alleen wijzigen in een eigen pull request met titel "Voorstel: ...", met afweging en toetsing in de beschrijving, en nooit samen met code. Rens beslist door te mergen.
-- **Geen eigen vocabulaire in het pakket.** Alles wat de app exporteert, gebruikt standaardtermen (PSA B26). Een nieuwe term in `dm:` mag alleen in het werkbestand van de app, na een ADR.
+- **Geen eigen vocabulaire in het pakket.** Alles wat de app exporteert, gebruikt standaardtermen (PSA B26). Een nieuwe term in `dm:` mag alleen in het werkbestand of de configuratie van de app (`app/configuratie/`), na een ADR (Vocabulaire 6).
 - **Klaar is getoetst.** Een werkpakket is klaar als het criterium "Klaar als" in de backlog aantoonbaar gehaald is. Meld in de pull request wat je gecontroleerd hebt en hoe. Schatten of aannemen is niet klaar.
 - **Referentie.** `python tools/conformiteit.py voorbeelden/diertransport/tests/manifest.ttl` moet altijd slagen. Wie het voorbeeld wijzigt, laat dat in de pull request zien.
 - **Taal.** Documenten, UI-teksten en meldingen in het Nederlands. Code, commentaar in code en commitberichten in het Engels. Domeintermen zoals in het Vocabulaire.
 - **Pull requests.** Eén werkpakket per pull request. Sluit de beschrijving af met het overdrachtsblok hieronder.
-- **Mergen.** Zet na het openen van een pull request auto-merge aan (squash). Routinewerk merget dan vanzelf zodra de checks groen zijn. De check `pr-poort` houdt een PR tegen als Rens moet kijken (label `review-rens`) of als een werkafspraak geschonden is; de redenen staan in de samenvatting van de run. Zet nooit zelf het label `akkoord-rens`: dat doet alleen Rens. Regels en afweging: `docs/adr/0002-mergeregels.md`.
+- **Mergen.** Zet na het openen van een pull request auto-merge aan (squash). Routinewerk merget dan vanzelf zodra de checks groen zijn. Moet Rens kijken, dan krijgt de PR het label `review-rens` en blijft de check `akkoord` op wachten. Is een werkafspraak geschonden, dan is `pr-poort` rood: herstel de PR. De redenen staan in de samenvatting van de run van `pr-poort`. Zet nooit zelf het label `akkoord-rens`: dat doet alleen Rens. Regels en afweging: `docs/adr/0002-mergeregels.md`.
 
 ```
 ## Overdracht

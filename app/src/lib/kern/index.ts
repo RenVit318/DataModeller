@@ -2,7 +2,15 @@
 // The presentation layer goes through app/src/lib/diensten only (docs/API.md).
 export { analyseer, type Analyse } from './analyse';
 export { type Bestanden, laad } from './laden';
-export { draaiManifest, type TestgevalUitkomst, type Uitkomst } from './manifest';
+export {
+  draaiManifest,
+  resultaten,
+  type Resultaat,
+  type TestgevalUitkomst,
+  type TestKeuze,
+  type Uitkomst,
+} from './manifest';
+export { leidNietVastgesteldAf, type NietVastgesteld } from './nietvastgesteld';
 export { voerRegelsUit, type RegelLog } from './regels';
 export { mathFuncties, selecteerEen } from './sparql';
 export { valideer } from './valideren';

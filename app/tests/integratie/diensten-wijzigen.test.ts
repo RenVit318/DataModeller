@@ -205,6 +205,12 @@ describe('het voorbeeld vanaf leeg opbouwen (Klaar als 1)', () => {
     expect([ids.Diertransport, ids.Dier, ids.Vervoerder, ids['I&R-register']]).toEqual(['Diertransport', 'Dier', 'Vervoerder', 'IenR-register'].map(ex));
   });
 
+  it('slaagt voor alle negen testgevallen in de testrunner (DM-008)', async () => {
+    const run = await gebouwd.d.draaiTestgevallen();
+    expect(run.uitkomsten.filter((u) => u.uitkomst !== 'Geslaagd').map((u) => `${u.testgeval.naam}: ${u.verschil.join(' ')} ${u.fout ?? ''}`)).toEqual([]);
+    expect(run.geslaagd).toBe(9);
+  });
+
   it('geeft op het opgebouwde voorbeeld geen meldingen, net als op het ingelezen voorbeeld', async () => {
     const c = await gebouwd.d.controleer();
     expect(c.meldingen.map((m) => m.tekst)).toEqual([]);

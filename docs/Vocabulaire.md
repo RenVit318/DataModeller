@@ -80,6 +80,20 @@ SELECT $this ?value WHERE {
 
 Is de voorwaarde niet uit te rekenen, dan geldt ze als niet voldaan en geeft de eis een melding. Dat gebeurt bij delen door nul, bij een functie buiten haar domein (zoals `sqrt` of `ln` van een negatief getal) en bij een waarde die geen getal is. Zonder `COALESCE` telt SPARQL zo'n fout in `FILTER` als onwaar, en zou de eis stil slagen. De melding heeft de ernst en de tekst van de eis.
 
+Gebruikt de voorwaarde ook het getoetste attribuut, dan bindt de app dat direct na `$this $PATH ?value` met `BIND (?value AS ?<variabelenaam>)`, en niet met een eigen drietalpatroon. Zo toetst de voorwaarde elke waarde van het getoetste attribuut apart, ook als het meer dan één waarde heeft. Voor de voorwaarde `aantal_gezond + aantal_ziek = aantal_dieren` op `aantal_dieren`:
+
+```sparql
+SELECT $this ?value WHERE {
+    $this $PATH ?value .
+    BIND (?value AS ?aantal_dieren)
+    $this ex:aantal_gezond ?aantal_gezond .
+    $this ex:aantal_ziek ?aantal_ziek .
+    FILTER (!COALESCE(?aantal_gezond + ?aantal_ziek = ?aantal_dieren, false))
+}
+```
+
+Het getoetste attribuut blijft buiten de kolom Gebruikte attributen: het is geen voorliggend attribuut (`dct:requires`, `sh:condition`) maar de waarde die de eis toetst.
+
 Ontbreekt een gebruikt attribuut, dan geeft de eis geen resultaat. Dat is gewenst: steunt de eis op een gefaalde eis, dan is hij niet vastgesteld (PSA 4.7); ontbreekt het attribuut om een andere reden, dan meldt de definitie van dat attribuut het als het verplicht is.
 
 ### 3.2 Afleidingsregel

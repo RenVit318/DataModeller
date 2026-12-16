@@ -1,7 +1,7 @@
 // The services layer (PSA 5, docs/API.md): the only entry point for the presentation layer.
 // DM-022 delivered the read side; DM-023 the change side: making, changing and removing,
 // `bekijk*`, the metashapes and the messages, `controleer` and `afhankelijkheden`.
-// Storage (DM-009), the test runner (DM-008) and export (DM-006) follow in their own
+// DM-008 added the test runner. Storage (DM-009) and export (DM-006) follow in their own
 // packages, and so do the lists that need configuration the app does not have yet
 // (grootheden, eenheden, waardelijsten, dimensies; PSA O1).
 import { FUNCTIENAMEN } from '../kern/formule';
@@ -11,6 +11,7 @@ import { controleerFormule } from './formules';
 import { bepaalMeldingen, eigenMeldingen, telTekst } from './meldingen';
 import { slug } from './schrijven';
 import { lokaleNaam, Specificatie } from './specificatie';
+import { draaiTestgevallen } from './testen';
 import type {
   Afhankelijkheid,
   Aanvulling,
@@ -20,6 +21,8 @@ import type {
   Melding,
   Opgeslagen,
   TestFormulier,
+  TestgevalGroep,
+  TestRun,
   TestVeld,
   Verwijzing,
   Wijziging,
@@ -56,6 +59,8 @@ export type Leesdiensten = Pick<
   | 'lijstTestgegevens'
   | 'leesTestgegevens'
   | 'leesTestgeval'
+  | 'draaiTestgevallen'
+  | 'laatsteTestRun'
 >;
 
 /** Everything of `Diensten` but what other packages build (see the top of this file). */
@@ -65,8 +70,6 @@ export type Dienstenlaag = Omit<
   | 'openRecent'
   | 'leesBestanden'
   | 'bewaarExport'
-  | 'draaiTestgevallen'
-  | 'laatsteTestRun'
   | 'exportStatus'
   | 'exporteer'
   | 'grootheden'
@@ -102,11 +105,23 @@ export function maakDiensten(): Dienstenlaag {
   let spec: Specificatie | null = null;
   let versie = 0;
   const luisteraars = new Set<(w: Wijziging) => void>();
+  let laatsteRun: TestRun | null = null;
 
   const huidig = (): Specificatie => {
     if (!spec) throw dienstFout('geen-specificatie', 'Er is geen specificatie geopend.');
     return spec;
   };
+  const metStand = (run: TestRun | null): TestRun | null =>
+    run && { ...run, verouderd: run.versie !== versie, uitkomsten: run.uitkomsten.map((u) => ({ ...u, verschil: [...u.verschil] })) };
+  const uitkomstVan = (id: string) => laatsteRun?.uitkomsten.find((u) => u.testgeval.id === id) ?? null;
+  const metUitkomsten = (groepen: TestgevalGroep[]): TestgevalGroep[] =>
+    groepen.map((g) => ({
+      ...g,
+      testgevallen: g.testgevallen.map((r) => {
+        const u = uitkomstVan(r.testgeval.id);
+        return u ? { ...r, uitkomst: u.uitkomst, verouderd: laatsteRun?.versie !== versie } : r;
+      }),
+    }));
   // Every function is asynchronous (API 1 point 4), also when the work is not.
   const lees =
     <A extends unknown[], R>(f: (s: Specificatie, ...a: A) => R) =>
@@ -170,6 +185,7 @@ export function maakDiensten(): Dienstenlaag {
         w.vulNieuw(nieuw, invoer.naam);
         nieuw.meldingen = await bepaalMeldingen(nieuw);
         spec = nieuw;
+        laatsteRun = null;
         meld(ALLE, []);
         return nieuw.kop();
       });
@@ -179,6 +195,7 @@ export function maakDiensten(): Dienstenlaag {
         const nieuw = new Specificatie(pakket, werkbestand, catalogus);
         nieuw.meldingen = await bepaalMeldingen(nieuw);
         spec = nieuw;
+        laatsteRun = null;
         meld(ALLE, []);
         return {
           kop: nieuw.kop(),
@@ -300,14 +317,18 @@ export function maakDiensten(): Dienstenlaag {
     verwijderAfleidingsregel: wijzig(w.verwijderAfleidingsregel),
 
     // 3.8 ------------------------------------------------------------------------------------
-    lijstTestgevallen: lees((s) => s.lijstTestgevallen()),
+    lijstTestgevallen: lees((s) => metUitkomsten(s.lijstTestgevallen())),
     testgegevensFormulier: lees((s, onderwerp: string) => testgegevensFormulier(s, onderwerp)),
     lijstTestgegevens: lees((s) => s.lijstTestgegevens()),
     leesTestgegevens: lees((s, id: string) => s.leesTestgegevens(id)),
     maakTestgegevens: wijzig(w.maakTestgegevens),
     wijzigTestgegevens: wijzig(w.wijzigTestgegevens),
     verwijderTestgegevens: wijzig(w.verwijderTestgegevens),
-    leesTestgeval: lees((s, id: string) => s.leesTestgeval(id)),
+    leesTestgeval: lees((s, id: string) => {
+      const g = s.leesTestgeval(id);
+      const u = uitkomstVan(id);
+      return u ? { ...g, uitkomst: { ...u, verschil: [...u.verschil] }, verouderd: laatsteRun?.versie !== versie } : g;
+    }),
     // No SHACL here (API 1 point 10): only whether subject and test data exist.
     bekijkTestgeval: (invoer, id) =>
       bekijk(`testgeval ${id ?? ''}`, (k) => {
@@ -324,6 +345,14 @@ export function maakDiensten(): Dienstenlaag {
     maakTestgeval: wijzig(w.maakTestgeval),
     wijzigTestgeval: wijzig(w.wijzigTestgeval),
     verwijderTestgeval: wijzig(w.verwijderTestgeval),
+    async draaiTestgevallen(keuze) {
+      // Runs on the state at its start (API 1 point 4).
+      const s = huidig();
+      const run = await draaiTestgevallen(s, versie, keuze);
+      if (spec === s) laatsteRun = run;
+      return metStand(run) ?? run;
+    },
+    laatsteTestRun: async () => metStand(laatsteRun),
 
     // 3.9 ------------------------------------------------------------------------------------
     controleer: lees((s) => {

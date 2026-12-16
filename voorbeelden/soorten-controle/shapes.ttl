@@ -86,9 +86,8 @@ ex:eis-laadduur-bereik a sh:PropertyShape , dqv:Metric ;
     dqv:inDimension nora:Juistheid .
 
 # Consistentiecontrole (sh:sparql, sjabloon Vocabulaire 3.1)
-# Het sjabloon bindt alleen de gebruikte attributen "behalve het getoetste attribuut" aan hun
-# variabelenaam. Gebruikt de voorwaarde ook het getoetste attribuut, zoals hieronder, dan
-# moet dat ook gebonden zijn; daarom staat het hier wel in de lijst (bevinding DM-015).
+# Gebruikt de voorwaarde ook het getoetste attribuut, zoals hieronder, dan bindt het sjabloon
+# dat aan ?value: BIND (?value AS ?aantal_dieren) (DM-030).
 
 ex:eis-aantallen-sluiten a sh:PropertyShape , dqv:Metric ;
     sh:name "Gezonde en zieke dieren samen is het aantal dieren"@nl ;
@@ -102,10 +101,10 @@ ex:eis-aantallen-sluiten a sh:PropertyShape , dqv:Metric ;
         sh:select """
             SELECT $this ?value WHERE {
                 $this $PATH ?value .
+                BIND (?value AS ?aantal_dieren)
                 $this ex:aantal_gezond ?aantal_gezond .
                 $this ex:aantal_ziek ?aantal_ziek .
-                $this ex:aantal_dieren ?aantal_dieren .
-                FILTER (!(?aantal_gezond + ?aantal_ziek = ?aantal_dieren))
+                FILTER (!COALESCE(?aantal_gezond + ?aantal_ziek = ?aantal_dieren, false))
             }""" ] .
 
 # Rekenkundige controle met een tolerantie: voorwaarde
@@ -122,10 +121,10 @@ ex:eis-gewicht-binnen-tolerantie a sh:PropertyShape , dqv:Metric ;
         sh:select """
             SELECT $this ?value WHERE {
                 $this $PATH ?value .
-                $this ex:totaalgewicht ?totaalgewicht .
+                BIND (?value AS ?totaalgewicht)
                 $this ex:aantal_dieren ?aantal_dieren .
                 $this ex:gewicht_per_dier ?gewicht_per_dier .
-                FILTER (!(ABS(?totaalgewicht - ?aantal_dieren * ?gewicht_per_dier) <= 0.5))
+                FILTER (!COALESCE(ABS(?totaalgewicht - ?aantal_dieren * ?gewicht_per_dier) <= 0.5, false))
             }""" ] .
 
 # Een deling in de voorwaarde, zonder voorliggende eis op het aantal: voorwaarde
@@ -142,7 +141,7 @@ ex:eis-gewicht-per-dier a sh:PropertyShape , dqv:Metric ;
         sh:select """
             SELECT $this ?value WHERE {
                 $this $PATH ?value .
-                $this ex:totaalgewicht ?totaalgewicht .
+                BIND (?value AS ?totaalgewicht)
                 $this ex:aantal_dieren ?aantal_dieren .
-                FILTER (!(?totaalgewicht / ?aantal_dieren <= 1000))
+                FILTER (!COALESCE(?totaalgewicht / ?aantal_dieren <= 1000, false))
             }""" ] .

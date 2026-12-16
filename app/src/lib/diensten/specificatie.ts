@@ -5,9 +5,10 @@
 // Not in this package (DM-022 reads only): sentences (`zin`, DM-013 templates; empty
 // here), messages (metashapes, the change package; empty here), and the change functions.
 import type * as RDF from '@rdfjs/types';
-import { Parser, Store } from 'n3';
+import { DataFactory, Parser, Store, Writer } from 'n3';
 import { analyseer, type Analyse } from '../kern/analyse';
 import { ontleedVoorwaarde } from '../kern/formule';
+import { leidNietVastgesteldAf } from '../kern/nietvastgesteld';
 import { type CatalogusSoort, herkenSoort, kanaalVan, leesCatalogus } from './catalogus';
 import { dienstFout } from './fout';
 import { controleerFormule } from './formules';
@@ -144,6 +145,17 @@ export interface Bron {
   geheugen: Geheugen;
 }
 
+/** Turtle (N-Triples) with the package folder as file:///, as the core reads files (kern/laden.ts). */
+function schrijf(quads: RDF.Quad[], zonderImports = false): string {
+  const w = new Writer({ format: 'N-Triples' });
+  // In shapes files owl:imports point at model.ttl, which the store already holds; an
+  // expectation shape keeps its import of shapes.ttl, for the rules (Vocabulaire 5).
+  w.addQuads(quads.filter((q) => !zonderImports || q.predicate.value !== NS.owl + 'imports').map((q) => DataFactory.quad(q.subject, q.predicate, q.object)));
+  let tekst = '';
+  w.end((_fout: unknown, r: string) => (tekst = r));
+  return tekst.split('<' + BASIS).join('<file:///');
+}
+
 const isBron = (x: Bestanden | Bron): x is Bron => x.spec instanceof Store;
 
 const kopieStore = (s: Store): Store => new Store(s.getQuads(null, null, null, null));
@@ -159,6 +171,8 @@ export class Specificatie {
   /** The namespace new parts get their IRI in (API A2). */
   readonly namespace: string;
   readonly geheugen: Geheugen;
+  /** The files the specification was opened from; null once it is built or changed in the app. */
+  readonly bestanden: Bestanden | null;
   /** Messages after the last change, set by the services (API 1 point 8). */
   meldingen: Melding[] = [];
 
@@ -188,10 +202,12 @@ export class Specificatie {
       this.zonderWerkbestand = bron.zonderWerkbestand;
       this.namespace = bron.namespace;
       this.geheugen = bron.geheugen;
+      this.bestanden = null;
       this.indexeer();
       return;
     }
     const bestanden = bron;
+    this.bestanden = bestanden;
     this.spec = new Store();
     this.manifest = new Store();
     this.werkbestand = new Store();
@@ -210,10 +226,15 @@ export class Specificatie {
     for (const q of this.manifest.getQuads(null, null, null, null)) {
       if (q.predicate.value !== NS.sht + 'dataGraph' && q.predicate.value !== NS.sht + 'shapesGraph') continue;
       const pad = iriNaarPad(q.object.value);
-      if (pad?.startsWith('tests/') && !this.data.has(pad)) {
-        const store = new Store();
-        this.lees(bestanden, pad, store);
-        this.data.set(pad, store);
+      if (pad?.startsWith('tests/') && !this.data.has(pad) && bestanden[pad] !== undefined) {
+        // A missing or broken test file stops only its test cases (DM-008), not opening.
+        try {
+          const store = new Store();
+          this.lees(bestanden, pad, store);
+          this.data.set(pad, store);
+        } catch {
+          continue;
+        }
       }
     }
     this.zonderWerkbestand = werkbestand === undefined;
@@ -255,6 +276,31 @@ export class Specificatie {
     );
     k.meldingen = this.meldingen;
     return k;
+  }
+
+  /**
+   * The package as files for the test runner (DM-008): the files it was opened from, or, after
+   * a change, Turtle from the stores. Until the generator (DM-006) splits the package per
+   * PSA 5.1, shapes.ttl holds everything but the node shapes of external streams and of the
+   * data product, and shapes-extern.ttl everything but those of the message streams, the
+   * processing shapes and the data product; so each file targets what the example's does.
+   */
+  pakketBestanden(): Bestanden {
+    if (this.bestanden) return this.bestanden;
+    const extern = new Set<string>();
+    const bericht = new Set<string>();
+    for (const st of this.stromen) for (const sh of st.shapes) (st.kanaal !== null && st.kanaal !== 'Bericht' ? extern : bericht).add(sh);
+    const verwerking = new Set(this.spec.getSubjects(t('sh', 'rule'), null, null).map((x) => x.value));
+    const output = new Set(this.outputShapes);
+    const zonder = (weg: Set<string>): string =>
+      schrijf(this.spec.getQuads(null, null, null, null).filter((q) => !weg.has(q.subject.value)), true);
+    const uit: Bestanden = {
+      'shapes.ttl': zonder(new Set([...extern, ...output])),
+      'shapes-extern.ttl': zonder(new Set([...bericht, ...verwerking, ...output])),
+      'tests/manifest.ttl': schrijf(this.manifest.getQuads(null, null, null, null)),
+    };
+    for (const [pad, store] of this.data) uit[pad] = schrijf(store.getQuads(null, null, null, null));
+    return uit;
   }
 
   /** Rebuild the index of the parts from the stores. */
@@ -933,10 +979,13 @@ export class Specificatie {
       eis: this.object(res, t('sh', 'sourceShape'), this.manifest)?.value ?? '',
       knoop: lokaleNaam(this.object(res, t('sh', 'focusNode'), this.manifest)?.value ?? ''),
     });
-    if (resultaten.length > 0) {
+    if (r && resultaten.length > 0) {
       const meldingen = resultaten.map(melding);
-      if (x.onderwerp && meldingen.some((m) => m.eis === x.onderwerp)) return { soort: 'faalt', meldingen };
-      return { soort: 'nietVastgesteld', gefaald: meldingen };
+      // Niet vastgesteld only when the subject relies through dct:requires on a result
+      // of the expected report (PSA 4.6, 4.7); otherwise another shape is expected to fail.
+      const nietVastgesteld = leidNietVastgesteldAf(this.spec, this.manifest, r).some((n) => n.eis === x.onderwerp);
+      if (nietVastgesteld && !meldingen.some((m) => m.eis === x.onderwerp)) return { soort: 'nietVastgesteld', gefaald: meldingen };
+      return { soort: 'faalt', meldingen };
     }
     if (x.onderwerp && this.regels.includes(x.onderwerp) && x.shapes) return this.verwachteUitkomst(x.shapes) ?? { soort: 'slaagt' };
     return { soort: 'slaagt' };

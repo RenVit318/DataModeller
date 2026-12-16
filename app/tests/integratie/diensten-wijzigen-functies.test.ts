@@ -59,6 +59,14 @@ describe('wijzigen en opWijziging (API 1 punt 4, 5, 8)', () => {
     expect((await d.lijstEisen()).flatMap((g) => g.eisen)).toHaveLength(3);
   });
 
+  it('na een wijziging draaien de testgevallen op de gewijzigde specificatie', async () => {
+    await d.wijzigGegevensverzameling(ex('Dier'), { naam: 'Dier', definitie: 'Een levend dier.' });
+    expect((await d.draaiTestgevallen()).geslaagd).toBe(9);
+    await d.wijzigEis(ex('eis-aantal-dieren'), { ...(await d.leesEis(ex('eis-aantal-dieren'))).invoer, parameters: { minInclusive: '1', maxInclusive: '20' } });
+    const run = await d.draaiTestgevallen();
+    expect(run.uitkomsten.filter((u) => u.uitkomst === 'Mislukt').map((u) => u.testgeval.id)).toContain('file:///pakket/tests/manifest.ttl#aantal-slaagt');
+  });
+
   it('weigert zonder geopende specificatie', async () => {
     expect(await foutcode(maakDiensten().maakPartij({ naam: 'X' }))).toBe('geen-specificatie');
   });

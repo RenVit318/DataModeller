@@ -490,7 +490,9 @@ function eisSparql(s: Specificatie, soortSjabloon: string, invoer: EisInvoer, va
     const gebruikt = o.variabelen
       .filter((v) => v !== getoetst)
       .map((v) => ({ iri: verkort(s, opNaam.get(v) ?? ''), variabele: v }));
-    return vulIn(sjabloon(soortSjabloon), { gebruikt: lijst(gebruikt), voorwaarde: o.sparql });
+    // DM-030: bind the tested attribute when the condition uses it.
+    const bindGetoetst = getoetst !== null && o.variabelen.includes(getoetst) ? getoetst : false;
+    return vulIn(sjabloon(soortSjabloon), { getoetst: bindGetoetst, gebruikt: lijst(gebruikt), voorwaarde: o.sparql });
   }
   const context: Record<string, string> = {};
   for (const p of varNamen) {
