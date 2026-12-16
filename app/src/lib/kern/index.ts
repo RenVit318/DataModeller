@@ -18,6 +18,7 @@ export {
   controleerType,
   FUNCTIENAMEN,
   GERESERVEERD,
+  SJABLOONNAMEN,
   naarSparql,
   ontleedFormule,
   ontleedVoorwaarde,

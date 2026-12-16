@@ -300,7 +300,7 @@ export interface RolTabel {
 | `verwijderAttribuut` | `id: Id` | `Opgeslagen` | Attribuut | Diensten |
 | `verwijzingenNaar` | `id: Id` | `Verwijzing[]` | Elke verwijderknop: wat er daarna een melding krijgt | Diensten |
 
-`wijzigVariabelenaam` past de naam en alle formules aan (PSA 4.1). Is de naam niet geldig of al in gebruik, dan verandert er niets en staat de reden in `meldingen` (uitzondering in 1, punt 5).
+`wijzigVariabelenaam` past de naam en alle formules aan (PSA 4.1). Is de naam niet geldig, gereserveerd (ook `value` en `this`, die de sjablonen gebruiken) of al in gebruik, of valt het attribuut buiten de namespace van de specificatie, dan verandert er niets en staat de reden in `meldingen` (uitzondering in 1, punt 5).
 
 ```ts
 export interface GegevensverzamelingInvoer {

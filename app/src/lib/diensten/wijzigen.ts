@@ -9,8 +9,9 @@
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { leesAfhankelijkheidsinvoer, leidAfhankelijkhedenAf, pasAfhankelijkhedenToe } from '../kern/afhankelijkheden';
-import { GERESERVEERD, ontleedFormule, ontleedVoorwaarde } from '../kern/formule';
+import { GERESERVEERD, ontleedFormule, ontleedVoorwaarde, SJABLOONNAMEN } from '../kern/formule';
 import { voerRegelsUit } from '../kern/regels';
+import { prefixen as prefixRegels } from '../kern/sparql';
 import { valideer } from '../kern/valideren';
 import type { CatalogusParameter } from './catalogus';
 import { dienstFout } from './fout';
@@ -396,19 +397,53 @@ export function wijzigAttribuut(s: Specificatie, id: Id, invoer: AttribuutInvoer
 /** Why a variable name cannot be used, or null (Vocabulaire 4.1, API 1 point 5). */
 export function variabelenaamFout(s: Specificatie, id: Id, naam: string): string | null {
   if (!isVariabelenaam(naam)) {
+    if ((SJABLOONNAMEN as readonly string[]).includes(naam)) return `${naam} is gereserveerd: de controles gebruiken die naam zelf, dus kan het geen variabelenaam zijn.`;
     return GERESERVEERD.includes(naam)
       ? `${naam} is een gereserveerd woord in formules en kan geen variabelenaam zijn.`
       : 'Een variabelenaam begint met een kleine letter en bevat alleen kleine letters, cijfers en _.';
+  }
+  if (!inNamespace(s, id)) {
+    return `De variabelenaam van ${s.naam(id)} is niet te wijzigen: het attribuut heeft een IRI buiten de namespace van de specificatie (${s.namespace}), en een nieuwe naam zou een IRI in die andere namespace maken.`;
   }
   const ander = [...s.attributen.keys()].find((a) => a !== id && lokaleNaam(a) === naam);
   if (ander) return `De variabelenaam ${naam} is al in gebruik bij ${s.naam(ander)}.`;
   return null;
 }
 
+/** The attribute IRI is the namespace of the specification plus its variable name (PSA 4.1). */
+const inNamespace = (s: Specificatie, id: Id): boolean => id.startsWith(s.namespace) && id.length - lokaleNaam(id).length === s.namespace.length;
+
 /** Replace a variable name in formula text, only as a whole name. */
 const regexTekst = (x: string): string => x.replace(/[.*+?^$|()[\]{}\\]/g, '\\$&');
 const vervangNaam = (tekst: string, oud: string, nieuw: string): string =>
   tekst.replace(new RegExp('(?<![A-Za-z0-9_])' + regexTekst(oud) + '(?![A-Za-z0-9_])', 'g'), () => nieuw);
+
+/**
+ * Replace a prefixed name `p:oud` in SPARQL by `p:nieuw`, only as a whole name. A local name
+ * may contain `-` and `.` (not at the end), so those count as part of the name, and a name
+ * must not follow another name character or `:`.
+ */
+const vervangPrefixNaam = (tekst: string, oud: string, nieuw: string): string =>
+  tekst.replace(new RegExp('(?<![A-Za-z0-9_\\-.:])' + regexTekst(oud) + '(?![A-Za-z0-9_\\-:]|\\.[A-Za-z0-9_\\-:])', 'g'), () => nieuw);
+
+/** Prefix -> namespace for a SPARQL text: the sh:declare of its sh:prefixes (with owl:imports) and its own PREFIX lines. */
+function prefixenVan(s: Specificatie, knoop: RDF.Term, tekst: string): Map<string, string> {
+  const uit = new Map<string, string>();
+  const regels = s.spec.getObjects(knoop, t('sh', 'prefixes'), null).map((n) => prefixRegels(s.spec, n));
+  for (const m of [...regels, tekst].join('\n').matchAll(/PREFIX\s+([A-Za-z][\w.-]*)?:\s*<([^>]*)>/gi)) uit.set(m[1] ?? '', m[2] ?? '');
+  return uit;
+}
+
+/** Rename attribute `id` to `nieuw` in one SPARQL text: prefixed names for every prefix, `<iri>`, `?oud` and `$oud`. */
+function hernoemInSparql(tekst: string, prefixen: Map<string, string>, id: string, nieuw: string, oud: string, naam: string): string {
+  let uit = tekst;
+  for (const [p, ns] of prefixen) {
+    if (!id.startsWith(ns) || !nieuw.startsWith(ns)) continue;
+    uit = vervangPrefixNaam(uit, `${p}:${id.slice(ns.length)}`, `${p}:${nieuw.slice(ns.length)}`);
+  }
+  uit = vervangNaam(vervangNaam(uit, `?${oud}`, `?${naam}`), `$${oud}`, `$${naam}`);
+  return uit.split(`<${id}>`).join(`<${nieuw}>`);
+}
 
 /**
  * PSA 4.1: change the local name of the attribute IRI and adapt all formulas, the SPARQL
@@ -417,8 +452,10 @@ const vervangNaam = (tekst: string, oud: string, nieuw: string): string =>
 export function wijzigVariabelenaam(s: Specificatie, id: Id, naam: string): Gewijzigd & { aangepast: string[] } {
   const info = s.attributen.get(id);
   if (!info) throw dienstFout('onbekend-id', 'Onbekend attribuut.');
+  const fout = variabelenaamFout(s, id, naam);
+  if (fout) throw dienstFout('intern', fout);
   const oud = lokaleNaam(id);
-  const nieuw = id.slice(0, id.length - oud.length) + naam;
+  const nieuw = s.namespace + naam;
   if (nieuw === id) return { id, ids: [id], onderdelen: ['attribuut'], aangepast: [] };
   const aangepast = new Set<string>();
   // SPARQL and the formulas, before the IRIs change.
@@ -426,7 +463,7 @@ export function wijzigVariabelenaam(s: Specificatie, id: Id, naam: string): Gewi
   for (const p of [t('sh', 'select'), t('sh', 'construct')]) {
     for (const q of s.spec.getQuads(null, p, null, null).filter((q) => sparqlLiteral(q.object))) {
       const tekst = q.object.value;
-      const nieuweTekst = vervangNaam(vervangNaam(tekst, `ex:${oud}`, `ex:${naam}`), `?${oud}`, `?${naam}`).split(`<${id}>`).join(`<${nieuw}>`);
+      const nieuweTekst = hernoemInSparql(tekst, prefixenVan(s, q.subject, tekst), id, nieuw, oud, naam);
       if (nieuweTekst === tekst) continue;
       s.spec.removeQuad(q);
       s.spec.addQuad(q.subject, q.predicate, getypt(nieuweTekst, 'string'));
