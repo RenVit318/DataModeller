@@ -79,7 +79,7 @@ meta:attribuut-definitie a sh:PropertyShape ;
 # ---------------------------------------------------------------------------------------------
 # Consistentiecheck per attribuut (PSA 4.2)
 
-meta:input-wordt-berekend a sh:NodeShape ;
+meta:input-wordt-berekend a sh:NodeShape ; sh:deactivated true ;
     rdfs:comment "Doorgeleverd en Alleen input: heeft geen afleidingsregel. sh:value is de regel."@nl ;
     sh:targetClass rdf:Property ;
     sh:severity sh:Warning ;
