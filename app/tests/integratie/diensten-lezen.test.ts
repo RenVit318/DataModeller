@@ -372,7 +372,7 @@ describe('3.5 eisen', () => {
     const e = await z.leesEis(ex('eis-gewicht-per-dier'));
     expect(e.invoer.parameters).toEqual({});
     expect(e.voorwaarde?.alleenSparql).toMatch(/^SELECT \$this \?value WHERE/);
-    expect(e.voorwaarde?.alleenSparql).toContain('FILTER (!(?gemiddeld_gewicht_per_dier <= 1000))');
+    expect(e.voorwaarde?.alleenSparql).toContain('FILTER (!COALESCE(?gemiddeld_gewicht_per_dier <= 1000, false))');
   });
 
   it('leesEis: referentiecontrole is extern en leest het opgevraagde attribuut', async () => {

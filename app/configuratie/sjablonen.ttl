@@ -36,7 +36,7 @@ sjabloon:consistentiecontrole
 {{#gebruikt}}
                 $this {{iri}} ?{{variabele}} .
 {{/gebruikt}}
-                FILTER (!({{voorwaarde}}))
+                FILTER (!COALESCE({{voorwaarde}}, false))
             }""" .
 
 sjabloon:referentiecontrole
