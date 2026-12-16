@@ -6,11 +6,12 @@
 <script lang="ts">
   import type { Id, Keuze, Melding, Testgeval, TestFormulier, TestgegevensInvoer, TestgevalInvoer, VerwachteMelding, Verwachting } from '../diensten';
   import { foutTekst, omgeving, type Navigatie } from './context';
-  import { algemeen, bekijkBij, samen, veldId } from './formulier.svelte';
+  import { algemeen, bekijkBij, bewaakInvoer, samen, veldId } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
   import { UITKOMST_ICOON, VERWACHTING } from './labels';
   import { laadBij } from './laden.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
+  import NietOpgeslagen from './NietOpgeslagen.svelte';
   import OordeelLabel from './OordeelLabel.svelte';
   import Tekstveld from './Tekstveld.svelte';
   import TestKnoop from './TestKnoop.svelte';
@@ -124,12 +125,15 @@
     invoer.testgegevens = r.id;
     return r.id;
   }
-  async function gegevensOpslaan() {
+  async function gegevensOpslaan(): Promise<boolean> {
     try {
       await bewaarGegevens();
+      wacht.opgeslagen();
       o.meld('Testgegevens opgeslagen.');
+      return true;
     } catch (fout) {
       o.meld(foutTekst(fout));
+      return false;
     }
   }
 
@@ -148,29 +152,46 @@
   const knoopKeuzes = $derived<Keuze[]>(gegevens.knopen.map((k) => ({ id: k.sleutel, naam: k.sleutel })));
   const eisKeuzes = $derived<Keuze[]>((testFormulier?.eisen ?? []).map((e) => ({ id: e.id, naam: e.naam })));
 
-  async function opslaan(e: SubmitEvent) {
-    e.preventDefault();
+  /** Save the test data and the test case; the id of the test case, or null if it did not succeed. */
+  async function bewaar(): Promise<Id | null> {
     try {
       if (gegevens.knopen.length || gegevens.naam.trim()) await bewaarGegevens();
       const v = $state.snapshot(invoer);
       const r = id ? await d.wijzigTestgeval(id, v) : await d.maakTestgeval(v);
+      wacht.opgeslagen();
       o.meld(r.samenvatting);
       if (id) {
         opgeslagen = r.meldingen;
         await laad(false);
-      } else o.gaNaar({ scherm: 'testgevallen', soort: 'testgeval', id: r.id });
+      }
+      return r.id;
     } catch (fout) {
       o.meld(foutTekst(fout));
+      return null;
     }
+  }
+  const wacht = bewaakInvoer(o, {
+    wat: () => (alleenGegevens ? `testgegevens ${gegevens.naam}` : id ? `testgeval ${testgeval?.invoer.naam ?? ''}` : 'het nieuwe testgeval'),
+    invoer: () => ({ invoer, gegevens }),
+    bewaar: async () => (alleenGegevens ? gegevensOpslaan() : (await bewaar()) !== null),
+  });
+  async function opslaan(e: SubmitEvent) {
+    e.preventDefault();
+    const nieuw = await bewaar();
+    if (nieuw && !id) o.gaNaar({ scherm: 'testgevallen', soort: 'testgeval', id: nieuw });
   }
   async function verwijder() {
     if (!id) return;
-    o.meld((await d.verwijderTestgeval(id)).samenvatting);
+    const r = await d.verwijderTestgeval(id);
+    wacht.opgeslagen();
+    o.meld(r.samenvatting);
     o.gaNaar({ scherm: 'testgevallen' });
   }
   async function verwijderGegevens() {
     if (!alleenGegevens) return;
-    o.meld((await d.verwijderTestgegevens(alleenGegevens)).samenvatting);
+    const r = await d.verwijderTestgegevens(alleenGegevens);
+    wacht.opgeslagen();
+    o.meld(r.samenvatting);
     o.gaNaar({ scherm: 'testgevallen' });
   }
 
@@ -233,7 +254,7 @@
     {/if}
   </section>
 {:else}
-  <section aria-labelledby="testgeval-kop">
+  <section aria-labelledby="testgeval-kop" {@attach wacht.volg}>
     <h2 id="testgeval-kop" tabindex="-1">
       {alleenGegevens ? `Testgegevens ${gegevens.naam}` : id ? `Testgeval ${testgeval?.invoer.naam ?? ''}` : 'Nieuw testgeval'}
     </h2>
@@ -280,6 +301,7 @@
         {#if alleenGegevens}
           <div class="knoppen">
             <button type="submit" class="hoofd">Testgegevens opslaan</button>
+            <NietOpgeslagen gewijzigd={wacht.gewijzigd} />
             <Verwijderen wat="Testgegevens" verwijder={verwijderGegevens} />
           </div>
         {/if}
@@ -316,6 +338,7 @@
         <Meldingenlijst meldingen={algemeen(meldingen, ['naam', 'onderwerp', 'testgegevens', 'verwachting', 'toelichting'])} />
         <div class="knoppen">
           <button type="submit" class="hoofd">Opslaan</button>
+          <NietOpgeslagen gewijzigd={wacht.gewijzigd} />
           {#if id}
             <button type="button" aria-disabled={draait} onclick={() => draai({ testgevallen: [id ?? ''] })}>Dit testgeval draaien</button>
             <Verwijderen wat="Testgeval" {verwijder} />
