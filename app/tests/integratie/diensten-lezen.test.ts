@@ -343,7 +343,7 @@ describe('3.5 eisen', () => {
       soort: 'https://w3id.org/datamodeller/soort-controle#Bereikcontrole',
       parameters: { minInclusive: '1', maxInclusive: '500' },
       oordeel: 'Blokkade',
-      dimensie: 'https://example.org/nora-placeholder#Juistheid',
+      dimensie: 'http://www.noraonline.nl/wiki/Domeinvaliditeit',
       naam: 'Aantal dieren binnen bereik',
       doel: 'Een transport heeft 1 tot en met 500 dieren. Berichten met een onmogelijk aantal worden niet verwerkt.',
       melding: 'Het aantal dieren ligt niet tussen 1 en 500.',

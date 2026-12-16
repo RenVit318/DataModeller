@@ -98,8 +98,8 @@
     { naam: 'Uitgevoerd met een opvraging of beoordeling', soorten: soorten.filter((s) => !s.stroomtypen.includes('Bericht')) },
   ]);
   const dimensieGroepen = $derived.by((): { naam: string; keuzes: Keuze[] }[] => {
-    // Grouped by main dimension; the main dimension itself can be chosen too (DM-035).
-    const groepen = (dimensies ?? []).map((g) => ({ naam: g.hoofddimensie.naam, keuzes: [g.hoofddimensie, ...g.kwaliteitsattributen] }));
+    // Grouped by main dimension; only a quality attribute can be chosen (PSA B25, ADR 0009).
+    const groepen = (dimensies ?? []).map((g) => ({ naam: g.hoofddimensie.naam, keuzes: g.kwaliteitsattributen }));
     const bekend = new Set(groepen.flatMap((g) => g.keuzes.map((k) => k.id)));
     if (invoer.dimensie && !bekend.has(invoer.dimensie)) groepen.push({ naam: 'Anders', keuzes: [{ id: invoer.dimensie, naam: 'Huidige keuze (niet in de lijst)' }] });
     return groepen;

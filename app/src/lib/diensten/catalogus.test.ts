@@ -40,7 +40,7 @@ describe('leesCatalogus', () => {
   });
 
   it('geeft advies voor de dimensie met reden, en geen advies voor het oordeel (API 6 punt 2)', () => {
-    expect(soort('Consistentiecontrole')?.adviesDimensie?.waarde).toBe('https://example.org/nora-placeholder#Consistentie');
+    expect(soort('Consistentiecontrole')?.adviesDimensie?.waarde).toBe('http://www.noraonline.nl/wiki/LogischeConsistentie');
     expect(soort('Consistentiecontrole')?.adviesDimensie?.waarom).toMatch(/catalogus/);
     expect(soort('Consistentiecontrole')?.adviesOordeel).toBeNull();
   });

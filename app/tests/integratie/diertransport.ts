@@ -5,7 +5,7 @@ import { type Dienstenlaag, type Id, maakDiensten } from '../../src/lib/diensten
 
 export const EX = 'https://example.org/diertransport#';
 export const ex = (l: string) => EX + l;
-const NORA = 'https://example.org/nora-placeholder#';
+const NORA = 'http://www.noraonline.nl/wiki/';
 const SOORT = 'https://w3id.org/datamodeller/soort-controle#';
 const QK = 'http://qudt.org/vocab/quantitykind/';
 const UNIT = 'http://qudt.org/vocab/unit/';
@@ -83,17 +83,17 @@ export async function bouwVoorbeeld(d: Dienstenlaag = maakDiensten()): Promise<{
     return id;
   };
   ids.eisAantal = await eis(
-    'Aantal dieren binnen bereik', ids.aantal, 'Bereikcontrole', { minInclusive: '1', maxInclusive: '500' }, 'Blokkade', 'Juistheid',
+    'Aantal dieren binnen bereik', ids.aantal, 'Bereikcontrole', { minInclusive: '1', maxInclusive: '500' }, 'Blokkade', 'Domeinvaliditeit',
     'Een transport heeft 1 tot en met 500 dieren. Berichten met een onmogelijk aantal worden niet verwerkt.',
     'Het aantal dieren ligt niet tussen 1 en 500.', 'eis-aantal-dieren',
   );
   ids.eisGewicht = await eis(
-    'Gewicht per dier plausibel', ids.totaal, 'Consistentiecontrole', { voorwaarde: 'gemiddeld_gewicht_per_dier <= 1000' }, 'Waarschuwing', 'Plausibiliteit',
+    'Gewicht per dier plausibel', ids.totaal, 'Consistentiecontrole', { voorwaarde: 'gemiddeld_gewicht_per_dier <= 1000' }, 'Waarschuwing', 'Waarschijnlijkheid',
     'Een gemiddeld gewicht boven 1000 kg per dier wijst op een invoerfout.',
     'Het gemiddeld gewicht per dier is hoger dan 1000 kg.', 'eis-gewicht-per-dier',
   );
   ids.eisBestaat = await eis(
-    'Diernummer bestaat in het register', ids.diernummer, 'Referentiecontrole', { opgevraagd: ids.bestaat }, 'Blokkade', 'ClassificatieJuistheid',
+    'Diernummer bestaat in het register', ids.diernummer, 'Referentiecontrole', { opgevraagd: ids.bestaat }, 'Blokkade', 'Referenti%C3%ABleIntegriteit',
     'Een bericht over een onbekend dier mag niet worden verwerkt.',
     'Het diernummer komt niet voor in het I&R-register.', 'eis-diernummer-bestaat',
   );
