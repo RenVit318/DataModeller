@@ -8,6 +8,7 @@
 // result back as standard terms.
 import type * as RDF from '@rdfjs/types';
 import { DataFactory, type Store } from 'n3';
+import { analyseer, type Analyse } from './analyse';
 import { NS, rdf, sh } from './namen';
 
 const { namedNode, literal } = DataFactory;
@@ -190,62 +191,22 @@ function vindKringlopen(regels: RegelInvoer[], steuntOp: Map<string, string[]>):
 
 // --- Reading the input from a shapes graph -------------------------------
 
-/** Prefix -> namespace from the sh:declare of a sh:prefixes node (SHACL 5.2.1). */
-function prefixMap(shapes: Store, node: RDF.Term | undefined): Map<string, string> {
-  const m = new Map<string, string>();
-  if (!node) return m;
-  for (const d of shapes.getObjects(node, sh('declare'), null)) {
-    const p = shapes.getObjects(d, sh('prefix'), null)[0]?.value;
-    const ns = shapes.getObjects(d, sh('namespace'), null)[0]?.value;
-    if (p !== undefined && ns !== undefined) m.set(p, ns);
-  }
-  return m;
-}
-
-/** Remove comments, string literals and IRIs that are no terms of the query text itself. */
-function zonderTekst(q: string): string {
-  return q.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|#[^\n]*/g, (m) =>
-    m.startsWith('#') ? '' : ' "" ',
-  );
-}
-
-/** IRIs in a piece of SPARQL that are known attributes: <iri> and prefixed names. */
-function attributenIn(q: string, prefixen: Map<string, string>, attributen: Set<string>): string[] {
-  const uit: string[] = [];
-  for (const m of q.matchAll(/<([^<>\s]*)>|(?<![\w$?:])([A-Za-z][\w.-]*)?:([A-Za-z_][\w-]*)/g)) {
-    const ns = prefixen.get(m[2] ?? '');
-    const iri = m[1] ?? (ns !== undefined && m[3] !== undefined ? ns + m[3] : undefined);
-    if (iri !== undefined && attributen.has(iri)) uit.push(iri);
-  }
-  return gesorteerd(uit);
-}
-
-/** Split a CONSTRUCT query into template and WHERE part. */
-function splitsConstruct(q: string): { sjabloon: string; waar: string } {
-  const m = /\bWHERE\b/i.exec(q);
-  if (!m) return { sjabloon: q, waar: '' };
-  return { sjabloon: q.slice(0, m.index), waar: q.slice(m.index) };
-}
-
 const isBlokkade = (shapes: Store, s: RDF.Term) =>
   shapes.getObjects(s, sh('severity'), null).some((t) => t.equals(sh('Violation')));
 
 /**
  * Build the input for leidAfhankelijkhedenAf from a graph with the model and
- * the shapes (attributes are the rdf:Property resources and every sh:path):
+ * the shapes:
  * - a Blokkade is a property shape with a direct IRI sh:path and sh:severity sh:Violation;
  * - a requirement is a property shape that is also a dqv:Metric; it uses the
- *   attributes named in its sh:sparql/sh:select (the tested one via $PATH does not count);
+ *   attributes its sh:sparql/sh:select reads (dm:leest), without the tested one;
  * - a rule is a sh:SPARQLRule; it reads the attributes in the WHERE part of
- *   its sh:construct and computes those in the template.
- * This follows the analysis facts dm:leest and dm:berekent of ADR 0004, by
- * finding attribute IRIs in the query text rather than parsing the query.
+ *   its sh:construct (dm:leest) and computes those in the template (dm:berekent).
+ * The attributes come from the analysis facts of ADR 0004 (`analyseer`, parsing
+ * the SPARQL), so this and the metashapes use one definition. Pass `analyse` when
+ * it is already known for this graph.
  */
-export function leesAfhankelijkheidsinvoer(shapes: Store): AfhankelijkheidsInvoer {
-  const attributen = new Set<string>();
-  for (const s of shapes.getSubjects(rdf('type'), rdf('Property'), null)) attributen.add(s.value);
-  for (const q of shapes.match(null, sh('path'), null)) if (q.object.termType === 'NamedNode') attributen.add(q.object.value);
-
+export function leesAfhankelijkheidsinvoer(shapes: Store, analyse: Analyse = analyseer(shapes)): AfhankelijkheidsInvoer {
   const blokkades: Blokkade[] = [];
   const eisen: EisInvoer[] = [];
   for (const s of shapes.getSubjects(rdf('type'), sh('PropertyShape'), null)) {
@@ -253,22 +214,18 @@ export function leesAfhankelijkheidsinvoer(shapes: Store): AfhankelijkheidsInvoe
     if (s.termType !== 'NamedNode' || pad?.termType !== 'NamedNode') continue;
     if (isBlokkade(shapes, s)) blokkades.push({ shape: s.value, attribuut: pad.value });
     if (!shapes.has(DataFactory.quad(s, rdf('type'), namedNode('http://www.w3.org/ns/dqv#Metric')))) continue;
-    const gebruikt: string[] = [];
-    for (const c of shapes.getObjects(s, sh('sparql'), null)) {
-      const select = shapes.getObjects(c, sh('select'), null)[0]?.value ?? '';
-      const px = prefixMap(shapes, shapes.getObjects(c, sh('prefixes'), null)[0]);
-      gebruikt.push(...attributenIn(zonderTekst(select), px, attributen));
-    }
-    eisen.push({ eis: s.value, getoetst: pad.value, gebruikt: gesorteerd(gebruikt.filter((a) => a !== pad.value)) });
+    const gebruikt = (analyse.leest.get(s.value) ?? []).filter((a) => a !== pad.value);
+    eisen.push({ eis: s.value, getoetst: pad.value, gebruikt: gesorteerd(gebruikt) });
   }
 
   const regels: RegelInvoer[] = [];
   for (const r of shapes.getSubjects(rdf('type'), sh('SPARQLRule'), null)) {
     if (r.termType !== 'NamedNode') continue;
-    const construct = shapes.getObjects(r, sh('construct'), null)[0]?.value ?? '';
-    const px = prefixMap(shapes, shapes.getObjects(r, sh('prefixes'), null)[0]);
-    const { sjabloon, waar } = splitsConstruct(zonderTekst(construct));
-    regels.push({ regel: r.value, leest: attributenIn(waar, px, attributen), berekent: attributenIn(sjabloon, px, attributen) });
+    regels.push({
+      regel: r.value,
+      leest: gesorteerd(analyse.leest.get(r.value) ?? []),
+      berekent: gesorteerd(analyse.berekent.get(r.value) ?? []),
+    });
   }
 
   const opIri = <T>(k: (x: T) => string) => (a: T, b: T) => k(a).localeCompare(k(b));

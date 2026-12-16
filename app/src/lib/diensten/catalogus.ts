@@ -19,6 +19,8 @@ export interface CatalogusSoort extends SoortControle {
   /** All dimension advices (dm:standaardDimensie), the first is `adviesDimensie`. */
   dimensies: Id[];
   heeftSjabloon: boolean;
+  /** The template for sh:select (dm:sjabloon), if any. */
+  sjabloon?: string;
 }
 
 const KANALEN: Record<string, Kanaal> = {
@@ -105,6 +107,8 @@ export function leesCatalogus(tekst: string = catalogusTekst): CatalogusSoort[] 
       dimensies,
       heeftSjabloon: store.getObjects(s, t('dm', 'sjabloon'), null).length > 0,
     };
+    const sjabloon = store.getObjects(s, t('dm', 'sjabloon'), null)[0]?.value;
+    if (sjabloon) soort.sjabloon = sjabloon;
     // All parameters optional: at least one must be filled (PSA 8.5, API 3.5).
     if (parameters.length > 1 && parameters.every((p) => !p.verplicht)) soort.minstensEenVan = parameters.map((p) => p.sleutel);
     return soort;

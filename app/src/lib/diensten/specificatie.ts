@@ -7,9 +7,10 @@
 import type * as RDF from '@rdfjs/types';
 import { Parser, Store } from 'n3';
 import { analyseer, type Analyse } from '../kern/analyse';
-import { ontleedFormule, ontleedVoorwaarde, type Ontleding } from '../kern/formule';
+import { ontleedVoorwaarde } from '../kern/formule';
 import { type CatalogusSoort, herkenSoort, kanaalVan, leesCatalogus } from './catalogus';
 import { dienstFout } from './fout';
+import { controleerFormule } from './formules';
 import { NS, t } from './termen';
 import { waaromKanaal, waaromRol } from './teksten';
 import type {
@@ -30,6 +31,7 @@ import type {
   Kanaal,
   Knoop,
   Kop,
+  Melding,
   Oordeel,
   Onderdeel,
   Overzicht,
@@ -43,11 +45,12 @@ import type {
   TestgevalGroep,
   TestgevalRegel,
   Verwachting,
+  VerwachteMelding,
   Verwijzing,
   Waarde,
 } from './typen';
 
-const BASIS = 'file:///pakket/';
+export const BASIS = 'file:///pakket/';
 const ONDERDELEN: Onderdeel[] = [
   'afspraak',
   'stroom',
@@ -68,11 +71,11 @@ const OORDELEN: Record<string, Oordeel> = {
   [NS.sh + 'Info']: 'Informatie',
 };
 
-const lokaleNaam = (iri: string): string => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
+export const lokaleNaam = (iri: string): string => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
 
 /** Relative path inside the package -> IRI, as N3 resolves `<model.ttl>` from `pakket.ttl`. */
-const padNaarIri = (pad: string): string => new URL(pad, BASIS).href;
-const iriNaarPad = (iri: string): string | null => (iri.startsWith(BASIS) ? decodeURI(iri.slice(BASIS.length)) : null);
+export const padNaarIri = (pad: string): string => new URL(pad, BASIS).href;
+export const iriNaarPad = (iri: string): string | null => (iri.startsWith(BASIS) ? decodeURI(iri.slice(BASIS.length)) : null);
 
 /** Decimal comma for numbers shown to the user (API 3.5, 3.8). */
 function alsTekst(lit: RDF.Literal): string {
@@ -111,44 +114,153 @@ interface TestgevalInfo {
   resultaat: RDF.Term | null;
 }
 
+/**
+ * State the services keep in memory only, because the package and the working file have
+ * no term for it (Vocabulaire 6). It is lost when the specification is reopened from files.
+ */
+export interface Geheugen {
+  /** Attribute -> data collection, for an attribute that is in no node shape yet. */
+  gegevensverzameling: Map<string, string>;
+  /** Parties made with maakPartij that nothing refers to yet, with their name. */
+  partijen: Map<string, string>;
+  /** Requirement -> kind of check chosen in the form, when the RDF does not show it (yet). */
+  soort: Map<string, string>;
+  /** Requirement -> "Deze zin en het doel zeggen hetzelfde" (API open point A1). */
+  zinBevestigd: Map<string, boolean>;
+  /** Test case -> chosen results that gave no result in the test data (API 3.8): blocks the export. */
+  ontbrekend: Map<string, VerwachteMelding[]>;
+}
+
+const leegGeheugen = (): Geheugen => ({ gegevensverzameling: new Map(), partijen: new Map(), soort: new Map(), zinBevestigd: new Map(), ontbrekend: new Map() });
+
+/** The stores of a specification, to start an empty one or copy one (`bekijk*`). */
+export interface Bron {
+  spec: Store;
+  manifest: Store;
+  werkbestand: Store;
+  data: Map<string, Store>;
+  zonderWerkbestand: boolean;
+  namespace: string;
+  geheugen: Geheugen;
+}
+
+const isBron = (x: Bestanden | Bron): x is Bron => x.spec instanceof Store;
+
+const kopieStore = (s: Store): Store => new Store(s.getQuads(null, null, null, null));
+
 /** A package read into memory. All methods are synchronous; the services wrap them. */
 export class Specificatie {
-  readonly spec = new Store();
-  readonly manifest = new Store();
-  readonly werkbestand = new Store();
-  readonly data = new Map<string, Store>();
-  readonly analyse: Analyse;
+  readonly spec: Store;
+  readonly manifest: Store;
+  readonly werkbestand: Store;
+  /** Test data and expectation shapes per path in the package (tests/data/..., tests/verwacht/...). */
+  readonly data: Map<string, Store>;
   readonly zonderWerkbestand: boolean;
+  /** The namespace new parts get their IRI in (API A2). */
+  readonly namespace: string;
+  readonly geheugen: Geheugen;
+  /** Messages after the last change, set by the services (API 1 point 8). */
+  meldingen: Melding[] = [];
 
-  readonly pakket: RDF.Term | null;
-  readonly gdo: RDF.Term | null;
-  readonly dataproduct: RDF.Term | null;
-  readonly stromen: StroomInfo[];
-  readonly outputShapes: string[];
-  readonly gegevensverzamelingen: string[];
-  readonly attributen = new Map<string, AttribuutInfo>();
-  readonly eisen = new Map<string, EisInfo>();
-  readonly regels: string[];
-  readonly testgevallen: TestgevalInfo[];
+  // The index, rebuilt by indexeer() after every change.
+  analyse!: Analyse;
+  pakket!: RDF.Term | null;
+  gdo!: RDF.Term | null;
+  dataproduct!: RDF.Term | null;
+  stromen!: StroomInfo[];
+  outputShapes!: string[];
+  gegevensverzamelingen!: string[];
+  attributen = new Map<string, AttribuutInfo>();
+  eisen = new Map<string, EisInfo>();
+  regels!: string[];
+  testgevallen!: TestgevalInfo[];
 
   constructor(
-    readonly bestanden: Bestanden,
-    werkbestand: string | undefined,
+    bron: Bestanden | Bron,
+    werkbestand: string | undefined = undefined,
     readonly catalogus: CatalogusSoort[] = leesCatalogus(),
   ) {
+    if (isBron(bron)) {
+      this.spec = bron.spec;
+      this.manifest = bron.manifest;
+      this.werkbestand = bron.werkbestand;
+      this.data = bron.data;
+      this.zonderWerkbestand = bron.zonderWerkbestand;
+      this.namespace = bron.namespace;
+      this.geheugen = bron.geheugen;
+      this.indexeer();
+      return;
+    }
+    const bestanden = bron;
+    this.spec = new Store();
+    this.manifest = new Store();
+    this.werkbestand = new Store();
+    this.data = new Map();
+    this.geheugen = leegGeheugen();
     if (bestanden['pakket.ttl'] === undefined) throw dienstFout('ongeldig-bestand', 'Het pakket heeft geen pakket.ttl.');
-    this.lees('pakket.ttl', this.spec);
-    this.pakket = this.spec.getSubjects(t('rdf', 'type'), t('dct', 'Standard'), null)[0] ?? null;
-    const delen = this.pakket ? this.spec.getObjects(this.pakket, t('dct', 'hasPart'), null) : [];
+    this.lees(bestanden, 'pakket.ttl', this.spec);
+    const pakket = this.spec.getSubjects(t('rdf', 'type'), t('dct', 'Standard'), null)[0];
+    const delen = pakket ? this.spec.getObjects(pakket, t('dct', 'hasPart'), null) : [];
     for (const deel of delen) {
       const pad = iriNaarPad(deel.value);
       if (pad === null) continue;
-      this.lees(pad, pad.startsWith('tests/') ? this.manifest : this.spec);
+      this.lees(bestanden, pad, pad.startsWith('tests/') ? this.manifest : this.spec);
+    }
+    // Test data and expectation shapes: every file the manifest refers to.
+    for (const q of this.manifest.getQuads(null, null, null, null)) {
+      if (q.predicate.value !== NS.sht + 'dataGraph' && q.predicate.value !== NS.sht + 'shapesGraph') continue;
+      const pad = iriNaarPad(q.object.value);
+      if (pad?.startsWith('tests/') && !this.data.has(pad)) {
+        const store = new Store();
+        this.lees(bestanden, pad, store);
+        this.data.set(pad, store);
+      }
     }
     this.zonderWerkbestand = werkbestand === undefined;
     if (werkbestand !== undefined) this.parse(werkbestand, 'app/werkbestand.ttl', this.werkbestand);
+    const declaratie = this.spec.getObjects(null, t('sh', 'namespace'), null)[0]?.value;
+    this.namespace = declaratie ?? (pakket ? pakket.value.slice(0, Math.max(pakket.value.lastIndexOf('#'), pakket.value.lastIndexOf('/')) + 1) : BASIS);
+    this.indexeer();
+  }
 
+  /** An empty specification (`nieuweSpecificatie`). */
+  static leeg(namespace: string, catalogus?: CatalogusSoort[]): Specificatie {
+    return new Specificatie(
+      { spec: new Store(), manifest: new Store(), werkbestand: new Store(), data: new Map(), zonderWerkbestand: false, namespace, geheugen: leegGeheugen() },
+      undefined,
+      catalogus,
+    );
+  }
+
+  /** An independent copy, for `bekijk*`: changes to it do not touch this one. */
+  kopie(): Specificatie {
+    const k = new Specificatie(
+      {
+        spec: kopieStore(this.spec),
+        manifest: kopieStore(this.manifest),
+        werkbestand: kopieStore(this.werkbestand),
+        data: new Map([...this.data].map(([p, s]) => [p, kopieStore(s)])),
+        zonderWerkbestand: this.zonderWerkbestand,
+        namespace: this.namespace,
+        geheugen: {
+          gegevensverzameling: new Map(this.geheugen.gegevensverzameling),
+          partijen: new Map(this.geheugen.partijen),
+          soort: new Map(this.geheugen.soort),
+          zinBevestigd: new Map(this.geheugen.zinBevestigd),
+          ontbrekend: new Map(this.geheugen.ontbrekend),
+        },
+      },
+      undefined,
+      this.catalogus,
+    );
+    k.meldingen = this.meldingen;
+    return k;
+  }
+
+  /** Rebuild the index of the parts from the stores. */
+  indexeer(): void {
     this.analyse = analyseer(this.spec);
+    this.pakket = this.spec.getSubjects(t('rdf', 'type'), t('dct', 'Standard'), null)[0] ?? null;
     this.gdo = this.eerste(null, t('rdf', 'type'), t('odrl', 'Agreement'));
     const doel = this.gdo ? this.spec.getObjects(this.gdo, t('odrl', 'permission'), null)[0] : undefined;
     this.dataproduct =
@@ -171,9 +283,12 @@ export class Specificatie {
 
     this.gegevensverzamelingen = this.spec
       .getSubjects(t('rdf', 'type'), t('rdfs', 'Class'), null)
+      .filter((x) => x.termType === 'NamedNode')
       .map((x) => x.value)
-      .filter((x) => this.spec.getObjects(x, t('skos', 'prefLabel'), null).length > 0);
+      .filter((x) => !x.startsWith('_:') && this.spec.getQuads(x, null, null, null).length > 0);
 
+    this.attributen = new Map();
+    this.eisen = new Map();
     this.indexeerAttributen();
     this.indexeerEisen();
     this.regels = this.spec
@@ -193,21 +308,15 @@ export class Specificatie {
     }
   }
 
-  private lees(pad: string, into: Store): void {
-    const tekst = this.bestanden[pad];
+  private lees(bestanden: Bestanden, pad: string, into: Store): void {
+    const tekst = bestanden[pad];
     if (tekst === undefined) throw dienstFout('ongeldig-bestand', `Het pakket noemt ${pad}, maar dat bestand ontbreekt.`);
     this.parse(tekst, pad, into);
   }
 
-  /** Test data file (tests/data/...), read on first use. */
+  /** Test data or expectation shape (tests/data/..., tests/verwacht/...); empty if absent. */
   testdata(pad: string): Store {
-    let store = this.data.get(pad);
-    if (!store) {
-      store = new Store();
-      this.lees(pad, store);
-      this.data.set(pad, store);
-    }
-    return store;
+    return this.data.get(pad) ?? new Store();
   }
 
   // --- small helpers ------------------------------------------------------------------
@@ -268,6 +377,10 @@ export class Specificatie {
         if (info && !info.gegevensverzameling) info.gegevensverzameling = klasse;
       }
     }
+    // Not in any node shape yet: the data collection chosen in the form (memory only).
+    for (const info of this.attributen.values()) {
+      if (!info.gegevensverzameling) info.gegevensverzameling = this.geheugen.gegevensverzameling.get(info.iri) ?? null;
+    }
     // Input and output follow from the streams (PSA 4.2, tools/input-output.rq):
     // only definitions count, not requirements.
     for (const stroom of this.stromen) {
@@ -294,7 +407,11 @@ export class Specificatie {
       const shape = this.spec.getSubjects(t('sh', 'property'), e, null).find((s) => stroomVanShape.has(s.value));
       const stroom = shape ? (stroomVanShape.get(shape.value) ?? null) : null;
       const predicaten = new Set(this.spec.getQuads(e, null, null, null).map((q) => q.predicate.value));
-      const soort = herkenSoort(this.catalogus, stroom?.kanaal ?? null, predicaten.has(NS.sh + 'sparql'), predicaten);
+      const gekozen = this.geheugen.soort.get(e.value);
+      const soort =
+        herkenSoort(this.catalogus, stroom?.kanaal ?? null, predicaten.has(NS.sh + 'sparql'), predicaten) ??
+        this.catalogus.find((k) => k.id === gekozen) ??
+        null;
       this.eisen.set(e.value, { iri: e.value, pad: this.object(e, t('sh', 'path'))?.value ?? null, stroom, soort });
     }
   }
@@ -332,6 +449,8 @@ export class Specificatie {
       const tekst = this.tekst(iri, p, store);
       if (tekst) return tekst;
     }
+    const partij = this.geheugen.partijen.get(iri);
+    if (partij) return partij;
     const pad = iriNaarPad(iri);
     if (pad?.startsWith('tests/data/')) return testgegevensNaam(pad);
     return lokaleNaam(iri);
@@ -365,14 +484,27 @@ export class Specificatie {
 
   // --- 3.1 header and overview ------------------------------------------------------------
 
+  /** Messages about one or more parts (`Plek.id`). */
+  meldingenVan(...ids: string[]): Melding[] {
+    return this.meldingen.filter((m) => ids.includes(m.plek.id));
+  }
+
+  /** Count per judgement, of all messages or of those about `ids`. */
+  telling(...ids: string[]): Telling {
+    const uit = legeTelling();
+    for (const m of ids.length ? this.meldingenVan(...ids) : this.meldingen) uit[m.oordeel]++;
+    return uit;
+  }
+
   kop(): Kop {
     const perOnderdeel = Object.fromEntries(ONDERDELEN.map((o) => [o, legeTelling()])) as Record<Onderdeel, Telling>;
+    for (const m of this.meldingen) perOnderdeel[m.plek.soort][m.oordeel]++;
     return {
       naam: this.tekst(this.pakket, t('dct', 'title')),
       versie: this.object(this.pakket, t('dcat', 'version'))?.value ?? null,
-      meldingen: legeTelling(),
+      meldingen: this.telling(),
       perOnderdeel,
-      exportGeblokkeerd: false,
+      exportGeblokkeerd: this.meldingen.some((m) => m.blokkeertExport),
     };
   }
 
@@ -381,7 +513,7 @@ export class Specificatie {
       afspraak: this.tekst(this.pakket, t('dct', 'title')),
       dataproduct: this.tekst(this.dataproduct, t('dct', 'title')),
       stromen: this.stromen.map((s) => ({ stroom: this.verwijzing(s.iri), zin: '' })),
-      meldingen: legeTelling(),
+      meldingen: this.telling(),
       samenvatting: '',
     };
   }
@@ -402,7 +534,7 @@ export class Specificatie {
       },
       output: [...this.attributen.values()].filter((a) => a.output).map((a) => this.verwijzing(a.iri)),
       zin: '',
-      meldingen: [],
+      meldingen: this.meldingenVan(...[this.pakket?.value, this.gdo?.value, this.dataproduct?.value].filter((x): x is string => x !== undefined)),
     };
   }
 
@@ -411,6 +543,7 @@ export class Specificatie {
     for (const p of [t('dct', 'creator'), t('dct', 'publisher'), t('odrl', 'assigner'), t('odrl', 'assignee')]) {
       for (const q of this.spec.getQuads(null, p, null, null)) if (q.object.termType === 'NamedNode') ids.add(q.object.value);
     }
+    for (const id of this.geheugen.partijen.keys()) ids.add(id);
     return [...ids].map((id) => ({ id, naam: this.naam(id) })).sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
   }
 
@@ -442,7 +575,7 @@ export class Specificatie {
       type: s.kanaal ?? 'Bericht',
       extern: s.kanaal !== null && s.kanaal !== 'Bericht',
       zin: '',
-      meldingen: legeTelling(),
+      meldingen: this.telling(s.iri),
     }));
   }
 
@@ -460,7 +593,7 @@ export class Specificatie {
       extern: s.kanaal !== null && s.kanaal !== 'Bericht',
       eisen: this.stroomEisen(s).map((e) => this.verwijzing(e)),
       zin: '',
-      meldingen: [],
+      meldingen: this.meldingenVan(id),
     };
   }
 
@@ -515,7 +648,7 @@ export class Specificatie {
     return this.gegevensverzamelingen.map((g) => ({
       gegevensverzameling: this.verwijzing(g),
       attributen: this.attributenVan(g).map((a) => ({ attribuut: this.verwijzing(a), rol: this.rol(a).rol.waarde })),
-      meldingen: legeTelling(),
+      meldingen: this.telling(g, ...this.attributenVan(g)),
     }));
   }
 
@@ -530,7 +663,7 @@ export class Specificatie {
       invoer: { naam: this.tekst(id, t('skos', 'prefLabel')), definitie: this.tekst(id, t('skos', 'definition')) },
       attributen: this.attributenVan(id).map((a) => this.verwijzing(a)),
       zin: '',
-      meldingen: [],
+      meldingen: this.meldingenVan(id),
     };
   }
 
@@ -614,7 +747,7 @@ export class Specificatie {
       gelezenDoor: this.gelezenDoor(id).map((x) => this.verwijzing(x)),
       testgevallen: this.testgevalRegels([...this.eisenDieToetsen(id), ...this.regelsVoor(id)]),
       zin: '',
-      meldingen: [],
+      meldingen: this.meldingenVan(id),
     };
   }
 
@@ -673,34 +806,7 @@ export class Specificatie {
         alleenSparql: this.zonderWerkbestand || !this.werkbestand.size ? this.sparqlVan(iri) : null,
       };
     }
-    const o: Ontleding = werkTerm === 'formule' ? ontleedFormule(tekst) : ontleedVoorwaarde(tekst);
-    if (!o.ok) {
-      const p = o.fout.positie;
-      return {
-        geldig: false,
-        fouten: [{ begin: p, eind: Math.min(tekst.length, p + 1), tekst: o.fout.melding, oordeel: 'Blokkade' }],
-        variabelen: [],
-        zin: '',
-        alleenSparql: null,
-      };
-    }
-    const opNaam = new Map([...this.attributen.keys()].map((a) => [lokaleNaam(a), a]));
-    const fouten = o.variabelen
-      .filter((v) => !opNaam.has(v))
-      .map((v) => {
-        const begin = tekst.indexOf(v);
-        return { begin, eind: begin + v.length, tekst: `Er is geen attribuut met de variabelenaam ${v}.`, oordeel: 'Blokkade' as Oordeel };
-      });
-    return {
-      geldig: fouten.length === 0,
-      fouten,
-      variabelen: o.variabelen.flatMap((v) => {
-        const a = opNaam.get(v);
-        return a ? [this.verwijzing(a)] : [];
-      }),
-      zin: '',
-      alleenSparql: null,
-    };
+    return controleerFormule(this, tekst, werkTerm).analyse;
   }
 
   leesEis(id: Id): Eis {
@@ -746,8 +852,8 @@ export class Specificatie {
         },
       },
       zin: '',
-      meldingen: [],
-      zinBevestigd: false,
+      meldingen: this.meldingenVan(id),
+      zinBevestigd: this.geheugen.zinBevestigd.get(id) ?? false,
       testgevallen: this.testgevalRegels([id]),
     };
     if (info.soort?.parameters.some((p) => p.pad === NS.dm + 'voorwaarde')) {
@@ -763,7 +869,7 @@ export class Specificatie {
         eis: this.verwijzing(e),
         getoetstAttribuut: this.eisen.get(e)?.pad ? this.verwijzing(this.eisen.get(e)?.pad ?? '') : null,
         oordeel: OORDELEN[this.object(e, t('sh', 'severity'))?.value ?? ''] ?? 'Blokkade',
-        meldingen: legeTelling(),
+        meldingen: this.telling(e),
       })),
     }));
   }
@@ -773,7 +879,7 @@ export class Specificatie {
   lijstAfleidingsregels(): AfleidingsregelRegel[] {
     return this.regels.map((r, i) => {
       const b = this.analyse.berekent.get(r)?.[0];
-      return { regel: this.verwijzing(r), berekendAttribuut: b ? this.verwijzing(b) : null, volgorde: i + 1, meldingen: legeTelling() };
+      return { regel: this.verwijzing(r), berekendAttribuut: b ? this.verwijzing(b) : null, volgorde: i + 1, meldingen: this.telling(r) };
     });
   }
 
@@ -807,7 +913,7 @@ export class Specificatie {
         volgorde: { waarde: volgorde, waarom: `De regel is nummer ${volgorde} in de volgorde van uitvoering.` },
       },
       zin: '',
-      meldingen: [],
+      meldingen: this.meldingenVan(id),
       testgevallen: this.testgevalRegels([id]),
     };
   }
@@ -861,7 +967,7 @@ export class Specificatie {
     return [...this.eisen.keys(), ...this.regels].map((o) => ({
       onderwerp: this.verwijzing(o),
       testgevallen: this.testgevalRegels([o]),
-      meldingen: [],
+      meldingen: this.meldingenVan(o).filter((m) => m.sleutel.includes('testgeval')),
     }));
   }
 
@@ -879,7 +985,7 @@ export class Specificatie {
       uitkomst: null,
       verouderd: false,
       zin: '',
-      meldingen: [],
+      meldingen: this.meldingenVan(id),
     };
   }
 
