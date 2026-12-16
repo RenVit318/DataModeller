@@ -440,7 +440,7 @@ De app is een Progressive Web App (PWA) die volledig in de browser draait, ook o
 | UI | TypeScript met Svelte | Vooral formulieren met directe controle; tweerichtingsbinding en een kleine runtime |
 | RDF-store en Turtle | N3.js | RDF in het geheugen, lezen en schrijven; levert de RDF/JS-dataset die shacl-engine nodig heeft |
 | SPARQL | Comunica, met de `math:`-functies als extensiefuncties | SPARQL 1.1 in de browser; Comunica heeft de `math:`-functies niet ingebouwd, de app registreert ze |
-| SHACL | shacl-engine met de SPARQL-module | SHACL Core en SPARQL-based constraints in de browser |
+| SHACL | shacl-engine, met een eigen validatie voor `sh:sparql` die de SPARQL-engine van de app gebruikt | SHACL Core en SPARQL-based constraints in de browser; de SPARQL-module van shacl-engine heeft een eigen Comunica zonder de `math:`-functies, dus vervangt de app die module via de optie `validations` (ADR 0001) |
 | Regels | Eigen uitvoering: per regel de condities controleren met shacl-engine en de `sh:construct` uitvoeren met Comunica | shacl-engine voert geen SHACL-regels uit |
 | Formules | Eigen parser volgens de grammatica in het Vocabulaire | Decimale komma en puntkomma; vertaling naar SPARQL |
 | Opslag | IndexedDB, met `navigator.storage.persist()` | Blijft bewaard zonder server; export als Turtle |
@@ -590,7 +590,7 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 | --- | --- | --- | --- |
 | B1 | Browser-app als PWA, alle verwerking lokaal | Geen server en geen installatie, tegenover kwetsbare browseropslag | De app doet geen netwerkverzoeken (netwerklog leeg); vanaf versie 1 werkt hij na herstart zonder internet |
 | B2 | RDF als enig opslagmodel; Turtle als uitwisselformaat *(gewijzigd: geen TriG meer nodig)* | Eén model voor opslag, export en uitvoering | Export en daarna import geeft een isomorfe graaf |
-| B3 | Comunica voor SPARQL met de `math:`-functies als extensiefuncties; shacl-engine met de SPARQL-module voor SHACL; regels in eigen code *(gewijzigd)* | Alles in de browser, tegenover eigen code voor regels en onbevestigde samenwerking van de bibliotheken | Eerste technische test (DM-001); daarna geeft de app op alle testgevallen dezelfde uitkomst als de referentie-engine |
+| B3 | Comunica voor SPARQL met de `math:`-functies als extensiefuncties; shacl-engine voor SHACL, met een eigen `sh:sparql`-validatie via dezelfde Comunica-engine; regels in eigen code *(gewijzigd)* | Alles in de browser met één SPARQL-engine en één set rekenfuncties voor eisen en regels, tegenover eigen code voor regels en `sh:sparql`, en een exact vastgezette versie van shacl-engine omdat die eigen validatie interne bestanden ervan gebruikt | Eerste technische test (DM-001, ADR 0001); daarna geeft de app op alle testgevallen dezelfde uitkomst als de referentie-engine, ook voor eisen met `math:` in `sh:sparql` |
 | B4 | Begrijpelijke taal via vaste sjablonen, geen taalmodel; AI-voorstellen mogelijk later (F16) | Voorspelbaar en offline, tegenover minder natuurlijke zinnen | Elke eis en elke melding heeft een teruggelezen zin |
 | B5 | De app levert specificaties; de productiecontrole draait elders | Eén taak per systeem, tegenover de noodzaak van een conformiteitstoets (B27) | Het pakket draait in de referentie-engine met de verwachte uitkomsten |
 | B6 | Een kwaliteitseis is een SHACL property shape en een `dqv:Metric`; de soort controle is de SHACL constraint component; de catalogus van soorten is configuratie van de app *(gewijzigd)* | Iedere SHACL-engine kan het pakket uitvoeren zonder onze definities, tegenover een iets vrijer gebruik van `dqv:Metric` | Het pakket bevat geen `dm:`-termen; elke eis heeft `sh:path`, `sh:severity` en `dqv:inDimension` |
@@ -628,6 +628,7 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 | --- | --- | --- |
 | Browseropslag wordt gewist | Werk kwijt | `navigator.storage.persist()`, een herinnering om te exporteren, en versiebeheer van exports in Git |
 | N3.js, Comunica en shacl-engine werken niet goed samen voor `sh:sparql`, regels of de `math:`-functies | Kernbelofte niet haalbaar met deze stack | Eerste technische test vóór de PoC; anders herzien van B3 |
+| Een nieuwe versie van shacl-engine verandert de interne bestanden die de eigen `sh:sparql`-validatie gebruikt | Eisen met `sh:sparql` werken niet meer na een update | Versie exact vastgezet en uitgesloten van automatische updates (ADR 0001); bijwerken met de hand, met de app-tests; een optie voor een eigen engine voorstellen aan de beheerder van shacl-engine, waarna de eigen validatie vervalt |
 | De `math:`-functies geven in de app en in productie net andere uitkomsten | Testen in de app zeggen niets over productie | Conformiteitssuite (B27); tolerantie in testgevallen met rekenfuncties |
 | SHACL 1.2 Inference Rules wijkt af van SHACL-AF | Regels moeten later worden omgezet | Regels zijn gegenereerd; de generator kan worden aangepast |
 | Oordeel per eis wordt niet eenduidig gekozen | Ongelijke behandeling van berichten | Advies met uitleg in de app; instemming van de business-eigenaar |
@@ -639,7 +640,7 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 | Nr | Open punt | Eigenaar |
 | --- | --- | --- |
 | O1 | IRI's en aantallen van de NORA-dimensies en -kwaliteitsattributen vaststellen bij NORA zelf (B32). Bekend: negen hoofddimensies. NORA Online weert geautomatiseerde verzoeken, dus dit vraagt een handmatige download of een contact bij NORA | Architect |
-| O2 | Welke SPARQL-engine de SPARQL-module van shacl-engine gebruikt, en hoe Comunica daarop aansluit | Kernontwikkelaar (DM-001) |
+| O2 | *Gesloten met ADR 0001 en B3.* De SPARQL-module van shacl-engine gebruikt een eigen Comunica-engine zonder `math:`; de app vervangt die module door een eigen `sh:sparql`-validatie | Kernontwikkelaar (DM-001) |
 | O3 | *Gesloten met B33.* Heroverwegen als DPROD formeel is vastgesteld | Architect |
 | O4 | Uitwerking van de GDO volgens ODRL-AP-NL, inclusief hoe de kwaliteitsafspraken in de overeenkomst zelf worden genoemd | Producteigenaar |
 | O5 | *Gesloten met B30* | Architect |
