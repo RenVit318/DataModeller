@@ -388,7 +388,7 @@ De app bestaat uit vier lagen. Alleen de kern werkt met SPARQL en SHACL; present
 | Kern | RDF-store, SPARQL-engine met de `math:`-functies, SHACL-engine, uitvoering van regels, formuleparser met vertaling naar SPARQL, generator van het pakket |
 | Opslag | Lokale opslag en bestanden |
 
-De configuratie van de app is data en wordt als bestanden geladen: de catalogus van soorten controle, de controles op de specificatie zelf (metashapes), de NORA-dimensies en de zinssjablonen. Die bestanden kunnen zonder nieuwe release vervangen worden. Het specificatiepakket is het enige dat de app verlaat.
+De configuratie van de app is data, in bestanden: de catalogus van soorten controle, de controles op de specificatie zelf (metashapes), de NORA-dimensies en de zinssjablonen. Vanaf versie 1 laadt de app die bestanden bij het starten, zodat ze zonder nieuwe release vervangen kunnen worden. In de PoC zitten ze in de bundel van de app en vraagt een wijziging een nieuwe bouw (ADR 0008). Het specificatiepakket is het enige dat de app verlaat.
 
 ### 5.1 Specificatiepakket en werkbestand
 
