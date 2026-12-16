@@ -1,0 +1,349 @@
+# Grenzen en aantallen tekens voor de metashapes van DM-047: het referentievoorbeeld Diertransport
+# (geen meldingen) met een attribuut vertrekdatum en eisen met parameters van een soort controle.
+# Een eis "goed-..." geeft geen melding; elke andere eis is een mutatie met precies één fout,
+# aangegeven met FOUT en de metashape die hem meldt. De eisen zijn verder volledig (naam, oordeel,
+# dimensie, doel, melding, testgevallen), zodat alleen de controles van DM-047 iets melden.
+
+@prefix ex:     <https://example.org/diertransport#> .
+@prefix nora:   <https://example.org/nora-placeholder#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix dqv:    <http://www.w3.org/ns/dqv#> .
+@prefix mf:     <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sht:    <http://www.w3.org/ns/shacl-test#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Grenzen van soorten controle (DM-047)"@nl ;
+    owl:imports <diertransport.ttl> .
+
+# Een attribuut met een datum: komt binnen met de melding en gaat naar de afnemer.
+ex:vertrekdatum a rdf:Property ;
+    skos:prefLabel "Vertrekdatum"@nl ;
+    skos:definition "De dag waarop het transport vertrekt."@nl .
+
+ex:def-vertrekdatum a sh:PropertyShape ;
+    sh:path ex:vertrekdatum ;
+    sh:datatype xsd:date ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:Herkomst-Diertransport sh:property ex:def-vertrekdatum .
+ex:Output-Diertransport sh:property ex:def-vertrekdatum .
+
+# Eisen
+
+# Goed: geheel getal tussen 1 en 500.
+ex:grens-goed-bereik a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens goed-bereik"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:minInclusive 1 ; sh:maxInclusive 500 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Goed: onder- en bovengrens gelijk, beide tellen mee.
+ex:grens-goed-gelijk a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens goed-gelijk"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:minInclusive 5 ; sh:maxInclusive 5 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Goed: een geheel getal en een decimaal getal bij een decimaal attribuut.
+ex:grens-goed-decimaal a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens goed-decimaal"@nl ;
+    sh:path ex:totaalgewicht ;
+    sh:minExclusive 0 ; sh:maxExclusive 10.5 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Goed: datums bij een datum.
+ex:grens-goed-datum a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens goed-datum"@nl ;
+    sh:path ex:vertrekdatum ;
+    sh:minInclusive "2026-01-01"^^xsd:date ; sh:maxInclusive "2026-12-31"^^xsd:date ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Goed: minimaal en maximaal aantal tekens gelijk.
+ex:grens-goed-lengte a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens goed-lengte"@nl ;
+    sh:path ex:diernummer ;
+    sh:minLength 4 ; sh:maxLength 4 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Goed: nul tekens.
+ex:grens-goed-lengte-nul a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens goed-lengte-nul"@nl ;
+    sh:path ex:diernummer ;
+    sh:minLength 0 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grens-geen-getal: de ondergrens is de tekst abc (de bevinding uit de bruikbaarheidsreview).
+ex:grens-tekst a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens tekst"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:minInclusive "abc" ; sh:maxInclusive 500 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grens-geen-getal: de bovengrens is een IRI.
+ex:grens-iri a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens iri"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:maxExclusive ex:Dier ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grens-geen-getal: een getal als tekst (xsd:string) telt niet als getal.
+ex:grens-tekst-als-getal a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens tekst-als-getal"@nl ;
+    sh:path ex:totaalgewicht ;
+    sh:maxInclusive "1.000" ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grens-geen-getal: een datum met een ongeldige schrijfwijze.
+ex:grens-datum-fout-geschreven a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens datum-fout-geschreven"@nl ;
+    sh:path ex:vertrekdatum ;
+    sh:minExclusive "16-12-2026"^^xsd:date ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grens-datatype: een getal bij een datum.
+ex:grens-getal-bij-datum a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens getal-bij-datum"@nl ;
+    sh:path ex:vertrekdatum ;
+    sh:maxInclusive 5 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grens-datatype: een datum bij een geheel getal.
+ex:grens-datum-bij-getal a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens datum-bij-getal"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:minInclusive "2026-01-01"^^xsd:date ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grens-datatype: een datum met tijd bij een datum.
+ex:grens-datumtijd-bij-datum a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens datumtijd-bij-datum"@nl ;
+    sh:path ex:vertrekdatum ;
+    sh:maxExclusive "2026-12-16T08:00:00"^^xsd:dateTime ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grens-datatype: een grens bij een tekst.
+ex:grens-getal-bij-tekst a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens getal-bij-tekst"@nl ;
+    sh:path ex:diernummer ;
+    sh:maxInclusive 10 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grenzen-volgorde: de ondergrens boven de bovengrens.
+ex:grens-omgedraaid a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens omgedraaid"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:minInclusive 500 ; sh:maxInclusive 1 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grenzen-volgorde: gelijk, en de bovengrens telt niet mee.
+ex:grens-gelijk-boven-telt-niet a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens gelijk-boven-telt-niet"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:minInclusive 5 ; sh:maxExclusive 5 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grenzen-volgorde: gelijk, en de ondergrens telt niet mee.
+ex:grens-gelijk-onder-telt-niet a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens gelijk-onder-telt-niet"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:minExclusive 5 ; sh:maxInclusive 5 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grenzen-volgorde: gelijke decimale getallen, geen van beide telt mee.
+ex:grens-gelijk-beide-tellen-niet a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens gelijk-beide-tellen-niet"@nl ;
+    sh:path ex:totaalgewicht ;
+    sh:minExclusive 5.5 ; sh:maxExclusive 5.50 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grenzen-volgorde: datums omgedraaid.
+ex:grens-datums-omgedraaid a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens datums-omgedraaid"@nl ;
+    sh:path ex:vertrekdatum ;
+    sh:minInclusive "2026-12-31"^^xsd:date ; sh:maxInclusive "2026-01-01"^^xsd:date ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grenzen-volgorde: minimaal aantal tekens boven het maximale.
+ex:grens-lengte-omgedraaid a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens lengte-omgedraaid"@nl ;
+    sh:path ex:diernummer ;
+    sh:minLength 8 ; sh:maxLength 4 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-lengte-geen-geheel-getal: een tekst.
+ex:grens-lengte-tekst a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens lengte-tekst"@nl ;
+    sh:path ex:diernummer ;
+    sh:minLength "vier" ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-lengte-geen-geheel-getal: een decimaal getal.
+ex:grens-lengte-decimaal a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens lengte-decimaal"@nl ;
+    sh:path ex:diernummer ;
+    sh:maxLength 2.5 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-lengte-geen-geheel-getal: een negatief getal.
+ex:grens-lengte-negatief a sh:PropertyShape , dqv:Metric ;
+    sh:name "Grens lengte-negatief"@nl ;
+    sh:path ex:diernummer ;
+    sh:minLength -1 ;
+    sh:severity sh:Violation ;
+    sh:message "Buiten de grenzen."@nl ;
+    dct:description "Testeis voor DM-047."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Testgevallen, zodat meta:eis-testgeval-slaagt en meta:eis-testgeval-faalt niets melden.
+ex:test-grenzen-slaagt a sht:Validate ;
+    rdfs:label "Testgegevens binnen de grenzen"@nl ;
+    dct:subject
+        ex:grens-goed-bereik ,
+        ex:grens-goed-gelijk ,
+        ex:grens-goed-decimaal ,
+        ex:grens-goed-datum ,
+        ex:grens-goed-lengte ,
+        ex:grens-goed-lengte-nul ,
+        ex:grens-tekst ,
+        ex:grens-iri ,
+        ex:grens-tekst-als-getal ,
+        ex:grens-datum-fout-geschreven ,
+        ex:grens-getal-bij-datum ,
+        ex:grens-datum-bij-getal ,
+        ex:grens-datumtijd-bij-datum ,
+        ex:grens-getal-bij-tekst ,
+        ex:grens-omgedraaid ,
+        ex:grens-gelijk-boven-telt-niet ,
+        ex:grens-gelijk-onder-telt-niet ,
+        ex:grens-gelijk-beide-tellen-niet ,
+        ex:grens-datums-omgedraaid ,
+        ex:grens-lengte-omgedraaid ,
+        ex:grens-lengte-tekst ,
+        ex:grens-lengte-decimaal ,
+        ex:grens-lengte-negatief ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] .
+
+ex:test-grenzen-faalt a sht:Validate ;
+    rdfs:label "Testgegevens buiten de grenzen"@nl ;
+    dct:subject
+        ex:grens-goed-bereik ,
+        ex:grens-goed-gelijk ,
+        ex:grens-goed-decimaal ,
+        ex:grens-goed-datum ,
+        ex:grens-goed-lengte ,
+        ex:grens-goed-lengte-nul ,
+        ex:grens-tekst ,
+        ex:grens-iri ,
+        ex:grens-tekst-als-getal ,
+        ex:grens-datum-fout-geschreven ,
+        ex:grens-getal-bij-datum ,
+        ex:grens-datum-bij-getal ,
+        ex:grens-datumtijd-bij-datum ,
+        ex:grens-getal-bij-tekst ,
+        ex:grens-omgedraaid ,
+        ex:grens-gelijk-boven-telt-niet ,
+        ex:grens-gelijk-onder-telt-niet ,
+        ex:grens-gelijk-beide-tellen-niet ,
+        ex:grens-datums-omgedraaid ,
+        ex:grens-lengte-omgedraaid ,
+        ex:grens-lengte-tekst ,
+        ex:grens-lengte-decimaal ,
+        ex:grens-lengte-negatief ;
+    mf:result [ a sh:ValidationReport ; sh:conforms false ;
+        sh:result
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-goed-bereik ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-goed-gelijk ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-goed-decimaal ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-goed-datum ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-goed-lengte ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-goed-lengte-nul ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-tekst ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-iri ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-tekst-als-getal ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-datum-fout-geschreven ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-getal-bij-datum ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-datum-bij-getal ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-datumtijd-bij-datum ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-getal-bij-tekst ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-omgedraaid ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-gelijk-boven-telt-niet ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-gelijk-onder-telt-niet ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-gelijk-beide-tellen-niet ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-datums-omgedraaid ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-lengte-omgedraaid ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-lengte-tekst ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-lengte-decimaal ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:grens-lengte-negatief ] ] .

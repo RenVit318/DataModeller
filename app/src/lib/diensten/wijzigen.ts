@@ -508,11 +508,36 @@ export function verwijderAttribuut(s: Specificatie, id: Id): Gewijzigd {
 
 // --- 3.5 requirements ---------------------------------------------------------------------------
 
-/** A parameter value as typed in the form, to the RDF term on the requirement. */
-function parameterWaarde(p: CatalogusParameter, waarde: string | boolean): RDF.Quad_Object[] {
+const GRENZEN = new Set(['minInclusive', 'maxInclusive', 'minExclusive', 'maxExclusive'].map((x) => NS.sh + x));
+
+/**
+ * A bound of a date attribute as typed: "16-12-2026" or "2026-12-16" (with a time for a
+ * date with time) to xsd:date or xsd:dateTime; null if it is not a date (DM-047).
+ */
+export function datumLiteral(tekst: string, datatype: string): RDF.Literal | null {
+  const s = tekst.trim();
+  const nl = /^(\d{1,2})-(\d{1,2})-(\d{4})(.*)$/.exec(s);
+  const iso = nl ? `${nl[3]}-${(nl[2] ?? '').padStart(2, '0')}-${(nl[1] ?? '').padStart(2, '0')}${(nl[4] ?? '').replace(/^ +/, 'T')}` : s;
+  if (datatype === NS.xsd + 'date' && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return getypt(iso, 'date');
+  if (datatype === NS.xsd + 'dateTime' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/.test(iso)) {
+    return getypt(/T\d{2}:\d{2}(Z|[+-]|$)/.test(iso) ? iso.replace(/(T\d{2}:\d{2})/, '$1:00') : iso, 'dateTime');
+  }
+  return null;
+}
+
+/**
+ * A parameter value as typed in the form, to the RDF term on the requirement. Whatever is
+ * typed is saved (PSA 8.1); a value that is no number or date stays text and gets a message
+ * from the metashapes at its field (DM-047). `datatype`: of the tested attribute.
+ */
+function parameterWaarde(p: CatalogusParameter, waarde: string | boolean, datatype?: string): RDF.Quad_Object[] {
   if (typeof waarde === 'boolean') return [getypt(String(waarde), 'boolean')];
   const tekst = waarde.trim();
   if (!tekst) return [];
+  if (datatype && GRENZEN.has(p.pad)) {
+    const datum = datumLiteral(tekst, datatype);
+    if (datum) return [datum];
+  }
   switch (p.soort) {
     case 'getal':
       return [getalLiteral(tekst) ?? getypt(tekst, 'string')];
@@ -599,6 +624,8 @@ function schrijfEis(s: Specificatie, id: string, invoer: EisInvoer): void {
 
   // The constraint: SHACL parameters, or SPARQL from the template.
   const sjabloonIri = soort.sjabloon ? sjabloonNaam(soort.sjabloon) : null;
+  const definitie = invoer.getoetstAttribuut ? s.attributen.get(invoer.getoetstAttribuut)?.definitie : null;
+  const datatype = definitie ? s.spec.getObjects(definitie, t('sh', 'datatype'), null)[0]?.value : undefined;
   for (const p of soort.parameters) {
     const w = invoer.parameters[p.sleutel];
     if (w === undefined) continue;
@@ -612,7 +639,7 @@ function schrijfEis(s: Specificatie, id: string, invoer: EisInvoer): void {
       if (leden.length) zetLijst(s.spec, id, t('sh', 'in'), leden.map((x) => (s.attributen.has(x) || /^https?:/.test(x) ? iri(x) : getalLiteral(x) ?? getypt(x, 'string'))));
       continue;
     }
-    for (const o of parameterWaarde(p, w)) voegToe(s.spec, id, iri(p.pad), o);
+    for (const o of parameterWaarde(p, w, datatype)) voegToe(s.spec, id, iri(p.pad), o);
   }
   if (sjabloonIri) {
     const knoop = eerderePrefixen ?? iri(prefixen(s, isExtern(stroom?.kanaal ?? null)));
