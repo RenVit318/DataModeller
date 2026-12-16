@@ -1,6 +1,6 @@
 # 0006 Bewerkgegevens die nu verloren gaan
 
-Status: voorgesteld (wacht op het voorstel voor PSA 5.1 en Vocabulaire 2 en 6.1)
+Status: aanvaard (PR #43)
 Datum: 2026-12-16
 
 ## Besluit
