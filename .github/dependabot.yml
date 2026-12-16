@@ -1,4 +1,6 @@
-# Keeps the GitHub Actions used in CI up to date, in one grouped PR per month.
+# Keeps the GitHub Actions used in CI, the pinned Python packages of the
+# reference engine (requirements.txt) and the app's npm packages up to date,
+# one grouped PR per month each.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -7,6 +9,13 @@ updates:
       interval: monthly
     groups:
       actions:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      python:
         patterns: ["*"]
   - package-ecosystem: npm
     directory: /app
