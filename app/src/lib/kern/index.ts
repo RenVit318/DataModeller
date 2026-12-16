@@ -16,3 +16,16 @@ export {
   type Knoop,
   type Ontleding,
 } from './formule';
+export {
+  blokkeertExport,
+  kringloopTekst,
+  leesAfhankelijkheidsinvoer,
+  leidAfhankelijkhedenAf,
+  pasAfhankelijkhedenToe,
+  type Afhankelijkheden,
+  type AfhankelijkheidsInvoer,
+  type Blokkade,
+  type EisInvoer,
+  type Kringloop,
+  type RegelInvoer,
+} from './afhankelijkheden';
