@@ -1,0 +1,4 @@
+@prefix ex: <https://example.org/dm001#> .
+# m1 meets the condition, m2 does not (a < 0): only m1 gets derived values.
+ex:m1 a ex:Meting ; ex:a 3 .
+ex:m2 a ex:Meting ; ex:a -1 .

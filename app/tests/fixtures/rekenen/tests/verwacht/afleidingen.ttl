@@ -1,0 +1,15 @@
+@prefix ex:   <https://example.org/dm001#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+
+<> a owl:Ontology ; owl:imports <../../shapes.ttl> .
+
+ex:verwacht-m1 a sh:NodeShape ;
+    sh:targetNode ex:m1 ;
+    sh:property [ sh:path ex:kwadraat ; sh:minCount 1 ; sh:minInclusive 9 ; sh:maxInclusive 9 ] ,
+                [ sh:path ex:wortel ; sh:minCount 1 ; sh:minInclusive 3 ; sh:maxInclusive 3 ] .
+
+ex:verwacht-m2 a sh:NodeShape ;
+    sh:targetNode ex:m2 ;
+    sh:property [ sh:path ex:kwadraat ; sh:maxCount 0 ] ,
+                [ sh:path ex:wortel ; sh:maxCount 0 ] .

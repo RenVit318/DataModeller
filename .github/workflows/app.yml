@@ -1,0 +1,42 @@
+name: app
+
+# Lint, type check, unit and integration tests, build and end-to-end test of
+# the app in app/ (DM-003, ADR 0003).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Typecontrole
+        run: npm run check
+      - name: Unittests en integratietest op de voorbeelden
+        run: npm test
+      - name: Bouwen
+        run: npm run build
+      - name: Chromium voor de eind-tot-eindtest
+        run: npx playwright install --with-deps chromium
+      - name: Eind-tot-eindtest
+        run: npm run test:e2e
+        env:
+          CI: "true"
