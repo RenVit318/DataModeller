@@ -44,7 +44,9 @@
   --app-informatie-vlak: var(--basis-color-info-bg-subtle);
   --app-informatie-lijn: var(--basis-color-info-border-default);
   --app-geslaagd: var(--basis-color-positive-color-default);
+  --app-geslaagd-tekst: var(--basis-color-positive-color-document);
   --app-geslaagd-vlak: var(--basis-color-positive-bg-subtle);
+  --app-geslaagd-lijn: var(--basis-color-positive-border-default);
 
   /* Shape and space */
   --app-rand: var(--basis-border-width-sm);
@@ -59,7 +61,8 @@
   --app-ruimte-xl: var(--basis-space-block-3xl);
   --app-ruimte-xxl: var(--basis-space-block-4xl);
   --app-veldbreedte: 40rem;
-  --app-bedieningshoogte: 2.5rem;
+  /* Touch targets of at least 48 px (theme pointer target), for use on a tablet. */
+  --app-bedieningshoogte: var(--basis-pointer-target-min-block-size);
   --app-schaduw: 0 1px 2px rgb(0 0 0 / 6%), 0 1px 3px rgb(0 0 0 / 8%);
 }
 
@@ -293,8 +296,9 @@ body {
 }
 .dm-scherm input[type='checkbox'],
 .dm-scherm input[type='radio'] {
-  inline-size: 1.125rem;
-  block-size: 1.125rem;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  flex: none;
   margin: 0 var(--app-ruimte-s) 0 0;
   vertical-align: -0.2em;
   accent-color: var(--basis-form-control-accent-color);
@@ -376,4 +380,87 @@ body {
   font-size: var(--basis-text-font-size-sm);
   font-weight: var(--basis-text-font-weight-bold);
   text-align: center;
+}
+
+/*
+ * Lists of parts (streams, requirements, rules, test cases) as cards: the whole card is the
+ * touch target of its first link, other buttons in the card stay usable on top of it.
+ */
+.dm-scherm .kaarten {
+  display: grid;
+  gap: var(--app-ruimte-s);
+  margin: 0 0 var(--app-ruimte-l);
+  max-width: 52rem;
+}
+.dm-scherm .kaarten > li {
+  position: relative;
+  min-height: var(--app-bedieningshoogte);
+  padding: var(--app-ruimte-m) var(--app-ruimte-xxl) var(--app-ruimte-m) var(--app-ruimte-l);
+  border: var(--app-rand) solid var(--app-lijn);
+  border-radius: var(--app-hoek-groot);
+  background: var(--app-vlak);
+  box-shadow: var(--app-schaduw);
+  box-sizing: border-box;
+}
+.dm-scherm .kaarten > li::after {
+  content: '›';
+  position: absolute;
+  right: var(--app-ruimte-l);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--basis-text-font-size-2xl);
+  color: var(--app-tekst-zacht);
+  pointer-events: none;
+}
+.dm-scherm .kaarten > li:hover {
+  border-color: var(--app-accent-lijn);
+  background: var(--app-accent-heel-zacht);
+}
+.dm-scherm .kaarten > li > a:first-of-type {
+  font-weight: var(--basis-text-font-weight-bold);
+  text-decoration: none;
+}
+.dm-scherm .kaarten > li > a:first-of-type::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.dm-scherm .kaarten > li > a:first-of-type:focus-visible {
+  background: none;
+  outline: none;
+  box-shadow: none;
+}
+.dm-scherm .kaarten > li:has(> a:first-of-type:focus-visible) {
+  outline: var(--basis-focus-outline-width) var(--basis-focus-outline-style) var(--basis-focus-outline-color);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 calc(2px + var(--basis-focus-outline-width)) var(--basis-focus-background-color);
+}
+.dm-scherm .kaarten > li :is(button, input, select, details) {
+  position: relative;
+  z-index: 1;
+}
+.dm-scherm .kaarten .uitleg {
+  margin: var(--app-ruimte-xs) 0 0;
+}
+
+/* Choices: the whole row with its label is the touch target. */
+.dm-scherm label:has(> input[type='checkbox']),
+.dm-scherm label:has(> input[type='radio']) {
+  display: flex;
+  align-items: center;
+  gap: var(--app-ruimte-xs);
+  min-height: var(--app-bedieningshoogte);
+  cursor: pointer;
+}
+.dm-scherm label:has(> input[type='checkbox']):hover > input,
+.dm-scherm label:has(> input[type='radio']):hover > input {
+  outline: var(--app-rand-dik) solid var(--app-accent-lijn);
+}
+
+/* Tablet and smaller: a bit more room around everything (PSA 8.2). */
+@media (pointer: coarse) {
+  .dm-scherm {
+    font-size: 1.0625rem;
+  }
 }

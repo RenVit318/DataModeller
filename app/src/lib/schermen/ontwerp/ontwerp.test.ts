@@ -56,6 +56,9 @@ const TEKST: [string, string][] = [
   ['--app-informatie', '--app-informatie-vlak'],
   ['--app-tekst', '--app-informatie-vlak'],
   ['--app-tekst', '--app-waarschuwing-vlak'],
+  ['--app-tekst', '--app-blokkade-vlak'],
+  ['--app-geslaagd', '--app-vlak'],
+  ['--app-geslaagd-tekst', '--app-geslaagd-vlak'],
   ['--basis-color-disabled-color-default', '--basis-color-disabled-bg-default'],
   ['--basis-focus-color', '--basis-focus-background-color'],
 ];

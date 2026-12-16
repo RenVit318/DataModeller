@@ -95,7 +95,7 @@
     <p>De stromen waarlangs gegevens binnenkomen. Leg per stroom vast welke attributen erin zitten; de app leidt daaruit de rol van elk attribuut af.</p>
     <div class="knoppen"><button type="button" class="hoofd" onclick={() => o.gaNaar({ scherm: 'stromen', nieuw: { soort: 'stroom' } })}>Stroom toevoegen</button></div>
     {#if lijst.waarde?.length}
-      <ul class="kaal stromen">
+      <ul class="kaal kaarten stromen">
         {#each lijst.waarde as s (s.stroom.id)}
           <li>
             <a href="#stromen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'stromen', soort: 'stroom', id: s.stroom.id }); }}>{s.stroom.naam}</a>

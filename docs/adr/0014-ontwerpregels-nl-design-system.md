@@ -30,6 +30,6 @@ Keuzes binnen het thema:
 
 ## Toetsing
 
-- `ontwerp/ontwerp.test.ts`: 26 combinaties van tekst en vlak minstens 4,5:1, vier randen (velden, knoppen, focus) minstens 3:1, focuslijn aanwezig, geen eigen kleuren in de schermen, geen externe bronnen.
+- `ontwerp/ontwerp.test.ts`: 25 combinaties van tekst en vlak minstens 4,5:1, vier randen (velden, knoppen, focus) minstens 3:1, focuslijn aanwezig, geen eigen kleuren in de schermen, geen externe bronnen.
 - De eind-tot-eindtests blijven groen, ook `start.spec.ts` (geen verzoeken buiten de app) en de toets op 320 pixels breed (`controle.spec.ts`).
 - Schermafdrukken voor en na van alle schermen staan in de pull request van DM-051.

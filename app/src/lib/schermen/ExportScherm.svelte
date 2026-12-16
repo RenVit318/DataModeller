@@ -271,120 +271,125 @@
 
 <style>
   .export {
-    max-width: 52em;
+    max-width: 52rem;
   }
   .inleiding {
-    color: #333;
+    color: var(--app-tekst-zacht);
   }
   .stap {
-    margin: 1.2em 0;
-    padding: 0.6em 1em 0.8em;
-    border: 1px solid #ccc;
-    border-radius: 0.4em;
+    margin: var(--app-ruimte-l) 0;
+    padding: var(--app-ruimte-m) var(--app-ruimte-xl) var(--app-ruimte-l);
+    border: var(--app-rand) solid var(--app-lijn);
+    border-radius: var(--app-hoek-groot);
+    background: var(--app-vlak);
+    box-shadow: var(--app-schaduw);
   }
   .stap h3 {
-    margin: 0 0 0.4em;
+    margin: 0 0 var(--app-ruimte-s);
     display: flex;
     align-items: center;
-    gap: 0.5em;
+    gap: var(--app-ruimte-s);
   }
   .nr {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.6em;
-    height: 1.6em;
-    border-radius: 50%;
-    background: #1e4f8a;
-    color: #fff;
-    font-size: 0.85em;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: var(--basis-border-radius-round);
+    background: var(--app-accent);
+    color: var(--basis-color-accent-1-inverse-color-default);
+    font-size: var(--basis-text-font-size-sm);
   }
   h4 {
-    margin: 0.8em 0 0.3em;
-    font-size: 1em;
+    margin: var(--app-ruimte-m) 0 var(--app-ruimte-xs);
+    font-size: var(--basis-text-font-size-md);
   }
   .blokkades li {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    gap: 0.3em 1em;
-    padding: 0.4em 0.6em;
-    border-left: 4px solid #9b1c1c;
-    background: #fdf2f2;
+    gap: var(--app-ruimte-xs) var(--app-ruimte-l);
+    padding: var(--app-ruimte-s) var(--app-ruimte-m);
+    border-left: var(--app-rand-accent) solid var(--app-blokkade-lijn);
+    border-radius: 0 var(--app-hoek) var(--app-hoek) 0;
+    background: var(--app-blokkade-vlak);
   }
   .blokkades li + li {
-    margin-top: 0.35em;
+    margin-top: var(--app-ruimte-xs);
   }
   .blokkades li > div {
     flex: 1 1 20em;
   }
   .vrij {
-    padding: 0.4em 0.6em;
-    border-left: 4px solid #1d6b34;
-    background: #eef8f1;
-    color: #14532d;
+    padding: var(--app-ruimte-s) var(--app-ruimte-m);
+    border-left: var(--app-rand-accent) solid var(--app-geslaagd-lijn);
+    border-radius: 0 var(--app-hoek) var(--app-hoek) 0;
+    background: var(--app-geslaagd-vlak);
+    color: var(--app-geslaagd-tekst);
   }
   .fout {
-    margin: 0.3em 0 0;
+    margin: var(--app-ruimte-xs) 0 0;
   }
   .let-op {
-    margin: 0.3em 0 0;
-  }
-  input[aria-invalid='true'] {
-    border-color: #9b1c1c;
-    border-width: 2px;
+    margin: var(--app-ruimte-xs) 0 0;
   }
   .voorstellen {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5em;
+    gap: var(--app-ruimte-s);
   }
   .voorstellen button {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     text-align: left;
-    padding: 0.3em 0.7em;
+    padding: var(--app-ruimte-xs) var(--app-ruimte-m);
+    border-color: var(--app-lijn-sterk);
+    color: var(--app-tekst);
   }
   .voorstellen button span {
-    font-size: 0.9em;
-    color: #333;
+    font-size: var(--basis-text-font-size-sm);
+    font-weight: var(--basis-text-font-weight-default);
+    color: var(--app-tekst-zacht);
   }
   .voorstellen button[aria-pressed='true'] {
-    border: 2px solid #1e4f8a;
-    background: #e8f0fa;
+    border-color: var(--app-accent);
+    background: var(--app-accent-zacht);
+    color: var(--basis-color-accent-1-color-document);
   }
   .werkbestand th,
   .werkbestand td {
-    border-top: 2px dashed #888;
-    color: #333;
+    border-top: var(--app-rand-dik) dashed var(--app-lijn-sterk);
+    color: var(--app-tekst-zacht);
   }
   details > summary {
-    cursor: pointer;
-    margin: 0.3em 0;
+    margin: var(--app-ruimte-xs) 0;
   }
   code {
-    font-size: 0.95em;
+    font-family: var(--basis-text-font-family-monospace);
+    font-size: var(--basis-text-font-size-sm);
     white-space: nowrap;
   }
   .resultaat {
-    margin: 1em 0;
-    padding: 0.6em 1em;
-    border-left: 6px solid #9b1c1c;
-    background: #fdf2f2;
+    margin: var(--app-ruimte-l) 0;
+    padding: var(--app-ruimte-m) var(--app-ruimte-l);
+    border-left: var(--app-rand-accent) solid var(--app-blokkade-lijn);
+    border-radius: 0 var(--app-hoek) var(--app-hoek) 0;
+    background: var(--app-blokkade-vlak);
   }
   .resultaat.gelukt {
-    border-left-color: #1d6b34;
-    background: #eef8f1;
+    border-left-color: var(--app-geslaagd-lijn);
+    background: var(--app-geslaagd-vlak);
   }
   .resultaat h3 {
-    margin: 0 0 0.3em;
+    margin: 0 0 var(--app-ruimte-xs);
   }
   .resultaat:focus {
     outline: none;
   }
   .resultaat:focus-visible {
-    outline: 3px solid #1e4f8a;
+    outline: var(--basis-focus-outline-width) var(--basis-focus-outline-style) var(--basis-focus-outline-color);
   }
 </style>

@@ -86,7 +86,7 @@
     <p>De regels in de volgorde waarin ze worden uitgevoerd. Een regel voeg je meestal toe vanaf het attribuut dat hij berekent.</p>
     <div class="knoppen"><button type="button" class="hoofd" onclick={() => o.gaNaar({ scherm: 'afleidingsregels', nieuw: { soort: 'afleidingsregel' } })}>Afleidingsregel toevoegen</button></div>
     {#if lijst.waarde?.length}
-      <ol class="regels">
+      <ol class="kaal kaarten regels">
         {#each lijst.waarde as r (r.regel.id)}
           <li>
             <a href="#afleidingsregels" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'afleidingsregels', soort: 'afleidingsregel', id: r.regel.id }); }}>{r.regel.naam}</a>

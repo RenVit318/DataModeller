@@ -208,7 +208,7 @@
       {#each groepen.waarde as g (g.onderwerp.id)}
         <h3>{g.onderwerp.naam}</h3>
         <Meldingenlijst meldingen={g.meldingen} />
-        <ul class="kaal testgevallen">
+        <ul class="kaal kaarten testgevallen">
           {#each g.testgevallen as t (t.testgeval.id)}
             <li>
               <a href="#testgevallen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'testgevallen', soort: 'testgeval', id: t.testgeval.id }); }}>{t.testgeval.naam}</a>:

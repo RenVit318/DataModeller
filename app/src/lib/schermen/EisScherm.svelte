@@ -210,7 +210,7 @@
     {#if lijst.waarde?.length}
       {#each lijst.waarde as g (g.stroom.id)}
         <h3>{g.stroom.naam}</h3>
-        <ul class="kaal eisen">
+        <ul class="kaal kaarten eisen">
           {#each g.eisen as e (e.eis.id)}
             <li>
               <a href="#eisen" onclick={(ev) => { ev.preventDefault(); o.gaNaar({ scherm: 'eisen', soort: 'eis', id: e.eis.id }); }}>{e.eis.naam}</a>
