@@ -1,2 +1,12 @@
-pyshacl>=0.30
-rdflib>=7.0
+# Reference engine (tools/conformiteit.py). Exact versions so CI and local runs
+# give the same results; Dependabot proposes updates monthly (.github/dependabot.yml).
+# Direct dependencies
+pyshacl==0.40.2
+rdflib==7.6.0
+# Transitive dependencies
+html5rdf==1.2.1
+owlrl==7.6.2
+packaging==26.4
+prettytable==3.19.0
+pyparsing==3.3.4
+wcwidth==0.9.6

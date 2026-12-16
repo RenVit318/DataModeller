@@ -1,4 +1,5 @@
-# Keeps the GitHub Actions used in CI up to date, in one grouped PR per month.
+# Keeps the GitHub Actions used in CI and the pinned Python packages of the
+# reference engine (requirements.txt) up to date, one grouped PR per month each.
 # The app (npm) is added once DM-003 has set up app/package.json.
 version: 2
 updates:
@@ -8,4 +9,11 @@ updates:
       interval: monthly
     groups:
       actions:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      python:
         patterns: ["*"]
