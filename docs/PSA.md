@@ -122,7 +122,7 @@ De DataModeller beschrijft de gegevens die in een dataproduct worden uitgewissel
 | Attribuut | Een gegeven van een gegevensverzameling | `rdf:Property` met `skos:prefLabel`, `skos:definition`, eventueel eenheid, en een definitie als SHACL property shape |
 | Shape van een stroom | Welke attributen van een gegevensverzameling in die stroom zitten | `sh:NodeShape` met `sh:targetClass` en `sh:property` naar de definities |
 
-Het dataproduct kan later ook als `dprod:DataProduct` (DPROD) worden beschreven, met de stromen als input- en outputports. Dat is een open punt.
+Het dataproduct wordt in de PoC en versie 1 niet als `dprod:DataProduct` (DPROD) beschreven (B33). DPROD is nog een bèta, en zijn ports zijn toegangsdiensten (`dcat:DataService`), geen stromen. Is DPROD formeel vastgesteld, dan kan een `dprod:DataProduct` naast de `dcat:Dataset` komen, met een eigen IRI.
 
 **Metadata van het dataproduct.** De app vraagt de velden die DCAT-AP-NL 3.0 verplicht stelt, onder meer titel (`dct:title`), beschrijving (`dct:description`) en uitgever (`dct:publisher`). Een distributie, zoals een berichtformaat of een API, is een `dcat:Distribution`. De toets van de export tegen de validatieregels van DCAT-AP-NL volgt later.
 
@@ -154,7 +154,7 @@ De definitie is één property shape per attribuut (`ex:def-aantal_dieren`). Elk
 | Geheel getal | `sh:datatype xsd:integer` |
 | Decimaal getal (exact) | `sh:datatype xsd:decimal` |
 | Hoeveelheid | `sh:datatype xsd:decimal` of `xsd:double`, met `qudt:unit` en `qudt:hasQuantityKind` op het attribuut |
-| Bedrag | `sh:datatype xsd:decimal`, met de valuta als `qudt:unit` op het attribuut |
+| Bedrag | `sh:datatype xsd:decimal`, met de valuta als `qudt:unit` (`unit:CCY_EUR`) en `qudt:hasQuantityKind quantitykind:Currency` op het attribuut (B30) |
 | Tekst | `sh:datatype xsd:string`; een teken is tekst met `sh:maxLength 1` |
 | Datum | `sh:datatype xsd:date` |
 | Datum en tijd | `sh:datatype xsd:dateTime` |
@@ -165,18 +165,18 @@ De definitie is één property shape per attribuut (`ex:def-aantal_dieren`). Elk
 
 **Meetwaarden volgens Aquo.** Een hoeveelheid die een meetwaarde is, kan de kenmerken van de Aquo-standaard krijgen. Deze kenmerken zijn optioneel.
 
-| Kenmerk | Betekenis | Voorbeeld |
-| --- | --- | --- |
-| Grootheid | Wat gemeten wordt, als QUDT quantity kind | Concentratie |
-| Parameter | De stof of het kenmerk dat gemeten wordt | Ammoniak |
-| Eenheid | Als QUDT unit | `unit:PPM` |
-| Hoedanigheid | Vorm of fractie van de parameter | |
-| Compartiment | Het milieudeel | Lucht |
-| Waardebepalingsmethode | Hoe de waarde is bepaald | |
-| Waardebewerkingsmethode | Bewerking van de waarde | Gemiddelde |
-| Meetperiode | Verwijzing naar een begin- en een eindtijdattribuut | |
+| Kenmerk | Betekenis | Voorbeeld | Vastgelegd met |
+| --- | --- | --- | --- |
+| Grootheid | Wat gemeten wordt | Concentratie | `qudt:hasQuantityKind` (QUDT), en `iop:hasProperty` naar het Aquo-begrip |
+| Parameter | De stof of het kenmerk dat gemeten wordt | Ammoniak | `iop:hasObjectOfInterest` |
+| Eenheid | Als QUDT unit | `unit:PPM` | `qudt:unit` |
+| Hoedanigheid | Vorm of fractie van de parameter | | `iop:hasConstraint` |
+| Compartiment | Het milieudeel | Lucht | `iop:hasMatrix` |
+| Waardebepalingsmethode | Hoe de waarde is bepaald | | `dct:conformsTo` |
+| Waardebewerkingsmethode | Bewerking van de waarde | Gemiddelde | `iop:hasStatisticalModifier` |
+| Meetperiode | Verwijzing naar een begin- en een eindtijdattribuut | | Nog niet in het pakket (O7) |
 
-Hoe de Aquo-kenmerken in RDF worden vastgelegd, is een open punt. Een tijdseenheid in de eenheid, zoals "per maand", is geen meetperiode. De app meldt gelijke namen met een andere grootheid (homoniemen).
+De Aquo-kenmerken staan op de `rdf:Property` van het attribuut, dat daarvoor ook een `iop:Variable` is volgens het I-ADOPT-raamwerk (B31). De waarden zijn begrippen uit de Aquo-domeintabellen, met de IRI's van Aquo; de app maakt er geen eigen IRI's voor. Een tijdseenheid in de eenheid, zoals "per maand", is geen meetperiode. De app meldt gelijke namen met een andere grootheid (homoniemen).
 
 ### 4.2 Stromen, input, output en kanaal
 
@@ -259,7 +259,7 @@ Het Raamwerk Gegevenskwaliteit beschrijft hoe de kwaliteit van een attribuut wor
 | Kwaliteitseis | `sh:PropertyShape` en `dqv:Metric` (paragraaf 4.3) |
 | Kwaliteitsmeting | `dqv:QualityMeasurement` |
 
-NORA noemt het niveau onder de kwaliteitsdimensies "kwaliteitsattributen". In de app heten die voluit "NORA-kwaliteitsattribuut", om verwarring met de attributen van een dataproduct te voorkomen. De IRI's komen uit de Linked Data-export van NORA (open punt).
+NORA noemt het niveau onder de kwaliteitsdimensies "kwaliteitsattributen". In de app heten die voluit "NORA-kwaliteitsattribuut", om verwarring met de attributen van een dataproduct te voorkomen. De IRI's zijn die van NORA zelf; de app maakt er geen eigen IRI's voor (B32). Welke IRI's dat precies zijn en hoeveel kwaliteitsattributen er zijn, staat nog open (O1).
 
 **Soort controle.** Een soort controle is een invulhulp in de app: een formulier met parameters, een advies voor de dimensie, en een vertaling naar een SHACL-constraint. De catalogus is configuratie van de app en gaat niet mee in het pakket; in het pakket is de soort zichtbaar als de SHACL constraint component in het validatieresultaat.
 
@@ -370,8 +370,9 @@ Het pakket gebruikt alleen deze standaarden.
 | DCAT 3 en DCAT-AP-NL 3.0 | Dataproduct en stromen als `dcat:Dataset`; versie van het pakket |
 | DCMI Terms | Beschrijvingen, `dct:conformsTo`, `dct:type`, `dct:requires`, `dct:subject`, metadata van het pakket |
 | PROV-O | Afleiding van het dataproduct uit de stromen; herkomst van metingen en wijzigingen |
-| QUDT | Grootheden en eenheden |
-| Aquo | Opbouw van meetwaarde-attributen |
+| QUDT | Grootheden, eenheden en valuta (`unit:CCY_...`) |
+| Aquo | Opbouw van meetwaarde-attributen; begrippen uit de domeintabellen |
+| I-ADOPT (RDA) | Vastleggen van de Aquo-kenmerken op een attribuut |
 | NORA Raamwerk Gegevenskwaliteit | Kwaliteitsdimensies en -kwaliteitsattributen |
 
 Twee waardelijsten publiceert het project zelf als SKOS: Stroomtype (`https://w3id.org/datamodeller/stroomtype#`) en later eventueel andere. Dat zijn gewone waardelijsten, geen uitbreidingen van een standaard.
@@ -511,6 +512,10 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 | B27 | De testgevallen in het pakket zijn de conformiteitssuite voor de productie-engine; pySHACL is de referentie-engine *(gewijzigd)* | Zekerheid dat productie doet wat getest is, tegenover extra werk bij de ingebruikname | `tools/conformiteit.py` slaagt op het pakket |
 | B28 | Input, output en kanaal volgen uit stromen: elke stroom is een `dcat:Dataset` met eigen shapes; het dataproduct is van de inputstromen afgeleid met `prov:wasDerivedFrom` *(nieuw)* | Volledig standaard en procesvalidatie op het niveau van stromen, tegenover een minder directe invoer per attribuut | `tools/input-output.rq` geeft voor het voorbeeld de juiste combinatie per attribuut |
 | B29 | Afleidingsregels als `sh:SPARQLRule` met `sh:condition` en `sh:order` (SHACL-AF, W3C Note) *(nieuw)* | Bestaande vocabulaire met een vervolg in SHACL 1.2, tegenover de status van Note en beperkte ondersteuning (niet in Jena en shacl-engine) | Minimumeis 2 in paragraaf 5.2; testgeval voor de afleiding slaagt in de referentie-engine |
+| B30 | Valuta als QUDT-eenheid `unit:CCY_` plus ISO 4217-code (zoals `unit:CCY_EUR`), met `qudt:hasQuantityKind quantitykind:Currency`; niet de vervallen `cur:`-namespace *(nieuw)* | Eén manier voor eenheid en valuta, zodat de eenheidscontrole ook bedragen dekt, tegenover alleen de valuta's en samengestelde eenheden die QUDT kent | Elk attribuut van het type Bedrag heeft een `qudt:unit` die in QUDT een `qudt:CurrencyUnit` is, en `qudt:hasQuantityKind quantitykind:Currency`; het pakket bevat geen IRI's in `http://qudt.org/vocab/currency/` |
+| B31 | Aquo-kenmerken van een meetwaarde-attribuut met I-ADOPT op de `rdf:Property` (die daarmee ook een `iop:Variable` is), met Aquo-begrippen als waarden; waardebepalingsmethode met `dct:conformsTo`; meetperiode nog niet in het pakket *(nieuw)* | Een bestaand, gepubliceerd model voor precies deze opbouw (wat, waarin, welke bewerking), tegenover een extra standaard naast QUDT en een tweede type op de `rdf:Property` | Elk attribuut met een Aquo-kenmerk is een `iop:Variable`; elke waarde van een `iop:`-eigenschap is een IRI van een Aquo-begrip; het pakket bevat geen `dm:`-termen |
+| B32 | De NORA-dimensies en -kwaliteitsattributen hebben de IRI's die NORA zelf publiceert; de app levert ze als configuratie met `dqv:Category` en `dqv:Dimension` *(nieuw)* | Wie het pakket leest, komt bij de bron uit, tegenover afhankelijkheid van de manier waarop NORA publiceert | Elke `dqv:inDimension` in het pakket verwijst naar een IRI uit de NORA-configuratie van de app |
+| B33 | Geen `dprod:DataProduct` in de PoC en versie 1; het dataproduct blijft een `dcat:Dataset` (B23) *(nieuw)* | DPROD is in bèta en zijn ports zijn toegangsdiensten, geen stromen; later toevoegen breekt niets, tegenover geen aansluiting op catalogi die DPROD verwachten | Het pakket bevat geen IRI's in `https://ekgf.github.io/dprod/` |
 
 ## 10. Risico's
 
@@ -528,12 +533,12 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 
 | Nr | Open punt | Eigenaar |
 | --- | --- | --- |
-| O1 | IRI's en aantallen van de NORA-dimensies en -kwaliteitsattributen uit de Linked Data-export van NORA | Architect |
+| O1 | IRI's en aantallen van de NORA-dimensies en -kwaliteitsattributen vaststellen bij NORA zelf (B32). Bekend: negen hoofddimensies. NORA Online weert geautomatiseerde verzoeken, dus dit vraagt een handmatige download of een contact bij NORA | Architect |
 | O2 | Welke SPARQL-engine de SPARQL-module van shacl-engine gebruikt, en hoe Comunica daarop aansluit | Kernontwikkelaar (DM-001) |
-| O3 | Of het dataproduct ook als `dprod:DataProduct` wordt beschreven, met de stromen als ports | Architect |
+| O3 | *Gesloten met B33.* Heroverwegen als DPROD formeel is vastgesteld | Architect |
 | O4 | Uitwerking van de GDO volgens ODRL-AP-NL, inclusief hoe de kwaliteitsafspraken in de overeenkomst zelf worden genoemd | Producteigenaar |
-| O5 | QUDT-IRI's voor valuta | Architect |
+| O5 | *Gesloten met B30* | Architect |
 | O6 | De omvang in N4 toetsen in de PoC | Tester |
-| O7 | Hoe de Aquo-kenmerken in RDF worden vastgelegd | Architect |
+| O7 | Grotendeels gesloten met B31. Nog open: hoe de meetperiode (begin- en eindtijdattribuut) in het pakket komt, en de vaste basis-IRI van de Aquo-begrippen | Architect |
 | O8 | Of een eis die ook `dqv:Metric` is, aansluit bij hoe anderen DQV gebruiken, of dat de koppeling aan een dimensie beter via een aparte metriek loopt | Architect |
 | O9 | Volgen van SHACL 1.2 Inference Rules en Node Expressions; mogelijk vervangen die later de SPARQL in regels en voorwaarden | Architect |

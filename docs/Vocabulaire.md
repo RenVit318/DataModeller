@@ -24,11 +24,14 @@ Dit document beschrijft hoe een specificatie van de DataModeller in RDF wordt va
 | `qudt` | `http://qudt.org/schema/qudt/` |
 | `unit` | `http://qudt.org/vocab/unit/` |
 | `quantitykind` | `http://qudt.org/vocab/quantitykind/` |
+| `iop` | `https://w3id.org/iadopt/ont/` (I-ADOPT, voor de Aquo-kenmerken) |
 | `math` | `http://www.w3.org/2005/xpath-functions/math#` |
 | `stroom` | `https://w3id.org/datamodeller/stroomtype#` (waardelijst, zie `waardelijsten/stroomtype.ttl`) |
 | `dm` | `https://w3id.org/datamodeller#` (alleen in het werkbestand van de app) |
 
-In de voorbeelden staat `nora:` voor de NORA-dimensies; de echte IRI's komen uit de Linked Data-export van NORA (open punt O1). `ex:` is een voorbeeldnamespace.
+In de voorbeelden staat `nora:` voor de NORA-dimensies; de echte IRI's zijn die van NORA zelf (PSA B32, open punt O1). `ex:` is een voorbeeldnamespace.
+
+Niet gebruiken: `http://qudt.org/vocab/currency/` (`cur:`), dat QUDT heeft vervangen door `unit:CCY_...` (PSA B30), en `dprod:` (PSA B33).
 
 ## 2. Begrip en term
 
@@ -40,6 +43,8 @@ In de voorbeelden staat `nora:` voor de NORA-dimensies; de echte IRI's komen uit
 | Inputstroom | `dcat:Dataset` met `dct:type` (Stroomtype), `dct:title`, `dct:description`, `dct:publisher`, `dct:conformsTo` (shapes van de stroom) | `pakket.ttl` |
 | Gegevensverzameling | `rdfs:Class` met `skos:prefLabel`, `skos:definition` | `model.ttl` |
 | Attribuut | `rdf:Property` met `skos:prefLabel`, `skos:definition`, eventueel `qudt:unit`, `qudt:hasQuantityKind` | `model.ttl` |
+| Valuta van een bedrag | `qudt:unit unit:CCY_<ISO 4217-code>` (zoals `unit:CCY_EUR`) en `qudt:hasQuantityKind quantitykind:Currency` | `model.ttl` |
+| Meetwaarde volgens Aquo | Het attribuut is ook `iop:Variable`, met `iop:hasProperty` (grootheid), `iop:hasObjectOfInterest` (parameter), `iop:hasConstraint` (hoedanigheid), `iop:hasMatrix` (compartiment), `iop:hasStatisticalModifier` (waardebewerkingsmethode), `dct:conformsTo` (waardebepalingsmethode); waarden zijn IRI's van Aquo-begrippen | `model.ttl` |
 | Attribuutdefinitie | `sh:PropertyShape` met `sh:path`, `sh:datatype`/`sh:class`/`sh:in`, `sh:nodeKind`, `sh:minCount`, `sh:maxCount`, `sh:severity`; bij een waardelijst `dct:source` | `model.ttl` |
 | Shape van een stroom | `sh:NodeShape` met `sh:targetClass` en `sh:property` | `shapes*.ttl` |
 | Kwaliteitseis | `sh:PropertyShape` en `dqv:Metric`, met `sh:name`, `sh:path`, constraint met parameters, `sh:severity`, `sh:message`, `dct:description`, `dqv:inDimension`, `dct:requires` | `shapes.ttl`, `shapes-extern.ttl` |
