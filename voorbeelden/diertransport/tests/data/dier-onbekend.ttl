@@ -1,0 +1,2 @@
+@prefix ex: <https://example.org/diertransport#> .
+ex:d5 a ex:Dier ; ex:diernummer "NL999999999999" ; ex:dier_bestaat_in_register false .

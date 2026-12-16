@@ -1,0 +1,97 @@
+# Gegevensmodel Diertransport: gegevensverzamelingen, attributen en hun definities.
+# Raamwerk Attribuutdefinitie: elk attribuut is een rdf:Property met naam, definitie,
+# eenheid, en een definitie als SHACL property shape (datatype, verplicht, meervoudigheid).
+# De variabelenaam in formules is de lokale naam van de attribuut-IRI.
+
+@prefix ex:           <https://example.org/diertransport#> .
+@prefix rdf:          <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:         <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:          <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:          <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:         <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh:           <http://www.w3.org/ns/shacl#> .
+@prefix qudt:         <http://qudt.org/schema/qudt/> .
+@prefix unit:         <http://qudt.org/vocab/unit/> .
+@prefix quantitykind: <http://qudt.org/vocab/quantitykind/> .
+
+<> a owl:Ontology ;
+    rdfs:label "Gegevensmodel Diertransport"@nl .
+
+# Gegevensverzamelingen
+
+ex:Diertransport a rdfs:Class ;
+    skos:prefLabel "Diertransport"@nl ;
+    skos:definition "Eén transport van levende dieren."@nl .
+
+ex:Dier a rdfs:Class ;
+    skos:prefLabel "Dier"@nl ;
+    skos:definition "Een dier dat in een transport wordt vervoerd."@nl .
+
+# Attributen van Diertransport
+
+ex:aantal_dieren a rdf:Property ;
+    skos:prefLabel "Aantal dieren"@nl ;
+    skos:definition "Het aantal levende dieren dat in het transport wordt vervoerd."@nl .
+
+ex:def-aantal_dieren a sh:PropertyShape ;
+    sh:path ex:aantal_dieren ;
+    sh:datatype xsd:integer ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:totaalgewicht a rdf:Property ;
+    skos:prefLabel "Totaalgewicht"@nl ;
+    skos:definition "Het gezamenlijke gewicht van de vervoerde dieren."@nl ;
+    qudt:hasQuantityKind quantitykind:Mass ;
+    qudt:unit unit:KiloGM .
+
+ex:def-totaalgewicht a sh:PropertyShape ;
+    sh:path ex:totaalgewicht ;
+    sh:datatype xsd:decimal ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:gemiddeld_gewicht_per_dier a rdf:Property ;
+    skos:prefLabel "Gemiddeld gewicht per dier"@nl ;
+    skos:definition "Het totaalgewicht gedeeld door het aantal dieren."@nl ;
+    qudt:hasQuantityKind quantitykind:Mass ;
+    qudt:unit unit:KiloGM .
+
+ex:def-gemiddeld_gewicht_per_dier a sh:PropertyShape ;
+    sh:path ex:gemiddeld_gewicht_per_dier ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:dier a rdf:Property ;
+    skos:prefLabel "Dier"@nl ;
+    skos:definition "Een dier in het transport."@nl .
+
+ex:def-dier a sh:PropertyShape ;
+    sh:path ex:dier ;
+    sh:class ex:Dier ;
+    sh:nodeKind sh:IRI ;
+    sh:minCount 1 ;
+    sh:severity sh:Violation .
+
+# Attributen van Dier
+
+ex:diernummer a rdf:Property ;
+    skos:prefLabel "Diernummer"@nl ;
+    skos:definition "Uniek nummer waarmee een dier in het I&R-register is geregistreerd."@nl .
+
+ex:def-diernummer a sh:PropertyShape ;
+    sh:path ex:diernummer ;
+    sh:datatype xsd:string ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:dier_bestaat_in_register a rdf:Property ;
+    skos:prefLabel "Dier bestaat in register"@nl ;
+    skos:definition "Of het diernummer in het I&R-register voorkomt."@nl .
+
+ex:def-dier_bestaat_in_register a sh:PropertyShape ;
+    sh:path ex:dier_bestaat_in_register ;
+    sh:datatype xsd:boolean ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:severity sh:Violation .

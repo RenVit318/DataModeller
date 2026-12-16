@@ -1,0 +1,8 @@
+# Werkbestand van de app: alleen wat de app nodig heeft om te bewerken.
+# Gaat NIET mee in het specificatiepakket. Dit is de enige plek waar dm: voorkomt.
+
+@prefix dm: <https://w3id.org/datamodeller#> .
+@prefix ex: <https://example.org/diertransport#> .
+
+ex:afl-gemiddeld-gewicht  dm:formule   "totaalgewicht / aantal_dieren" .
+ex:eis-gewicht-per-dier   dm:voorwaarde "gemiddeld_gewicht_per_dier <= 1000" .

@@ -1,0 +1,125 @@
+# Testgevallen Diertransport, in het manifestformaat van de W3C SHACL-testsuite.
+# Uitvoering: eerst de regels (sh:rule) uit de shapes op de data, dan validatie.
+# Vergelijking met het verwachte rapport op: sh:conforms, en per resultaat sh:focusNode,
+# sh:resultPath, sh:resultSeverity, sh:sourceShape, sh:sourceConstraintComponent en sh:value.
+# Meldingen (sh:resultMessage) en sh:sourceConstraint tellen niet mee.
+
+@prefix ex:   <https://example.org/diertransport#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix mf:   <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sht:  <http://www.w3.org/ns/shacl-test#> .
+
+<> a mf:Manifest ;
+    rdfs:label "Testgevallen Diertransport"@nl ;
+    mf:entries (
+        <#aantal-slaagt> <#aantal-faalt>
+        <#gewicht-slaagt> <#gewicht-faalt> <#gewicht-niet-vastgesteld> <#gewicht-niet-vastgesteld-boven-maximum>
+        <#bestaat-slaagt> <#bestaat-faalt>
+        <#afleiding-gemiddeld-gewicht> ) .
+
+<#aantal-slaagt> a sht:Validate ;
+    rdfs:label "Een transport met 25 dieren"@nl ;
+    dct:subject ex:eis-aantal-dieren ;
+    mf:action [ sht:dataGraph <data/transport-25-dieren.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#aantal-faalt> a sht:Validate ;
+    rdfs:label "Een transport zonder dieren"@nl ;
+    dct:subject ex:eis-aantal-dieren ;
+    mf:action [ sht:dataGraph <data/transport-0-dieren.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:t2 ;
+            sh:resultPath ex:aantal_dieren ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-aantal-dieren ;
+            sh:sourceConstraintComponent sh:MinInclusiveConstraintComponent ;
+            sh:value 0 ] ] ;
+    mf:status sht:approved .
+
+<#gewicht-slaagt> a sht:Validate ;
+    rdfs:label "500 kg per dier is plausibel"@nl ;
+    dct:subject ex:eis-gewicht-per-dier ;
+    mf:action [ sht:dataGraph <data/transport-25-dieren.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#gewicht-faalt> a sht:Validate ;
+    rdfs:label "2000 kg per dier wijst op een invoerfout"@nl ;
+    dct:subject ex:eis-gewicht-per-dier ;
+    mf:action [ sht:dataGraph <data/transport-2000-kg-per-dier.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:t3 ;
+            sh:resultPath ex:totaalgewicht ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-gewicht-per-dier ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 20000.0 ] ] ;
+    mf:status sht:approved .
+
+<#gewicht-niet-vastgesteld> a sht:Validate ;
+    rdfs:label "Zonder dieren wordt het gemiddeld gewicht niet berekend"@nl ;
+    rdfs:comment "De Blokkade-eis op het aantal faalt, dus de afleiding draait niet (sh:condition) en de eis op het gewicht geeft geen resultaat. Omdat die eis via dct:requires steunt op de gefaalde eis, is zijn meting Niet vastgesteld."@nl ;
+    dct:subject ex:eis-gewicht-per-dier ;
+    mf:action [ sht:dataGraph <data/transport-0-dieren.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:t2 ;
+            sh:resultPath ex:aantal_dieren ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-aantal-dieren ;
+            sh:sourceConstraintComponent sh:MinInclusiveConstraintComponent ;
+            sh:value 0 ] ] ;
+    mf:status sht:approved .
+
+<#gewicht-niet-vastgesteld-boven-maximum> a sht:Validate ;
+    rdfs:label "Boven het maximum aantal dieren draait de afleiding niet"@nl ;
+    rdfs:comment "De deling zou hier wel lukken (20000 kg per dier), maar sh:condition houdt de afleiding tegen omdat de Blokkade-eis op het aantal faalt. Daardoor geeft de eis op het gewicht geen tweede, misleidende melding."@nl ;
+    dct:subject ex:eis-gewicht-per-dier ;
+    mf:action [ sht:dataGraph <data/transport-600-dieren.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:t5 ;
+            sh:resultPath ex:aantal_dieren ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-aantal-dieren ;
+            sh:sourceConstraintComponent sh:MaxInclusiveConstraintComponent ;
+            sh:value 600 ] ] ;
+    mf:status sht:approved .
+
+<#bestaat-slaagt> a sht:Validate ;
+    rdfs:label "Een diernummer dat in het register staat"@nl ;
+    dct:subject ex:eis-diernummer-bestaat ;
+    mf:action [ sht:dataGraph <data/dier-bekend.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#bestaat-faalt> a sht:Validate ;
+    rdfs:label "Een diernummer dat niet in het register staat"@nl ;
+    dct:subject ex:eis-diernummer-bestaat ;
+    mf:action [ sht:dataGraph <data/dier-onbekend.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:d5 ;
+            sh:resultPath ex:diernummer ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-diernummer-bestaat ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value "NL999999999999" ] ] ;
+    mf:status sht:approved .
+
+<#afleiding-gemiddeld-gewicht> a sht:Validate ;
+    rdfs:label "1200 kg verdeeld over 4 dieren geeft 300 kg per dier"@nl ;
+    dct:subject ex:afl-gemiddeld-gewicht ;
+    mf:action [ sht:dataGraph <data/transport-4-dieren-1200-kg.ttl> ; sht:shapesGraph <verwacht/gemiddeld-gewicht-300.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .

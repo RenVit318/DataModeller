@@ -1,0 +1,19 @@
+# Testshape voor de afleiding: na de regels moet ex:t4 een gemiddeld gewicht van 300 hebben.
+# Vergelijking op waarde (minInclusive en maxInclusive), niet op lexicale vorm.
+
+@prefix ex:   <https://example.org/diertransport#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Verwachte uitkomst afleiding gemiddeld gewicht"@nl ;
+    owl:imports <../../shapes.ttl> .
+
+ex:verwacht-gemiddeld-gewicht-300 a sh:NodeShape ;
+    sh:targetNode ex:t4 ;
+    sh:property [
+        sh:path ex:gemiddeld_gewicht_per_dier ;
+        sh:minCount 1 ;
+        sh:minInclusive 300 ;
+        sh:maxInclusive 300 ] .

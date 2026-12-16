@@ -1,0 +1,83 @@
+# Controleshapes Diertransport: wat de productiecontrole uitvoert.
+# Volgorde: eerst de regels (sh:rule, in sh:order), dan de validatie.
+# Kwaliteitseisen zijn property shapes; de soort controle is de SHACL constraint component.
+
+@prefix ex:   <https://example.org/diertransport#> .
+@prefix nora: <https://example.org/nora-placeholder#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix dqv:  <http://www.w3.org/ns/dqv#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Controleshapes Diertransport"@nl ;
+    owl:imports <model.ttl> .
+
+ex:prefixen sh:declare [
+    sh:prefix "ex" ;
+    sh:namespace "https://example.org/diertransport#"^^xsd:anyURI ] .
+
+# Stroom: melding van de vervoerder (herkomst)
+
+ex:Herkomst-Diertransport a sh:NodeShape ;
+    rdfs:label "Diertransport in de melding"@nl ;
+    sh:targetClass ex:Diertransport ;
+    sh:property ex:def-aantal_dieren , ex:def-totaalgewicht , ex:def-dier ,
+                ex:eis-aantal-dieren , ex:eis-gewicht-per-dier .
+
+ex:Herkomst-Dier a sh:NodeShape ;
+    rdfs:label "Dier in de melding"@nl ;
+    sh:targetClass ex:Dier ;
+    sh:property ex:def-diernummer .
+
+# Kwaliteitseisen
+
+ex:eis-aantal-dieren a sh:PropertyShape , dqv:Metric ;
+    sh:name "Aantal dieren binnen bereik"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:minInclusive 1 ;
+    sh:maxInclusive 500 ;
+    sh:severity sh:Violation ;
+    sh:message "Het aantal dieren ligt niet tussen 1 en 500."@nl ;
+    dct:description "Een transport heeft 1 tot en met 500 dieren. Berichten met een onmogelijk aantal worden niet verwerkt."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+ex:eis-gewicht-per-dier a sh:PropertyShape , dqv:Metric ;
+    sh:name "Gewicht per dier plausibel"@nl ;
+    sh:path ex:totaalgewicht ;
+    sh:severity sh:Warning ;
+    sh:message "Het gemiddeld gewicht per dier is hoger dan 1000 kg."@nl ;
+    dct:description "Een gemiddeld gewicht boven 1000 kg per dier wijst op een invoerfout."@nl ;
+    dqv:inDimension nora:Plausibiliteit ;
+    dct:requires ex:def-aantal_dieren , ex:def-totaalgewicht , ex:eis-aantal-dieren ;
+    sh:sparql [
+        sh:prefixes ex:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                $this ex:gemiddeld_gewicht_per_dier ?gemiddeld_gewicht_per_dier .
+                FILTER (!(?gemiddeld_gewicht_per_dier <= 1000))
+            }""" ] .
+
+# Verwerking: afleidingsregels
+
+ex:Verwerking-Diertransport a sh:NodeShape ;
+    rdfs:label "Verwerking van een diertransport"@nl ;
+    sh:targetClass ex:Diertransport ;
+    sh:rule ex:afl-gemiddeld-gewicht .
+
+ex:afl-gemiddeld-gewicht a sh:SPARQLRule ;
+    rdfs:label "Gemiddeld gewicht per dier"@nl ;
+    rdfs:comment "Formule: totaalgewicht / aantal_dieren"@nl ;
+    sh:order 1 ;
+    sh:condition ex:def-aantal_dieren , ex:def-totaalgewicht , ex:eis-aantal-dieren ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:gemiddeld_gewicht_per_dier ?gemiddeld_gewicht_per_dier }
+        WHERE {
+            $this ex:totaalgewicht ?totaalgewicht ;
+                  ex:aantal_dieren ?aantal_dieren .
+            BIND ((?totaalgewicht / ?aantal_dieren) AS ?gemiddeld_gewicht_per_dier)
+        }""" .

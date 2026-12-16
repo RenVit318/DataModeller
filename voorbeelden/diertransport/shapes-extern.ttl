@@ -1,0 +1,40 @@
+# Shapes voor de stroom "Opvraging I&R-register".
+# Deze worden niet door de productiecontrole van dit pakket uitgevoerd, maar door het
+# systeem dat de referentiedata controleert, op het bericht verrijkt met de opgevraagde waarden.
+
+@prefix ex:   <https://example.org/diertransport#> .
+@prefix nora: <https://example.org/nora-placeholder#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix dqv:  <http://www.w3.org/ns/dqv#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Shapes voor de opvraging bij het I&R-register"@nl ;
+    owl:imports <model.ttl> .
+
+ex:prefixen-extern sh:declare [
+    sh:prefix "ex" ;
+    sh:namespace "https://example.org/diertransport#"^^xsd:anyURI ] .
+
+ex:Extern-Dier a sh:NodeShape ;
+    rdfs:label "Dier na opvraging in het I&R-register"@nl ;
+    sh:targetClass ex:Dier ;
+    sh:property ex:def-dier_bestaat_in_register , ex:eis-diernummer-bestaat .
+
+ex:eis-diernummer-bestaat a sh:PropertyShape , dqv:Metric ;
+    sh:name "Diernummer bestaat in het register"@nl ;
+    sh:path ex:diernummer ;
+    sh:severity sh:Violation ;
+    sh:message "Het diernummer komt niet voor in het I&R-register."@nl ;
+    dct:description "Een bericht over een onbekend dier mag niet worden verwerkt."@nl ;
+    dqv:inDimension nora:ClassificatieJuistheid ;
+    sh:sparql [
+        sh:prefixes ex:prefixen-extern ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                FILTER NOT EXISTS { $this ex:dier_bestaat_in_register true }
+            }""" ] .

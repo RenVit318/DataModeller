@@ -1,0 +1,193 @@
+# Vocabulaire DataModeller 0.2
+
+16 december 2026 · hoort bij PSA DataModeller 0.8
+
+Dit document beschrijft hoe een specificatie van de DataModeller in RDF wordt vastgelegd. Het pakket gebruikt alleen bestaande standaarden; dit document legt per begrip vast welke term we gebruiken en hoe de app de onderdelen genereert. Bij verschil is de PSA leidend. Het volledige voorbeeld staat in `voorbeelden/diertransport/` en draait met `python tools/conformiteit.py voorbeelden/diertransport/tests/manifest.ttl`.
+
+## 1. Namespaces
+
+| Prefix | Namespace |
+| --- | --- |
+| `rdf` | `http://www.w3.org/1999/02/22-rdf-syntax-ns#` |
+| `rdfs` | `http://www.w3.org/2000/01/rdf-schema#` |
+| `owl` | `http://www.w3.org/2002/07/owl#` |
+| `xsd` | `http://www.w3.org/2001/XMLSchema#` |
+| `skos` | `http://www.w3.org/2004/02/skos/core#` |
+| `sh` | `http://www.w3.org/ns/shacl#` |
+| `dqv` | `http://www.w3.org/ns/dqv#` |
+| `mf` | `http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#` |
+| `sht` | `http://www.w3.org/ns/shacl-test#` |
+| `odrl` | `http://www.w3.org/ns/odrl/2/` |
+| `dcat` | `http://www.w3.org/ns/dcat#` |
+| `dct` | `http://purl.org/dc/terms/` |
+| `prov` | `http://www.w3.org/ns/prov#` |
+| `qudt` | `http://qudt.org/schema/qudt/` |
+| `unit` | `http://qudt.org/vocab/unit/` |
+| `quantitykind` | `http://qudt.org/vocab/quantitykind/` |
+| `math` | `http://www.w3.org/2005/xpath-functions/math#` |
+| `stroom` | `https://w3id.org/datamodeller/stroomtype#` (waardelijst, zie `waardelijsten/stroomtype.ttl`) |
+| `dm` | `https://w3id.org/datamodeller#` (alleen in het werkbestand van de app) |
+
+In de voorbeelden staat `nora:` voor de NORA-dimensies; de echte IRI's komen uit de Linked Data-export van NORA (open punt O1). `ex:` is een voorbeeldnamespace.
+
+## 2. Begrip en term
+
+| Begrip | Term | Bestand |
+| --- | --- | --- |
+| Specificatiepakket | `dct:Standard` met `dcat:version`, `dct:issued`, `dct:creator`, `dct:hasPart` | `pakket.ttl` |
+| GDO | `odrl:Agreement` met `odrl:uid`, `odrl:assigner`, `odrl:assignee`, `odrl:permission` (`odrl:target`, `odrl:action`) | `pakket.ttl` |
+| Dataproduct (output) | `dcat:Dataset` met `dct:title`, `dct:description`, `dct:publisher`, `dct:conformsTo` (pakket en outputshapes), `prov:wasDerivedFrom` (inputstromen) | `pakket.ttl` |
+| Inputstroom | `dcat:Dataset` met `dct:type` (Stroomtype), `dct:title`, `dct:description`, `dct:publisher`, `dct:conformsTo` (shapes van de stroom) | `pakket.ttl` |
+| Gegevensverzameling | `rdfs:Class` met `skos:prefLabel`, `skos:definition` | `model.ttl` |
+| Attribuut | `rdf:Property` met `skos:prefLabel`, `skos:definition`, eventueel `qudt:unit`, `qudt:hasQuantityKind` | `model.ttl` |
+| Attribuutdefinitie | `sh:PropertyShape` met `sh:path`, `sh:datatype`/`sh:class`/`sh:in`, `sh:nodeKind`, `sh:minCount`, `sh:maxCount`, `sh:severity`; bij een waardelijst `dct:source` | `model.ttl` |
+| Shape van een stroom | `sh:NodeShape` met `sh:targetClass` en `sh:property` | `shapes*.ttl` |
+| Kwaliteitseis | `sh:PropertyShape` en `dqv:Metric`, met `sh:name`, `sh:path`, constraint met parameters, `sh:severity`, `sh:message`, `dct:description`, `dqv:inDimension`, `dct:requires` | `shapes.ttl`, `shapes-extern.ttl` |
+| Afleidingsregel | `sh:SPARQLRule` met `rdfs:label`, `rdfs:comment` (formule ter lezing), `sh:order`, `sh:condition`, `sh:prefixes`, `sh:construct`; aan een node shape via `sh:rule` | `shapes.ttl` |
+| Prefixen voor SPARQL | `sh:declare` met `sh:prefix` en `sh:namespace` | `shapes*.ttl` |
+| Dimensies | `dqv:Category` (hoofddimensie), `dqv:Dimension` met `dqv:inCategory` (NORA-kwaliteitsattribuut) | NORA-export |
+| Testgeval | `sht:Validate` in een `mf:Manifest`, met `rdfs:label`, `rdfs:comment`, `dct:subject`, `mf:action` (`sht:dataGraph`, `sht:shapesGraph`), `mf:result` (`sh:ValidationReport`), `mf:status` | `tests/manifest.ttl` |
+| Meting | `sh:ValidationReport`; desgewenst `dqv:QualityMeasurement` met `dqv:isMeasurementOf` (eis), `dqv:computedOn` (knoop), `dqv:value` | Uitvoer van de controle |
+| Samenhang tussen bestanden | `owl:Ontology` met `owl:imports` | Alle shapesbestanden |
+
+## 3. Generatieregels
+
+### 3.1 Soort controle naar SHACL
+
+| Soort controle | Gegenereerde constraint | Gebruikte attributen |
+| --- | --- | --- |
+| Formaatcontrole | `sh:pattern` (eventueel `sh:flags`) | Geen |
+| Lengtecontrole | `sh:minLength`, `sh:maxLength` | Geen |
+| Bereikcontrole | `sh:minInclusive`, `sh:maxInclusive`, `sh:minExclusive`, `sh:maxExclusive` | Geen |
+| Consistentiecontrole | `sh:sparql` volgens het sjabloon hieronder, met de voorwaarde vertaald naar SPARQL | De variabelen in de voorwaarde, behalve het getoetste attribuut |
+| Referentiecontrole | `sh:sparql` dat faalt als de opgevraagde waarde ontbreekt of onwaar is | Het attribuut uit de externe stroom |
+| Externe beoordeling | Een constraint op het attribuut uit de externe stroom (bijvoorbeeld `sh:in`) | Het attribuut uit de externe stroom |
+
+**Sjabloon Consistentiecontrole.** De app bindt elk gebruikt attribuut aan een variabele met de variabelenaam, en zet de vertaalde voorwaarde in een `FILTER (!( ... ))`:
+
+```sparql
+SELECT $this ?value WHERE {
+    $this $PATH ?value .
+    $this ex:gemiddeld_gewicht_per_dier ?gemiddeld_gewicht_per_dier .
+    FILTER (!(?gemiddeld_gewicht_per_dier <= 1000))
+}
+```
+
+Ontbreekt een gebruikt attribuut, dan geeft de eis geen resultaat. Dat is gewenst: steunt de eis op een gefaalde eis, dan is hij niet vastgesteld (PSA 4.7); ontbreekt het attribuut om een andere reden, dan meldt de definitie van dat attribuut het als het verplicht is.
+
+### 3.2 Afleidingsregel
+
+```sparql
+CONSTRUCT { $this ex:gemiddeld_gewicht_per_dier ?gemiddeld_gewicht_per_dier }
+WHERE {
+    $this ex:totaalgewicht ?totaalgewicht ;
+          ex:aantal_dieren ?aantal_dieren .
+    BIND ((?totaalgewicht / ?aantal_dieren) AS ?gemiddeld_gewicht_per_dier)
+}
+```
+
+`sh:condition` krijgt de Blokkade-definities en Blokkade-eisen van de gelezen attributen. In het voorbeeld zijn dat `ex:def-aantal_dieren`, `ex:def-totaalgewicht` en `ex:eis-aantal-dieren`.
+
+### 3.3 Input, output en kanaal
+
+De app leidt per attribuut af of het input, output en via welk kanaal het binnenkomt, met `tools/input-output.rq`. Voor het voorbeeld geeft dat:
+
+| Attribuut | Input | Output | Kanaal | De app toont |
+| --- | --- | --- | --- | --- |
+| `aantal_dieren` | ja | ja | Bericht | Doorgeleverd |
+| `totaalgewicht` | ja | nee | Bericht | Alleen input |
+| `gemiddeld_gewicht_per_dier` | nee | ja | | Berekend |
+| `dier` | ja | ja | Bericht | Doorgeleverd |
+| `diernummer` | ja | ja | Bericht | Doorgeleverd |
+| `dier_bestaat_in_register` | ja | nee | Opvraging | Alleen input |
+
+Alleen attribuutdefinities tellen mee, geen kwaliteitseisen (die zijn ook `dqv:Metric`).
+
+## 4. Formules en voorwaarden
+
+### 4.1 Grammatica
+
+```ebnf
+expressie     = of ;
+of            = en { "or" en } ;
+en            = niet { "and" niet } ;
+niet          = [ "not" ] vergelijking ;
+vergelijking  = som [ vergelijker som ] ;
+vergelijker   = "=" | "<>" | "<" | "<=" | ">" | ">=" ;
+som           = term { ( "+" | "-" ) term } ;
+term          = factor { ( "*" | "×" | "/" | "÷" ) factor } ;
+factor        = [ "-" ] macht ;
+macht         = basis [ "^" factor ] ;
+basis         = getal | constante | functie | variabele | "(" expressie ")" ;
+functie       = functienaam "(" expressie { ";" expressie } ")" ;
+functienaam   = "sqrt" | "sin" | "cos" | "tan" | "ln" | "log" | "exp"
+              | "abs" | "round" | "floor" | "ceil" ;
+constante     = "pi" ;
+getal         = cijfer { cijfer } [ "," cijfer { cijfer } ] ;
+variabele     = kleineletter { kleineletter | cijfer | "_" } ;
+```
+
+- `^` is rechts-associatief: `2^3^2` is `2^(3^2)`. Een min-teken voor een macht geldt voor de hele macht: `-2^2` is `-4`.
+- De functienamen, `pi`, `and`, `or` en `not` zijn gereserveerd en geen geldige variabelenaam.
+- Een variabele is de lokale naam van een attribuut-IRI.
+- Een afleidingsregel heeft een formule op het niveau `som` (een getal). Een consistentiecontrole heeft een voorwaarde op het niveau `expressie` (waar of onwaar).
+
+### 4.2 Vertaling naar SPARQL
+
+| Notatie | SPARQL |
+| --- | --- |
+| `a + b`, `a - b`, `a * b`, `a / b` | Dezelfde operator; `×` wordt `*`, `÷` wordt `/` |
+| `a ^ b` | `math:pow(a, b)` |
+| `sqrt(x)` | `math:sqrt(x)` |
+| `sin(x)`, `cos(x)`, `tan(x)` | `math:sin(x)`, `math:cos(x)`, `math:tan(x)` (radialen) |
+| `ln(x)` | `math:log(x)` |
+| `log(x)` | `math:log10(x)` |
+| `log(x; b)` | `(math:log(x) / math:log(b))` |
+| `exp(x)` | `math:exp(x)` |
+| `pi` | `math:pi()` |
+| `abs(x)`, `round(x)`, `floor(x)`, `ceil(x)` | `ABS(x)`, `ROUND(x)`, `FLOOR(x)`, `CEIL(x)` |
+| `=`, `<>`, `<`, `<=`, `>`, `>=` | `=`, `!=`, `<`, `<=`, `>`, `>=` |
+| `and`, `or`, `not` | `&&`, `\|\|`, `!` |
+| `2,5` | `2.5` |
+| variabelenaam | `?variabelenaam`, gebonden aan het attribuut van `$this` |
+
+Getalsemantiek is die van SPARQL 1.1: delen van twee gehele getallen geeft `xsd:decimal`; de `math:`-functies geven `xsd:double`. `ROUND` rondt .5 af naar boven. In de app registreert de kern de `math:`-functies als extensiefuncties in Comunica; in de referentie-engine doet `tools/conformiteit.py` dat in rdflib.
+
+## 5. Testgevallen
+
+Testgevallen staan in `tests/manifest.ttl` in het formaat van de W3C SHACL-testsuite. Elk testgeval:
+
+- is een `sht:Validate` met een `rdfs:label` in gewone taal en `dct:subject` naar de eis of regel die het test;
+- heeft in `mf:action` een `sht:dataGraph` (los bestand in `tests/data/`) en een `sht:shapesGraph` (`../shapes.ttl`, `../shapes-extern.ttl` of een verwachtingsshape in `tests/verwacht/`);
+- heeft in `mf:result` het verwachte `sh:ValidationReport`.
+
+Vergelijking: `sh:conforms` gelijk, en per resultaat gelijke `sh:focusNode`, `sh:resultPath`, `sh:resultSeverity`, `sh:sourceShape`, `sh:sourceConstraintComponent` en `sh:value` (op waarde). `sh:resultMessage` en `sh:sourceConstraint` tellen niet mee. Voor de uitvoering draaien eerst de regels uit de shapes.
+
+Een afleidingsregel wordt getest met een verwachtingsshape die de shapes importeert en de berekende waarde controleert:
+
+```turtle
+<> owl:imports <../../shapes.ttl> .
+
+ex:verwacht-gemiddeld-gewicht-300 a sh:NodeShape ;
+    sh:targetNode ex:t4 ;
+    sh:property [
+        sh:path ex:gemiddeld_gewicht_per_dier ;
+        sh:minCount 1 ;
+        sh:minInclusive 300 ;
+        sh:maxInclusive 300 ] .
+```
+
+## 6. Werkbestand
+
+Het werkbestand houdt bij wat alleen de app nodig heeft om te bewerken. Het gaat niet mee in het pakket.
+
+| Term | Op | Betekenis |
+| --- | --- | --- |
+| `dm:formule` | afleidingsregel | Formule in rekenmachine-notatie |
+| `dm:voorwaarde` | kwaliteitseis | Voorwaarde in rekenmachine-notatie |
+
+Een nieuwe term in het werkbestand vraagt een besluit van de architect. Een nieuwe term in het pakket vraagt een besluit van de producteigenaar, met de afweging waarom geen standaardterm volstaat (PSA B26).
+
+## 7. Waardelijst Stroomtype
+
+`waardelijsten/stroomtype.ttl` bevat drie begrippen: `stroom:Bericht`, `stroom:Opvraging` en `stroom:Deskundigenbeoordeling`. Het is een gewone SKOS-waardelijst. Publicatie onder w3id.org volgt met de rest van het project.
