@@ -83,6 +83,7 @@ De sjabloontekst (`rdf:value`) is precies de waarde van de literal in het pakket
 **Verschillen met hogere bronnen** (niet opgelost, gemeld in de pull request):
 
 1. `CLAUDE.md` zegt "Een nieuwe term in `dm:` mag alleen in het werkbestand van de app, na een ADR", en Vocabulaire 6 noemt alleen het werkbestand. De PSA (B26, 5) beperkt `dm:` alleen in het pakket. Dit ADR gebruikt `dm:` ook in de configuratie. Als dat niet gewenst is, kunnen de termen naar een eigen namespace voor de configuratie.
+   *Opgepakt in DM-026:* de producteigenaar staat de zes termen voorlopig toe (besluit 1, 16-12-2026). De PSA (inleiding, 5.1, B26) zei wel "`dm:` alleen in het werkbestand"; het voorstel past PSA, Vocabulaire 6 en `CLAUDE.md` daarop aan.
 2. Vocabulaire 3.1 noemt bij Externe beoordeling "Het attribuut uit de externe stroom" als gebruikt attribuut, maar een SHACL Core-constraint toetst zijn eigen `sh:path`. In de catalogus is het getoetste attribuut daarom het attribuut van de externe stroom zelf, zonder gebruikte attributen.
 3. PSA 4.5 geeft Juistheid als advies voor Referentiecontrole; het voorbeeld gebruikt Classificatie-juistheid. Het advies blijft Juistheid; de gebruiker kiest.
 
