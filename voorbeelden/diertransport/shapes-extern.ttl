@@ -31,6 +31,7 @@ ex:eis-diernummer-bestaat a sh:PropertyShape , dqv:Metric ;
     sh:message "Het diernummer komt niet voor in het I&R-register."@nl ;
     dct:description "Een bericht over een onbekend dier mag niet worden verwerkt."@nl ;
     dqv:inDimension nora:ClassificatieJuistheid ;
+    dct:requires ex:def-dier_bestaat_in_register ;
     sh:sparql [
         sh:prefixes ex:prefixen-extern ;
         sh:select """
