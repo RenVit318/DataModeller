@@ -474,7 +474,112 @@ Elke visualisatie heeft ook een tabelweergave en een korte tekstuele samenvattin
 
 ## 8. GUI
 
-*Volgt; eerste schets door de ontwerper in de PoC.*
+Dit is de eerste schets van de GUI voor de PoC. Een uitgewerkte schets van de schermen met het voorbeeld Diertransport staat in de [GUI-schets](https://claude.ai/artifact/DzG67z1kUgQgPjmPUpTZgG). De schermen zijn in Svelte gebouwd (B20) en gebruiken alleen functies van de dienstenlaag (hoofdstuk 5).
+
+### 8.1 Uitgangspunten
+
+- **Begrippen uit de PSA, geen RDF.** De app toont namen als Gegevensverzameling, Attribuut, Kwaliteitseis, Oordeel en Blokkade. IRI's, prefixen en SHACL-termen verschijnen niet. De variabelenaam is het enige technische dat de gebruiker ziet, omdat hij die in formules gebruikt.
+- **Begin bij de output.** Het werk volgt de volgorde van paragraaf 4.2: eerst de afspraak (GDO en dataproduct), dan wat de afnemer ontvangt, dan de stromen die het leveren, en pas daarna de eisen, afleidingsregels en testgevallen.
+- **Het attribuut is het middelpunt.** Op het scherm van een attribuut staat alles wat erover gaat: de definitie, de stroom waarlangs het binnenkomt, de eisen die het toetsen of gebruiken, de afleidingsregel en de testgevallen. Van daaruit voegt de gebruiker een eis of afleidingsregel toe. Zo legt een nieuwe gebruiker een attribuut met kwaliteitseis vast zonder van scherm te wisselen (N3).
+- **Formulier, zin en tabel op één scherm.** Onder elk formulier staat de teruggelezen zin (hoofdstuk 7), die meeverandert bij elke invoer. Wat de app afleidt, zoals de rol van een attribuut, de gebruikte attributen en de voorliggende eisen, staat ernaast als vast gegeven met een korte uitleg waarom.
+- **Melden, niet tegenhouden.** Opslaan lukt altijd. Meldingen over de specificatie (F3, F14) staan bij het onderdeel waar ze over gaan en in het controle-overzicht. Alleen de export wordt tegengehouden, door de fouten uit paragraaf 4.2, 4.6 en 4.7.
+- **Formulieren uit de catalogus.** De velden van een soort controle komen uit de catalogus in de configuratie (paragraaf 5), niet uit vaste schermcode.
+
+### 8.2 Indeling van het scherm
+
+| Vlak | Inhoud |
+| --- | --- |
+| Kopbalk | Naam en versie van de specificatie; de knoppen Testen en Exporteren; per oordeel het aantal meldingen (Blokkade, Waarschuwing, Informatie), als knop naar het controle-overzicht |
+| Navigatie (links) | De onderdelen in de volgorde van het werk, met per onderdeel het aantal meldingen |
+| Werkvlak | Lijst of formulier van het gekozen onderdeel, met de teruggelezen zin en de afgeleide gegevens |
+| Meldingenregel (onder) | De uitkomst van de laatste actie, zoals "9 van 9 testgevallen geslaagd", ook voor schermlezers |
+
+Op een smal scherm klapt de navigatie in tot een menuknop.
+
+### 8.3 Navigatie en hoofdschermen
+
+| Onderdeel in de navigatie | Scherm | Wat de gebruiker er doet |
+| --- | --- | --- |
+| Overzicht | Startscherm van de specificatie | Ziet de GDO, het dataproduct, de stromen in één regel per stroom, en de meldingen per oordeel; gaat van daar naar het werk |
+| Afspraak | GDO en dataproduct | Legt leverancier, afnemer en de metadata van het dataproduct vast (DCAT-AP-NL: titel, beschrijving, uitgever) |
+| Stromen | Lijst van inputstromen en de tabel stromen en attributen | Legt per stroom het type (Bericht, Opvraging, Deskundigenbeoordeling), uitgever, beschrijving en attributen vast; ziet per attribuut de rol (8.4) |
+| Gegevens | Boom van gegevensverzamelingen met hun attributen; scherm per attribuut | Legt de definitie vast volgens het Raamwerk Attribuutdefinitie; voegt vanaf het attribuut eisen en een afleidingsregel toe |
+| Eisen | Lijst van alle kwaliteitseisen, gegroepeerd per stroom | Zoekt een eis op; opent het formulier (8.5) |
+| Afleidingsregels | Lijst van afleidingsregels in volgorde van uitvoering | Opent het formulier (8.5) |
+| Testgevallen | Lijst per eis en per afleidingsregel, met uitkomst | Legt testgevallen vast (8.6) en draait ze |
+| Controle | Controle-overzicht, afhankelijkheden, testuitkomsten | Ziet wat opgelost moet worden (8.7) |
+| Exporteren | Exportscherm | Ziet wat de export tegenhoudt, kiest het versienummer, exporteert (8.8) |
+
+Vóór een specificatie geopend is, toont de app een beginscherm met Nieuwe specificatie, Specificatie openen (een pakket met of zonder werkbestand) en de laatst geopende specificaties.
+
+### 8.4 Stromen en de rol van een attribuut
+
+De gebruiker kiest bij een stroom welke attributen erin zitten, en bij het dataproduct welke attributen de afnemer ontvangt. De rol van elk attribuut leidt de app daaruit af (paragraaf 4.2). De tabel stromen en attributen heeft per attribuut een rij:
+
+| Kolom | Inhoud in het voorbeeld (Gemiddeld gewicht per dier) |
+| --- | --- |
+| Attribuut en gegevensverzameling | Gemiddeld gewicht per dier, bij Diertransport |
+| Komt binnen via | Geen stroom |
+| Gaat naar de afnemer | Ja |
+| Rol | Berekend |
+| Waarom | "Komt via geen enkele stroom binnen en staat in het dataproduct. Wordt berekend met de afleidingsregel Gemiddeld gewicht per dier." |
+| Consistentie | In orde, of de melding uit paragraaf 4.2 |
+
+De rol staat ook als label op het scherm van het attribuut, met dezelfde uitleg. De rol is niet met de hand te wijzigen: wie hem anders wil, past de stromen aan. Een kanaal anders dan Bericht krijgt een eigen markering, zodat Doorgeleverd via een externe stroom opvalt. De rollen zijn ook zonder kleur te onderscheiden: elke rol heeft een eigen woord en pictogram.
+
+### 8.5 Formulieren voor eisen en afleidingsregels
+
+**Kwaliteitseis.** Het formulier volgt paragraaf 4.3:
+
+1. **Getoetst attribuut.** Ingevuld als de eis vanaf een attribuut wordt toegevoegd. De keuzelijst toont alleen attributen met input.
+2. **Soort controle.** Uit de catalogus; daarna verschijnen de parameters van die soort, zoals Minimum en Maximum bij een bereikcontrole, of een voorwaarde in rekenmachine-notatie bij een consistentiecontrole.
+3. **Oordeel** en **dimensie**, vooraf ingevuld met het advies uit de catalogus en met de reden van het advies erbij. De dimensie is een keuzelijst van NORA-kwaliteitsattributen, gegroepeerd per hoofddimensie (F2).
+4. **Naam, doel en melding** in eigen woorden.
+5. **In gewone taal.** De teruggelezen zin naast het doel, met een vinkje "Deze zin en het doel zeggen hetzelfde".
+6. **Afgeleid** (alleen te lezen): gebruikte attributen, voorliggende eisen, en of de eis met het bericht of extern wordt uitgevoerd, elk met de reden.
+7. **Testgevallen** van deze eis, met de knop Testgeval toevoegen en een waarschuwing zolang een geslaagd of gefaald testgeval ontbreekt.
+
+**Afleidingsregel.** Het berekende attribuut, de formule in rekenmachine-notatie en de teruggelezen zin. Tijdens het typen vult de app variabelenamen aan en meldt hij direct onbekende namen, syntaxfouten en verschillen in eenheid (F15). De voorwaarden waaronder de regel draait en de volgorde staan als afgeleide gegevens onder het formulier.
+
+**Voorbeeld van een teruggelezen zin** (Gewicht per dier plausibel): "Als het gemiddeld gewicht per dier hoger is dan 1000 kg, krijgt het diertransport een waarschuwing: Het gemiddeld gewicht per dier is hoger dan 1000 kg. Deze eis wordt alleen vastgesteld als aantal dieren en totaalgewicht geen blokkade hebben." De sjablonen zelf zijn werk van DM-013.
+
+### 8.6 Testgevallen
+
+Een testgeval heeft een naam, wat het test (een eis of afleidingsregel), de verwachting en de testgegevens.
+
+- **Verwachting.** Een keuze uit Slaagt, Faalt of Niet vastgesteld. Bij Faalt kiest de gebruiker welke eisen een melding moeten geven en bij welke knoop. Bij een afleidingsregel geeft de gebruiker de verwachte uitkomst met een tolerantie.
+- **Testgegevens.** Een formulier per knoop, met voor elk attribuut met input een invulveld van het juiste soort (getal, datum, ja/nee, keuze uit de waardelijst). Knopen die bij een andere knoop horen, zoals een Dier bij een Diertransport, voegt de gebruiker onder die knoop toe. Berekende attributen staan grijs met de tekst "wordt berekend". Een waarde uit een externe stroom heeft de markering "alsof opgevraagd bij" en de naam van de stroom.
+- **Uitkomst.** Na Testen staat per testgeval Geslaagd of Mislukt, met bij Mislukt het verschil tussen verwachting en uitkomst in gewone taal.
+
+### 8.7 Controle-overzicht
+
+Het controle-overzicht beantwoordt de vraag "Wat moet ik nu oplossen?" (hoofdstuk 7). Bovenaan staat een korte samenvatting in tekst, zoals "2 blokkades en 1 waarschuwing; de export is geblokkeerd". Daaronder drie tabbladen:
+
+| Tabblad | Inhoud | Weergave in de PoC |
+| --- | --- | --- |
+| Meldingen | Meldingen over de specificatie zelf (F3, F14, 4.6, 4.7), per oordeel, elk met de plek en een knop Ga naar | Lijst, te sorteren op oordeel en onderdeel |
+| Afhankelijkheden | Per regel en eis waarop hij steunt en wat op hem steunt; een ontbrekende voorliggende regel als waarschuwing (F6) | Lijst |
+| Testuitkomsten | Per eis en afleidingsregel de testgevallen met uitkomst | Lijst |
+
+Een melding zegt in gewone taal wat er mis is, waar, en wat de gebruiker kan doen, zoals: "De eis Aantal dieren binnen bereik heeft geen testgeval dat moet falen. Voeg er een toe, bijvoorbeeld met 0 dieren."
+
+### 8.8 Exporteren
+
+Het exportscherm toont eerst wat de export tegenhoudt, met een knop Ga naar per punt. Daarna het versienummer: in de PoC vult de gebruiker het in, met de uitleg uit paragraaf 5.4 erbij. Dan de lijst van bestanden uit paragraaf 5.1. Exporteren levert het pakket en, apart, het werkbestand. Voor de export draaien alle testgevallen.
+
+### 8.9 Toegankelijkheid
+
+Het ontwerp volgt WCAG 2.1 AA (N6):
+
+- Alles is met het toetsenbord te bedienen, in een logische volgorde, met een zichtbare focus en een link "Naar de inhoud".
+- Elk invulveld heeft een zichtbaar label; een fout staat bij het veld en is eraan gekoppeld.
+- Oordelen en rollen zijn te onderscheiden aan woord en pictogram, niet alleen aan kleur; tekst heeft een contrast van minstens 4,5:1.
+- Testuitkomsten en de meldingenregel worden aan schermlezers doorgegeven zonder de focus te verplaatsen.
+- Het scherm werkt bij 200% zoom en op een breedte van 320 pixels zonder horizontaal te scrollen, behalve in brede tabellen.
+
+### 8.10 Niet in de PoC
+
+Zoeken en filteren (F8), de dekkingsmatrix, de stromen als schema en de afhankelijkheden als graaf (hoofdstuk 7), eigen schermen voor dataleverancier en data-afnemer (hoofdstuk 2), en testen bij elke invoer (F7). De indeling laat daar plaats voor: zoeken komt in de kopbalk, de andere weergaven als extra tabblad.
 
 ## 9. Besluiten
 
