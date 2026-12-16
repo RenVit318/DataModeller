@@ -26,6 +26,10 @@
   const id = plek.id;
   // svelte-ignore state_referenced_locally
   const formulier = Boolean(plek.id || plek.nieuw);
+  // svelte-ignore state_referenced_locally
+  const vooraf = plek.nieuw?.vooraf ?? {};
+  /** Started from an attribute that does not come in yet: back to it after saving (DM-045). */
+  const terug = vooraf.terug || null;
 
   const lijst = laadBij(
     (l) => d.opWijziging(l),
@@ -36,7 +40,7 @@
     () => d.partijen(),
   );
 
-  let invoer = $state<StroomInvoer>({ naam: '', type: 'Bericht', uitgever: null, beschrijving: '', attributen: [] });
+  let invoer = $state<StroomInvoer>({ naam: '', type: 'Bericht', uitgever: null, beschrijving: '', attributen: vooraf.attribuut ? [vooraf.attribuut] : [] });
   let stroom = $state<Stroom | null>(null);
   let opgeslagen = $state<Melding[]>([]);
   async function laad(eerste: boolean) {
@@ -64,6 +68,9 @@
       if (id) {
         opgeslagen = r.meldingen;
         await laad(false);
+      } else if (terug) {
+        o.meld(`${r.samenvatting.replace(/\.$/, '')}. Je kunt nu een eis toevoegen.`);
+        o.gaNaar({ scherm: 'gegevens', soort: 'attribuut', id: terug });
       } else o.gaNaar({ scherm: 'stromen', soort: 'stroom', id: r.id });
     } catch (fout) {
       o.meld(foutTekst(fout));

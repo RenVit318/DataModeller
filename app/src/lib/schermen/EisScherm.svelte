@@ -144,6 +144,18 @@
 
   const VELDEN = ['getoetstAttribuut', 'soort', 'parameters', 'oordeel', 'dimensie', 'naam', 'doel', 'melding'];
   const lijstOf = (x: Verwijzing[] | null) => x ?? [];
+  /**
+   * The attributes with input, plus the stored or prefilled one when it has none, so the field
+   * always shows the value the requirement holds (DM-045); the requirement then has a message
+   * that the attribute does not come in (metashapes, PSA 4.2).
+   */
+  const getoetstKeuzes = $derived.by((): Keuze[] => {
+    const keuzes: Keuze[] = lijstOf(metInput.waarde);
+    const huidig = invoer.getoetstAttribuut;
+    if (!huidig || !metInput.waarde || keuzes.some((k) => k.id === huidig)) return keuzes;
+    const naam = alleAttributen.waarde?.find((a) => a.id === huidig)?.naam ?? 'Onbekend attribuut';
+    return [...keuzes, { id: huidig, naam: `${naam} (komt via geen stroom binnen)` }];
+  });
 </script>
 
 {#if !formulier}
@@ -177,7 +189,7 @@
         <Keuzelijst
           label="1. Getoetst attribuut"
           bind:waarde={invoer.getoetstAttribuut}
-          keuzes={lijstOf(metInput.waarde)}
+          keuzes={getoetstKeuzes}
           vorm={V}
           veld="getoetstAttribuut"
           {meldingen}
