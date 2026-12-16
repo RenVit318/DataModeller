@@ -1,12 +1,11 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import type { Melding } from '../src/lib/diensten';
 import { leesMap } from '../tests/bestanden';
 import { bundel } from './bundel';
 
 // DM-014 (Klaar als: shows the outcomes of the example, with a table and a text summary).
 // The control overview and the table of streams and attributes run in Chromium with the real
-// services on the example Diertransport; see e2e/browser/controle.ts for the two stand-ins.
+// services on the example Diertransport.
 const alles = leesMap(fileURLToPath(new URL('../../voorbeelden/diertransport/', import.meta.url)));
 const pakket = Object.fromEntries(Object.entries(alles).filter(([p]) => !p.startsWith('app/')));
 const werkbestand = alles['app/werkbestand.ttl'];
@@ -20,16 +19,7 @@ test.beforeAll(async () => {
   code = await bundel(new URL('browser/controle.ts', import.meta.url));
 });
 
-const melding = (sleutel: string, oordeel: Melding['oordeel'], soort: Melding['plek']['soort'], naam: string, tekst: string, blokkeert: boolean): Melding => ({
-  sleutel,
-  oordeel,
-  tekst,
-  tekstBijVeld: tekst,
-  plek: { soort, id: `x-${sleutel}`, naam },
-  blokkeertExport: blokkeert,
-});
-
-async function toon(page: Page, baseURL: string | undefined, p: Record<string, string>, meldingen: Melding[] = []) {
+async function toon(page: Page, baseURL: string | undefined, p: Record<string, string>) {
   const basis = baseURL ?? '';
   const extern: string[] = [];
   const fouten: string[] = [];
@@ -44,7 +34,7 @@ async function toon(page: Page, baseURL: string | undefined, p: Record<string, s
   await page.goto('/');
   await page.addScriptTag({ url: '/__dm014/controle.js', type: 'module' });
   await page.waitForFunction(() => typeof window.toonControle === 'function');
-  await page.evaluate(([pk, w, m]) => window.toonControle(pk, w, m), [p, werkbestand, meldingen] as const);
+  await page.evaluate(([pk, w]) => window.toonControle(pk, w), [p, werkbestand] as const);
   return { extern, fouten };
 }
 
@@ -112,6 +102,9 @@ test('afhankelijkheden van het voorbeeld en de tabbladen met het toetsenbord (PS
   await expect(tabel.getByRole('row', { name: /^Gemiddeld gewicht per dier/ }).getByRole('cell').first()).toHaveText(
     'Aantal dieren, Totaalgewicht, Aantal dieren binnen bereik',
   );
+  await expect(tabel.getByRole('row', { name: /^Aantal dieren binnen bereik/ }).getByRole('cell').nth(2)).toHaveText(
+    'Gewicht per dier plausibel, Gemiddeld gewicht per dier',
+  );
   if (SCHERMAFDRUKKEN) await page.locator('section.controle').screenshot({ path: `${SCHERMAFDRUKKEN}/afhankelijkheden.png` });
   await page.keyboard.press('End');
   await expect(page.getByRole('tab', { name: 'Testuitkomsten' })).toBeFocused();
@@ -120,25 +113,38 @@ test('afhankelijkheden van het voorbeeld en de tabbladen met het toetsenbord (PS
   expect(fouten).toEqual([]);
 });
 
-test('meldingen: samenvatting, sorteren op oordeel en onderdeel, Ga naar (PSA 8.7)', async ({ page, baseURL }) => {
+test('meldingen van het voorbeeld, ook na een wijziging; sorteren en Ga naar (PSA 8.7)', async ({ page, baseURL }) => {
   test.setTimeout(180_000);
-  const meldingen = [
-    melding('info', 'Informatie', 'attribuut', 'Diernummer', 'Het attribuut Diernummer heeft geen eenheid nodig.', false),
-    melding('testgeval-ontbreekt', 'Waarschuwing', 'eis', 'Aantal dieren binnen bereik', 'De eis Aantal dieren binnen bereik heeft geen testgeval dat moet falen. Voeg er een toe, bijvoorbeeld met 0 dieren.', false),
-    melding('kringloop', 'Blokkade', 'afleidingsregel', 'Gemiddeld gewicht per dier', 'De afleidingsregel Gemiddeld gewicht per dier steunt op zichzelf.', true),
-  ];
-  const { fouten } = await toon(page, baseURL, pakket, meldingen);
+  const { extern, fouten } = await toon(page, baseURL, pakket);
   const sectie = page.locator('section.controle');
-  await expect(sectie.getByRole('listitem').filter({ hasText: 'Blokkade' })).toHaveText('⛔ Blokkade: 1');
+  await expect(sectie.getByText('Geen meldingen; de export kan.')).toBeVisible();
   const paneel = page.getByRole('tabpanel', { name: 'Meldingen' });
-  const oordelen = () => paneel.getByRole('row').locator('td:first-child').allInnerTexts();
-  await expect.poll(oordelen).toEqual(['⛔ Blokkade', '⚠ Waarschuwing', 'ℹ Informatie']);
+  await expect(paneel).toContainText('Er zijn geen meldingen.');
+
+  // Removing two test cases through the services: the screen follows the change (API 1 point 8).
+  const opgeslagen = await page.evaluate(() =>
+    window.verwijderTestgevallen(['Een transport zonder dieren', '1200 kg verdeeld over 4 dieren geeft 300 kg per dier']),
+  );
+  expect(opgeslagen).toEqual(['Opgeslagen; 1 nieuwe melding', 'Opgeslagen; 1 nieuwe melding']);
+  await expect(sectie.getByText('1 blokkade en 1 waarschuwing; de export is geblokkeerd.')).toBeVisible();
+  await expect(sectie.getByRole('listitem').filter({ hasText: 'Blokkade' })).toHaveText('⛔ Blokkade: 1');
+  const rijen = paneel.getByRole('row');
+  await expect(rijen).toHaveCount(3);
+  const blokkade = rijen.filter({ hasText: 'De eis heeft geen testgeval dat moet falen.' });
+  await expect(blokkade).toContainText('⛔ Blokkade');
+  await expect(blokkade).toContainText('Kwaliteitseis: Aantal dieren binnen bereik');
+  await expect(blokkade).toContainText('Houdt de export tegen');
+  await expect(rijen.filter({ hasText: 'De afleidingsregel heeft geen testgeval.' })).toContainText('Geen bezwaar');
+
+  const kolom = (n: number) => paneel.locator('tbody tr').locator(`td:nth-child(${n})`).allInnerTexts();
+  await expect.poll(() => kolom(1)).toEqual(['⛔ Blokkade', '⚠ Waarschuwing']);
   await paneel.getByLabel('Sorteren op').selectOption('onderdeel');
-  await expect.poll(oordelen).toEqual(['ℹ Informatie', '⚠ Waarschuwing', '⛔ Blokkade']);
-  await expect(paneel.getByRole('row', { name: /steunt op zichzelf/ })).toContainText('Houdt de export tegen');
-  await paneel.getByRole('button', { name: 'Ga naar: Gemiddeld gewicht per dier' }).click();
+  await expect.poll(() => kolom(3)).toEqual(['Kwaliteitseis: Aantal dieren binnen bereik', 'Afleidingsregel: Gemiddeld gewicht per dier']);
+
+  await paneel.getByRole('button', { name: 'Testgeval toevoegen: Gemiddeld gewicht per dier' }).click();
   expect(await page.evaluate(() => window.gaNaarGeklikt)).toEqual(['Gemiddeld gewicht per dier']);
   if (SCHERMAFDRUKKEN) await sectie.screenshot({ path: `${SCHERMAFDRUKKEN}/meldingen.png` });
+  expect(extern).toEqual([]);
   expect(fouten).toEqual([]);
 });
 

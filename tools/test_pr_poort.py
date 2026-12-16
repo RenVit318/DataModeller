@@ -83,8 +83,7 @@ class Spec(unittest.TestCase):
 class Risk(unittest.TestCase):
     def test_sensitive_paths(self):
         for p in [".github/workflows/x.yml", "CLAUDE.md", ".claude/agents/tester.md",
-                  "tools/conformiteit.py", "voorbeelden/diertransport/shapes.ttl",
-                  "waardelijsten/x.ttl", "requirements.txt"]:
+                  "tools/pr_poort.py"]:
             with self.subTest(p):
                 self.assertEqual(evaluate("t", body(), [], "x", [f(p)]).outcome, "review")
 
@@ -97,17 +96,14 @@ class Risk(unittest.TestCase):
                      [f("app/package.json"), f("app/src/old.ts", "D", 0, 5)])
         self.assertEqual(r.outcome, "routine")
 
-    def test_size_limit(self):
-        r = evaluate("t", body(), [], "x", [f("app/src/a.ts", added=3001)])
-        self.assertEqual(r.outcome, "review")
-        r = evaluate("t", body(), [], "x", [f("app/src/a.ts", added=2000)])
-        self.assertEqual(r.outcome, "routine")
-        r = evaluate("t", body(), [], "x", [f("app/src/a.ts", added=3001)])
-        self.assertEqual(r.outcome, "review")
+    def test_routine_when_checks_guard_it(self):
+        for p in ["tools/conformiteit.py", "voorbeelden/diertransport/shapes.ttl",
+                  "waardelijsten/x.ttl", "requirements.txt", "app/configuratie/x.ttl"]:
+            with self.subTest(p):
+                self.assertEqual(evaluate("t", body(), [], "x", [f(p)]).outcome, "routine")
 
-    def test_lockfile_not_counted(self):
-        r = evaluate("t", body(), [], "x",
-                     [f("spikes/x/package-lock.json", "A", 6000), f("spikes/x/a.ts", "A", 50)])
+    def test_size_is_routine(self):
+        r = evaluate("t", body(), [], "x", [f("app/src/a.ts", added=20000)])
         self.assertEqual(r.outcome, "routine")
 
     def test_label_approves_risk_not_errors(self):

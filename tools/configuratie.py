@@ -201,9 +201,8 @@ TEMPLATE_CASES = [
 
 
 # Known differences between template and literal, with the work package that removes them.
-# DM-033 puts the condition in FILTER (!COALESCE(..., false)) (Vocabulaire 3.1, DM-029) in the
-# template and in the reference example; then this must be empty.
-KNOWN_DIFFERENCES = {"eis-aantallen-sluiten": "DM-033: FILTER zonder COALESCE in het sjabloon"}
+# Empty since DM-033; a new entry names the work package that removes it again.
+KNOWN_DIFFERENCES: dict[str, str] = {}
 
 
 def templates() -> int:

@@ -79,7 +79,7 @@ describe('genereer', () => {
     expect(shapes).toContain('sh:prefixes ex:px');
     expect(shapes).toContain('$this ex:a ?a .');
     expect(shapes).not.toContain('$this ex:b ?b .');
-    expect(shapes).toContain('FILTER (!(?b <= ?a * 2))');
+    expect(shapes).toContain('FILTER (!COALESCE(?b <= ?a * 2, false))');
     expect(shapes).toContain('dct:requires ex:def-a');
   });
 
