@@ -13,7 +13,6 @@ Beheer: procesmanager · Stand: 16 december 2026 · Doel: PoC (PSA hoofdstuk 1)
 | Nr | Werkpakket | Rol | Prio | Na | Klaar als | Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | DM-001 | Eerste technische test: N3.js, Comunica (met `math:`-extensiefuncties) en shacl-engine (met SPARQL-module) voeren het voorbeeld Diertransport uit, inclusief de afleidingsregel met `sh:condition` | Kernontwikkelaar | 1 | | Alle testgevallen in `voorbeelden/diertransport/tests/manifest.ttl` geven in Node en in de browser dezelfde uitkomst als `tools/conformiteit.py`; kort rapport in `docs/adr/` met wat wel en niet werkte en het antwoord op O2 | Open |
-| DM-002 | Controleer de GitHub Action voor de referentie-engine | Tester | 1 | | De workflow `conformiteit` draait groen op `main` | Open |
 | DM-003 | App-opzet in `app/`: Vite, Svelte, TypeScript strikt, lint, unittests, integratietest op het voorbeeld, in CI | Kernontwikkelaar | 2 | DM-001 | Lege app start lokaal; tests draaien in CI; ADR voor bouwgereedschap en testframework | Open |
 | DM-004 | App-configuratie: catalogus van soorten controle (PoC-soorten), metashapes voor de consistentiecheck van PSA 4.2, en de sjabloonnotatie voor de generator | Architect | 2 | | Metashapes geven op het voorbeeld geen meldingen en op een bewust fout voorbeeld de juiste meldingen | Open |
 | DM-005 | Formuleparser volgens de grammatica, met vertaling naar SPARQL en lijst van gebruikte variabelen | Kernontwikkelaar | 2 | DM-003 | Tests per grammaticaregel en per regel van de vertaaltabel; decimale komma en puntkomma werken | Open |
@@ -44,4 +43,5 @@ Beheer: procesmanager · Stand: 16 december 2026 · Doel: PoC (PSA hoofdstuk 1)
 
 | Nr | Werkpakket | Getoetst |
 | --- | --- | --- |
+| DM-002 | Controleer de GitHub Action voor de referentie-engine | Run [49763530883](https://github.com/RenVit318/DataModeller/actions/runs/49763530883) op `main` (fae523d) groen: 9 van 9 testgevallen, geen `dm:`-termen in pakketten; mutatietests lokaal: zonder `sh:condition` en met een `dm:`-term in `pakket.ttl` faalt de workflowstap |
 | — | Referentievoorbeeld Diertransport en `tools/conformiteit.py` (opgezet bij de start) | 9 van 9 testgevallen zoals verwacht in pySHACL; mutatietest: zonder `sh:condition` verschijnt de gewichtsmelding bij 600 dieren wel |
