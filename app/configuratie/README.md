@@ -1,6 +1,6 @@
 # Configuratie van de app
 
-Data die de app inleest en die zonder nieuwe release te vervangen is (PSA 5). Niets hiervan gaat mee in het specificatiepakket. Besluit en afweging: [ADR 0003](../../docs/adr/0003-app-configuratie.md).
+Data die de app inleest en die zonder nieuwe release te vervangen is (PSA 5). Niets hiervan gaat mee in het specificatiepakket. Besluit en afweging: [ADR 0004](../../docs/adr/0004-app-configuratie.md).
 
 | Bestand | Inhoud | Gebruikt door |
 | --- | --- | --- |

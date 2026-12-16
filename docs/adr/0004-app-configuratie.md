@@ -1,4 +1,4 @@
-# 0003 App-configuratie: catalogus, metashapes en sjablonen
+# 0004 App-configuratie: catalogus, metashapes en sjablonen
 
 Status: voorgesteld
 Datum: 2026-12-16

@@ -1,5 +1,5 @@
 # Metashapes: controles op de specificatie zelf (PSA 3 F3 en F14, 4.2, 4.5, 4.6, B6, B11).
-# Configuratie van de app (ADR 0003); gaat NIET mee in het specificatiepakket.
+# Configuratie van de app (ADR 0004); gaat NIET mee in het specificatiepakket.
 #
 # Datagraaf: de specificatie (pakket.ttl, model.ttl, shapes*.ttl, tests/manifest.ttl) plus de
 # analysefeiten die de kern uit de SPARQL van eisen en regels afleidt (PSA B7):

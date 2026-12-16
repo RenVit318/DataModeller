@@ -1,4 +1,4 @@
-"""Check the app configuration (DM-004, ADR 0003) against the reference example.
+"""Check the app configuration (DM-004, ADR 0004) against the reference example.
 
 Usage:  python tools/configuratie.py
 
@@ -127,7 +127,7 @@ _TAG = re.compile(r"\{\{([#^/]?)\s*([\w.]+)\s*\}\}")
 
 
 def render(template: str, context: dict) -> str:
-    """Render the Mustache subset of ADR 0003: variables (no escaping), sections, inverted."""
+    """Render the Mustache subset of ADR 0004: variables (no escaping), sections, inverted."""
     template = _STANDALONE.sub(r"\1", template)
 
     def lookup(stack, name):

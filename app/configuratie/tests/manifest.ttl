@@ -1,6 +1,6 @@
 # Testgevallen voor de metashapes (DM-004), in het manifestformaat van de W3C SHACL-testsuite.
 # Uitvoering: python tools/configuratie.py. De datagraaf krijgt eerst de analysefeiten
-# (dm:leest, dm:berekent) uit de SPARQL van eisen en regels (ADR 0003); daarna volgt validatie
+# (dm:leest, dm:berekent) uit de SPARQL van eisen en regels (ADR 0004); daarna volgt validatie
 # met de metashapes, zonder regels. Vergelijking zoals in tools/conformiteit.py.
 
 @prefix ex:   <https://example.org/diertransport#> .

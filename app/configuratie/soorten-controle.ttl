@@ -3,7 +3,7 @@
 # dimensie en een vertaling naar een SHACL-constraint. Deze catalogus gaat NIET mee in het
 # specificatiepakket; in het pakket is de soort zichtbaar als de SHACL constraint component.
 #
-# Opbouw per soort (ADR 0003):
+# Opbouw per soort (ADR 0004):
 #   skos:prefLabel, skos:definition   naam en uitleg in de app
 #   dm:constraintComponent            de SHACL constraint component(en) in het pakket
 #   dm:standaardDimensie              advies voor dqv:inDimension (NORA, open punt O1)

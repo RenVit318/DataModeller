@@ -1,4 +1,4 @@
-# Sjablonen voor de generator: configuratie van de app (ADR 0003).
+# Sjablonen voor de generator: configuratie van de app (ADR 0004).
 # Gaat NIET mee in het specificatiepakket.
 #
 # Notatie: Mustache (https://mustache.github.io/mustache.5.html), deze deelverzameling:
