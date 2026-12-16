@@ -1,0 +1,199 @@
+# Gegevensmodel voor de testsuite Soorten controle (DM-015).
+# Geen echt dataproduct: een klein model met per soort controle in de PoC (PSA 4.5) een of
+# meer attributen, zodat elke soort controle eigen testgevallen met randgevallen heeft.
+# Opbouw zoals in het voorbeeld Diertransport: elk attribuut een rdf:Property met een
+# definitie als SHACL property shape (Raamwerk Attribuutdefinitie, PSA 4.1).
+
+@prefix ex:           <https://example.org/soorten-controle#> .
+@prefix rdf:          <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:         <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:          <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:          <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:         <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh:           <http://www.w3.org/ns/shacl#> .
+@prefix qudt:         <http://qudt.org/schema/qudt/> .
+@prefix unit:         <http://qudt.org/vocab/unit/> .
+@prefix quantitykind: <http://qudt.org/vocab/quantitykind/> .
+
+<> a owl:Ontology ;
+    rdfs:label "Gegevensmodel testsuite Soorten controle"@nl .
+
+# Gegevensverzamelingen
+
+ex:Melding a rdfs:Class ;
+    skos:prefLabel "Melding"@nl ;
+    skos:definition "Een melding van een vervoerder over een transport."@nl .
+
+ex:Bedrijf a rdfs:Class ;
+    skos:prefLabel "Bedrijf"@nl ;
+    skos:definition "Het bedrijf waar het transport vertrekt, na opvraging en keuring."@nl .
+
+# Attributen van Melding
+
+ex:postcode a rdf:Property ;
+    skos:prefLabel "Postcode"@nl ;
+    skos:definition "Postcode van het adres van vertrek."@nl .
+
+ex:def-postcode a sh:PropertyShape ;
+    sh:path ex:postcode ;
+    sh:datatype xsd:string ;
+    sh:minCount 1 ;
+    sh:severity sh:Violation .
+
+ex:kenteken a rdf:Property ;
+    skos:prefLabel "Kenteken"@nl ;
+    skos:definition "Kenteken van het voertuig."@nl .
+
+ex:def-kenteken a sh:PropertyShape ;
+    sh:path ex:kenteken ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:omschrijving a rdf:Property ;
+    skos:prefLabel "Omschrijving"@nl ;
+    skos:definition "Korte omschrijving van de lading."@nl .
+
+ex:def-omschrijving a sh:PropertyShape ;
+    sh:path ex:omschrijving ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:temperatuur a rdf:Property ;
+    skos:prefLabel "Temperatuur"@nl ;
+    skos:definition "Temperatuur in de laadruimte bij vertrek."@nl ;
+    qudt:hasQuantityKind quantitykind:Temperature ;
+    qudt:unit unit:DEG_C .
+
+ex:def-temperatuur a sh:PropertyShape ;
+    sh:path ex:temperatuur ;
+    sh:datatype xsd:decimal ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:laadduur a rdf:Property ;
+    skos:prefLabel "Laadduur"@nl ;
+    skos:definition "Aantal uren dat het laden duurde."@nl ;
+    qudt:hasQuantityKind quantitykind:Time ;
+    qudt:unit unit:HR .
+
+ex:def-laadduur a sh:PropertyShape ;
+    sh:path ex:laadduur ;
+    sh:datatype xsd:integer ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:aantal_dieren a rdf:Property ;
+    skos:prefLabel "Aantal dieren"@nl ;
+    skos:definition "Het aantal vervoerde dieren."@nl .
+
+ex:def-aantal_dieren a sh:PropertyShape ;
+    sh:path ex:aantal_dieren ;
+    sh:datatype xsd:integer ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:aantal_gezond a rdf:Property ;
+    skos:prefLabel "Aantal gezond"@nl ;
+    skos:definition "Het aantal dieren dat bij vertrek gezond is."@nl .
+
+ex:def-aantal_gezond a sh:PropertyShape ;
+    sh:path ex:aantal_gezond ;
+    sh:datatype xsd:integer ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:aantal_ziek a rdf:Property ;
+    skos:prefLabel "Aantal ziek"@nl ;
+    skos:definition "Het aantal dieren dat bij vertrek ziek is."@nl .
+
+ex:def-aantal_ziek a sh:PropertyShape ;
+    sh:path ex:aantal_ziek ;
+    sh:datatype xsd:integer ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:totaalgewicht a rdf:Property ;
+    skos:prefLabel "Totaalgewicht"@nl ;
+    skos:definition "Het gezamenlijke gewicht van de vervoerde dieren."@nl ;
+    qudt:hasQuantityKind quantitykind:Mass ;
+    qudt:unit unit:KiloGM .
+
+ex:def-totaalgewicht a sh:PropertyShape ;
+    sh:path ex:totaalgewicht ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:gewicht_per_dier a rdf:Property ;
+    skos:prefLabel "Gewicht per dier"@nl ;
+    skos:definition "Het opgegeven gemiddelde gewicht per dier."@nl ;
+    qudt:hasQuantityKind quantitykind:Mass ;
+    qudt:unit unit:KiloGM .
+
+ex:def-gewicht_per_dier a sh:PropertyShape ;
+    sh:path ex:gewicht_per_dier ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+# Attributen van Bedrijf (externe stromen)
+
+ex:ubn a rdf:Property ;
+    skos:prefLabel "UBN"@nl ;
+    skos:definition "Uniek bedrijfsnummer van het bedrijf van vertrek."@nl .
+
+ex:def-ubn a sh:PropertyShape ;
+    sh:path ex:ubn ;
+    sh:datatype xsd:string ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:ubn_bestaat_in_register a rdf:Property ;
+    skos:prefLabel "UBN bestaat in register"@nl ;
+    skos:definition "Of het UBN in het bedrijvenregister voorkomt (opvraging)."@nl .
+
+ex:def-ubn_bestaat_in_register a sh:PropertyShape ;
+    sh:path ex:ubn_bestaat_in_register ;
+    sh:datatype xsd:boolean ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:oordeel_dierenarts a rdf:Property ;
+    skos:prefLabel "Oordeel dierenarts"@nl ;
+    skos:definition "Het oordeel van de dierenarts over de geschiktheid voor transport (deskundigenbeoordeling)."@nl .
+
+ex:def-oordeel_dierenarts a sh:PropertyShape ;
+    sh:path ex:oordeel_dierenarts ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:keuring_afgerond a rdf:Property ;
+    skos:prefLabel "Keuring afgerond"@nl ;
+    skos:definition "Of de keuring door de dierenarts is afgerond (deskundigenbeoordeling)."@nl .
+
+ex:def-keuring_afgerond a sh:PropertyShape ;
+    sh:path ex:keuring_afgerond ;
+    sh:datatype xsd:boolean ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:welzijnsscore a rdf:Property ;
+    skos:prefLabel "Welzijnsscore"@nl ;
+    skos:definition "Score van 1 tot en met 10 die de dierenarts geeft voor het welzijn (deskundigenbeoordeling)."@nl .
+
+ex:def-welzijnsscore a sh:PropertyShape ;
+    sh:path ex:welzijnsscore ;
+    sh:datatype xsd:integer ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+# Waardelijst Oordeel dierenarts
+
+ex:Oordeel a skos:ConceptScheme ;
+    skos:prefLabel "Oordeel dierenarts"@nl .
+
+ex:Geschikt a skos:Concept ; skos:inScheme ex:Oordeel ; skos:prefLabel "Geschikt"@nl .
+ex:GeschiktMetVoorwaarden a skos:Concept ; skos:inScheme ex:Oordeel ; skos:prefLabel "Geschikt met voorwaarden"@nl .
+ex:Ongeschikt a skos:Concept ; skos:inScheme ex:Oordeel ; skos:prefLabel "Ongeschikt"@nl .

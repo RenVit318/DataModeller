@@ -1,0 +1,7 @@
+@prefix ex:  <https://example.org/soorten-controle#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+ex:b1 a ex:Bedrijf ;
+    ex:ubn "123456" ;
+    ex:ubn_bestaat_in_register true ;
+    ex:keuring_afgerond true ;
+    ex:welzijnsscore 8 .
