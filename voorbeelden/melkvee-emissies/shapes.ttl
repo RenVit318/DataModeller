@@ -2,9 +2,9 @@
 # Gemaakt met de DataModeller.
 
 @prefix ex: <https://example.org/melkvee#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
-@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix dct: <http://purl.org/dc/terms/> .
 @prefix dqv: <http://www.w3.org/ns/dqv#> .
@@ -16,6 +16,9 @@
 
 ex:prefixen
     sh:declare [
+        sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ;
+        sh:prefix "xsd"
+    ] , [
         sh:namespace "https://example.org/melkvee#"^^xsd:anyURI ;
         sh:prefix "ex"
     ] .
@@ -111,7 +114,7 @@ ex:afl-ammoniakemissie
         WHERE {
             $this ex:aantal_melkkoeien ?aantal_melkkoeien ;
                   ex:emissiefactor_ammoniak ?emissiefactor_ammoniak .
-            BIND ((?aantal_melkkoeien * ?emissiefactor_ammoniak) AS ?ammoniakemissie)
+            BIND (xsd:decimal(?aantal_melkkoeien * ?emissiefactor_ammoniak) AS ?ammoniakemissie)
         }""" ;
     sh:order 1 ;
     sh:prefixes ex:prefixen .
@@ -126,7 +129,7 @@ ex:afl-ammoniakemissie-per-hectare
         WHERE {
             $this ex:ammoniakemissie ?ammoniakemissie ;
                   ex:oppervlakte_cultuurgrond ?oppervlakte_cultuurgrond .
-            BIND ((?ammoniakemissie / ?oppervlakte_cultuurgrond) AS ?ammoniakemissie_per_hectare)
+            BIND (xsd:decimal(?ammoniakemissie / ?oppervlakte_cultuurgrond) AS ?ammoniakemissie_per_hectare)
         }""" ;
     sh:order 2 ;
     sh:prefixes ex:prefixen .
@@ -141,7 +144,7 @@ ex:afl-melkproductie-per-koe
         WHERE {
             $this ex:melkproductie ?melkproductie ;
                   ex:aantal_melkkoeien ?aantal_melkkoeien .
-            BIND ((?melkproductie / ?aantal_melkkoeien) AS ?melkproductie_per_koe)
+            BIND (xsd:decimal(?melkproductie / ?aantal_melkkoeien) AS ?melkproductie_per_koe)
         }""" ;
     sh:order 1 ;
     sh:prefixes ex:prefixen .
@@ -156,7 +159,7 @@ ex:afl-methaanemissie
         WHERE {
             $this ex:aantal_melkkoeien ?aantal_melkkoeien ;
                   ex:emissiefactor_methaan ?emissiefactor_methaan .
-            BIND ((?aantal_melkkoeien * ?emissiefactor_methaan) AS ?methaanemissie)
+            BIND (xsd:decimal(?aantal_melkkoeien * ?emissiefactor_methaan) AS ?methaanemissie)
         }""" ;
     sh:order 1 ;
     sh:prefixes ex:prefixen .
@@ -171,7 +174,7 @@ ex:afl-methaanvoetafdruk-per-kg-melk
         WHERE {
             $this ex:methaanemissie ?methaanemissie ;
                   ex:melkproductie ?melkproductie .
-            BIND ((?methaanemissie * 28 / ?melkproductie) AS ?methaanvoetafdruk_per_kg_melk)
+            BIND (xsd:decimal(?methaanemissie * 28 / ?melkproductie) AS ?methaanvoetafdruk_per_kg_melk)
         }""" ;
     sh:order 2 ;
     sh:prefixes ex:prefixen .
