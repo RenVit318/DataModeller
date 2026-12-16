@@ -45,6 +45,7 @@ import * as w from './wijzigen';
 
 export type * from './typen';
 export { isDienstFout } from './fout';
+export { geldigeVersie } from './export';
 export { geheugenOpslag, indexedDbOpslag, type Opslag } from './opslag';
 
 /** The read functions of DM-022. */
