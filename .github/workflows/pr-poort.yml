@@ -1,0 +1,57 @@
+name: pr-poort
+
+# Decides per pull request whether it may merge automatically or needs Rens.
+# Rules: tools/pr_poort.py and docs/adr/0002-mergeregels.md.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled, ready_for_review]
+
+concurrency:
+  group: pr-poort-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+jobs:
+  pr-poort:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unittests van de poort
+        run: python -m unittest discover -s tools -p 'test_*.py'
+      - name: Beoordeel de pull request
+        id: poort
+        continue-on-error: true
+        run: >
+          python tools/pr_poort.py --event "$GITHUB_EVENT_PATH"
+          --base "${{ github.event.pull_request.base.sha }}"
+          --head "${{ github.event.pull_request.head.sha }}"
+      - name: Label review-rens bijwerken
+        if: always() && steps.poort.outputs.uitkomst != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          UITKOMST: ${{ steps.poort.outputs.uitkomst }}
+        run: |
+          heeft=$(echo "$LABELS" | grep -c '"review-rens"' || true)
+          if [ "$UITKOMST" = "review" ] && [ "$heeft" = "0" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f "labels[]=review-rens" > /dev/null
+          elif [ "$UITKOMST" != "review" ] && [ "$heeft" != "0" ]; then
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/review-rens" > /dev/null
+          fi
+      - name: Uitkomst
+        if: steps.poort.outcome != 'success'
+        run: |
+          echo "PR-poort: ${{ steps.poort.outputs.uitkomst || 'fout in de poort zelf' }} (zie de samenvatting van deze run)"
+          exit 1
