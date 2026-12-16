@@ -423,7 +423,7 @@
     display: block;
   }
   .eisen li {
-    margin-bottom: 0.3em;
+    margin-bottom: var(--app-ruimte-xs);
   }
   .doel {
     margin: 0 0 0.5em;

@@ -90,14 +90,14 @@
   .bij {
     display: block;
     font-weight: normal;
-    color: #444;
+    color: var(--app-tekst-zacht);
   }
   .extern {
     display: inline-block;
-    margin-left: 0.25em;
-    padding: 0 0.3em;
-    border: 1px dashed #333;
-    border-radius: 0.25em;
+    margin-left: var(--app-ruimte-xs);
+    padding: 0 var(--app-ruimte-xs);
+    border: var(--app-rand) dashed var(--app-lijn-sterk);
+    border-radius: var(--app-hoek);
     font-size: 0.9em;
   }
 </style>

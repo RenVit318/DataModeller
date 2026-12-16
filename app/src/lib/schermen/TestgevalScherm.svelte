@@ -347,13 +347,13 @@
   .regel {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1em;
+    gap: 0 var(--app-ruimte-l);
     align-items: end;
   }
   .regel > :global(.veld) {
     flex: 1 1 12em;
   }
   .testgevallen li {
-    margin-bottom: 0.3em;
+    margin-bottom: var(--app-ruimte-xs);
   }
 </style>

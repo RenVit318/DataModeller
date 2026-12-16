@@ -149,29 +149,29 @@
     list-style: none;
     margin: 0;
     padding: 0;
-    border: 1px solid #555;
+    border: var(--app-rand) solid var(--app-tekst-zacht);
     max-width: 40em;
-    background: #fff;
+    background: var(--app-vlak);
   }
   .aanvullingen li {
-    padding: 0.2em 0.4em;
+    padding: var(--app-ruimte-xs) var(--app-ruimte-s);
     cursor: pointer;
   }
   .aanvullingen li[aria-selected='true'] {
-    background: #1e4f8a;
-    color: #fff;
+    background: var(--app-accent);
+    color: var(--app-vlak);
   }
   .aanvullingen li[aria-selected='true'] .uitleg-inline {
-    color: #fff;
+    color: var(--app-vlak);
   }
   .uitleg-inline {
-    color: #444;
+    color: var(--app-tekst-zacht);
   }
   .fouten {
-    margin-top: 0.2em;
+    margin-top: var(--app-ruimte-xs);
   }
   .formulezin {
-    margin: 0.2em 0 0;
+    margin: var(--app-ruimte-xs) 0 0;
     font-style: italic;
   }
   pre {

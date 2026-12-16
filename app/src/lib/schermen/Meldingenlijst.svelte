@@ -21,20 +21,23 @@
 
 <style>
   .meldingen {
-    margin: 1em 0;
-    padding: 0.5em 0.8em;
-    border-left: 4px solid #7a4100;
-    background: #fff8ee;
+    margin: var(--app-ruimte-l) 0;
+    padding: var(--app-ruimte-m) var(--app-ruimte-l);
+    border-left: var(--app-rand-accent) solid var(--app-waarschuwing-lijn);
+    border-radius: 0 var(--app-hoek) var(--app-hoek) 0;
+    background: var(--app-waarschuwing-vlak);
+    max-width: var(--app-veldbreedte);
+    box-sizing: border-box;
   }
   .meldingen h3 {
-    margin: 0 0 0.3em;
-    font-size: 1em;
+    margin: 0 0 var(--app-ruimte-xs);
+    font-size: var(--basis-text-font-size-md);
   }
   .meldingen li + li {
-    margin-top: 0.3em;
+    margin-top: var(--app-ruimte-xs);
   }
   .blokkeert {
-    margin-left: 0.3em;
+    margin-left: var(--app-ruimte-xs);
     font-style: italic;
   }
 </style>

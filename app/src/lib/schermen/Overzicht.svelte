@@ -58,10 +58,10 @@
     font-weight: 600;
   }
   dd {
-    margin: 0 0 0.5em;
+    margin: 0 0 var(--app-ruimte-s);
   }
   .werk li {
     display: inline-block;
-    margin: 0 0.4em 0.4em 0;
+    margin: 0 var(--app-ruimte-s) var(--app-ruimte-s) 0;
   }
 </style>

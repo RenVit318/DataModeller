@@ -18,11 +18,11 @@
     font-weight: 600;
   }
   .afgeleid dd {
-    margin: 0 0 0.6em;
+    margin: 0 0 var(--app-ruimte-s);
   }
   .waarom {
     display: block;
-    color: #444;
+    color: var(--app-tekst-zacht);
     font-size: 0.95em;
   }
 </style>

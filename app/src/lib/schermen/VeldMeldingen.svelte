@@ -18,7 +18,7 @@
 
 <style>
   .veldmeldingen {
-    margin: 0.2em 0 0;
+    margin: var(--app-ruimte-xs) 0 0;
     font-size: 0.95em;
   }
 </style>

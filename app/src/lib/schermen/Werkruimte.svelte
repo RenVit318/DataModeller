@@ -93,21 +93,22 @@
   <a class="naar-inhoud" href="#werkvlak">Naar de inhoud</a>
   <header class="kopbalk">
     <div class="titel">
+      <span class="merk" aria-hidden="true">DataModeller</span>
       <strong>{kop.waarde?.naam || 'Naamloze specificatie'}</strong>
       <span class="versie">{kop.waarde?.versie ? `versie ${kop.waarde.versie}` : 'nog niet geëxporteerd'}</span>
     </div>
     <div class="acties">
-      <button type="button" aria-disabled={testenBezig} onclick={testen}>Testen</button>
+      <button type="button" class="hoofd" aria-disabled={testenBezig} onclick={testen}>Testen</button>
       <button type="button" onclick={() => gaNaar({ scherm: 'exporteren' })}>Exporteren</button>
       {#if kop.waarde}
-        <button type="button" class="telling" onclick={() => gaNaar({ scherm: 'controle' })} aria-label="Meldingen: {OORDELEN.map((x) => `${kop.waarde?.meldingen[x]} ${x}`).join(', ')}. Naar het controle-overzicht">
+        <button type="button" class="stil telling" onclick={() => gaNaar({ scherm: 'controle' })} aria-label="Meldingen: {OORDELEN.map((x) => `${kop.waarde?.meldingen[x]} ${x}`).join(', ')}. Naar het controle-overzicht">
           {#each OORDELEN as x (x)}
             <span><span aria-hidden="true">{OORDEEL_ICOON[x]}</span> {kop.waarde.meldingen[x]}</span>
           {/each}
         </button>
       {/if}
-      <button type="button" onclick={sluit}>Specificatie sluiten</button>
-      <button type="button" class="menuknop" aria-expanded={menuOpen} aria-controls="navigatie" onclick={() => (menuOpen = !menuOpen)}>Menu</button>
+      <button type="button" class="stil" onclick={sluit}>Specificatie sluiten</button>
+      <button type="button" class="stil menuknop" aria-expanded={menuOpen} aria-controls="navigatie" onclick={() => (menuOpen = !menuOpen)}>Menu</button>
     </div>
   </header>
 
@@ -179,77 +180,144 @@
   }
   .naar-inhoud:focus {
     position: static;
-    padding: 0.3em;
+    padding: var(--app-ruimte-s);
   }
   .kopbalk {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-    gap: 0.5em;
-    padding: 0.5em 1em;
-    border-bottom: 1px solid #999;
-    background: #f7f7f7;
+    gap: var(--app-ruimte-s) var(--app-ruimte-l);
+    padding: var(--app-ruimte-m) var(--app-ruimte-xl);
+    border-top: var(--app-rand-accent) solid var(--app-accent);
+    border-bottom: var(--app-rand) solid var(--app-lijn);
+    background: var(--app-vlak);
+    box-shadow: var(--app-schaduw);
+  }
+  .titel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--app-ruimte-m);
+  }
+  .titel strong {
+    font-size: var(--basis-text-font-size-lg);
+  }
+  .merk {
+    color: var(--app-accent-tekst);
+    font-weight: var(--basis-text-font-weight-bold);
+    font-size: var(--basis-text-font-size-sm);
+    letter-spacing: 0.02em;
+    padding-right: var(--app-ruimte-m);
+    border-right: var(--app-rand) solid var(--app-lijn);
   }
   .versie {
-    margin-left: 0.5em;
-    color: #444;
+    color: var(--app-tekst-zacht);
+    font-size: var(--basis-text-font-size-sm);
   }
   .acties {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4em;
+    gap: var(--app-ruimte-s);
   }
-  .telling span + span {
-    margin-left: 0.6em;
+  .telling {
+    font-variant-numeric: tabular-nums;
+  }
+  .telling > span + span {
+    margin-left: var(--app-ruimte-m);
   }
   .midden {
     display: flex;
     flex: 1;
   }
   nav {
-    flex: 0 0 12em;
-    padding: 1em;
-    border-right: 1px solid #ccc;
+    flex: 0 0 14rem;
+    box-sizing: border-box;
+    padding: var(--app-ruimte-l) var(--app-ruimte-s);
+    border-right: var(--app-rand) solid var(--app-lijn);
+    background: var(--app-vlak-zacht);
   }
   nav li {
-    margin: 0.2em 0;
+    margin: 0 0 2px;
+  }
+  nav a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--app-ruimte-s);
+    min-height: var(--app-bedieningshoogte);
+    padding: 0 var(--app-ruimte-m);
+    border-left: var(--app-rand-accent) solid transparent;
+    border-radius: 0 var(--app-hoek) var(--app-hoek) 0;
+    color: var(--app-tekst);
+    text-decoration: none;
+  }
+  nav a:hover {
+    background: var(--basis-color-default-bg-hover);
+    color: var(--app-tekst);
   }
   nav a[aria-current='page'] {
-    font-weight: 700;
+    border-left-color: var(--app-accent);
+    background: var(--app-accent-zacht);
+    color: var(--basis-color-accent-1-color-document);
+    font-weight: var(--basis-text-font-weight-bold);
   }
   .aantal {
-    margin-left: 0.3em;
-    font-size: 0.9em;
+    font-size: var(--basis-text-font-size-sm);
+    white-space: nowrap;
   }
   main {
     flex: 1;
     min-width: 0;
-    padding: 1em 1.5em;
+    padding: var(--app-ruimte-xl) var(--app-ruimte-xxl) var(--app-ruimte-xxl);
+    background: var(--app-vlak);
+  }
+  main > :global(*) {
+    max-width: 72rem;
   }
   .meldingenregel {
-    border-top: 1px solid #999;
-    padding: 0 1em;
-    background: #f7f7f7;
+    position: sticky;
+    bottom: 0;
+    border-top: var(--app-rand) solid var(--app-lijn);
+    padding: 0 var(--app-ruimte-xl);
+    background: var(--app-vlak-zacht);
     min-height: 2.5em;
+    color: var(--app-tekst-zacht);
+  }
+  .meldingenregel p {
+    margin: var(--app-ruimte-s) 0;
   }
   .menuknop {
     display: none;
   }
   /* On a narrow screen the navigation collapses to a menu button (PSA 8.2). */
   @media (max-width: 40em) {
+    .kopbalk {
+      position: static;
+      padding: var(--app-ruimte-s) var(--app-ruimte-l);
+    }
     .midden {
       flex-direction: column;
     }
     .menuknop {
       display: inline-block;
     }
+    .merk {
+      display: none;
+    }
     nav {
       display: none;
       border-right: 0;
-      border-bottom: 1px solid #ccc;
+      border-bottom: var(--app-rand) solid var(--app-lijn);
     }
     nav.open {
       display: block;
+    }
+    main {
+      padding: var(--app-ruimte-l);
     }
   }
 </style>

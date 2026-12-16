@@ -38,8 +38,8 @@
 <style>
   .groep {
     border: 0;
-    padding: 0 0 0 0.5em;
-    margin: 0.3em 0;
+    padding: 0 0 0 var(--app-ruimte-s);
+    margin: var(--app-ruimte-xs) 0;
   }
   .groep > legend {
     font-weight: 400;

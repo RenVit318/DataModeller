@@ -61,6 +61,6 @@
 
 <style>
   .boom li {
-    margin: 0.25em 0;
+    margin: var(--app-ruimte-xs) 0;
   }
 </style>

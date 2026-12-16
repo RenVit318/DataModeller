@@ -148,18 +148,18 @@
 
 <style>
   .stromen li {
-    margin-bottom: 0.4em;
+    margin-bottom: var(--app-ruimte-s);
   }
   .keuze {
     display: block;
   }
   .uitleg-inline {
-    color: #444;
+    color: var(--app-tekst-zacht);
   }
   dt {
     font-weight: 600;
   }
   dd {
-    margin: 0 0 0.6em;
+    margin: 0 0 var(--app-ruimte-s);
   }
 </style>

@@ -271,40 +271,55 @@
   .telling {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5em 1.5em;
+    gap: var(--app-ruimte-s) var(--app-ruimte-m);
+  }
+  .telling li {
+    padding: var(--app-ruimte-xs) var(--app-ruimte-m);
+    border: var(--app-rand) solid var(--app-lijn);
+    border-radius: var(--app-hoek);
+    background: var(--app-vlak);
+    font-variant-numeric: tabular-nums;
   }
   .tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.25em;
-    margin-top: 1em;
-    border-bottom: 2px solid #333;
+    margin-top: var(--app-ruimte-l);
+    border-bottom: var(--app-rand) solid var(--app-lijn);
   }
   .tabs [role='tab'] {
-    border-radius: 0.25em 0.25em 0 0;
-    border-bottom: none;
+    margin-bottom: calc(-1 * var(--app-rand));
+    border: 0;
+    border-bottom: var(--app-rand-accent) solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--app-tekst-zacht);
+    padding-inline: var(--app-ruimte-l);
+  }
+  .tabs [role='tab']:hover {
+    color: var(--app-tekst);
+    border-bottom-color: var(--app-lijn-sterk);
+    background: transparent;
   }
   .tabs [role='tab'][aria-selected='true'] {
-    background: #1a1a1a;
-    color: #fff;
-    font-weight: 600;
+    border-bottom-color: var(--app-accent);
+    color: var(--basis-color-accent-1-color-document);
   }
   [role='tabpanel'] {
-    padding-top: 0.75em;
+    padding-top: var(--app-ruimte-l);
   }
   .bij {
     display: block;
     font-weight: normal;
-    color: #444;
+    color: var(--app-tekst-zacht);
   }
   tr.nieuw > * {
-    border-top: 2px solid #777;
+    border-top: var(--app-rand-dik) solid var(--app-lijn-sterk);
   }
   .uitkomst {
     white-space: nowrap;
   }
   .mislukt {
-    color: #9b1c1c;
+    color: var(--app-blokkade);
     font-weight: 600;
   }
 </style>

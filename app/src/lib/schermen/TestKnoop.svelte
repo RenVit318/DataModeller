@@ -152,18 +152,18 @@
 
 <style>
   .knoop {
-    margin: 0.5em 0;
+    margin: var(--app-ruimte-s) 0;
   }
   .kinderen {
-    margin: 0 0 0.8em;
-    padding-left: 0.8em;
-    border-left: 3px solid #bbb;
+    margin: 0 0 var(--app-ruimte-m);
+    padding-left: var(--app-ruimte-m);
+    border-left: var(--app-rand-accent) solid var(--app-lijn);
   }
   .label {
     display: block;
     font-weight: 600;
   }
   .berekend {
-    color: #555;
+    color: var(--app-tekst-zacht);
   }
 </style>

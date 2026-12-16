@@ -10,16 +10,22 @@
 
 <style>
   .zin {
-    margin: 1em 0;
-    padding: 0.5em 0.8em;
-    border-left: 4px solid #1e4f8a;
-    background: #f0f5fb;
+    margin: var(--app-ruimte-l) 0;
+    padding: var(--app-ruimte-m) var(--app-ruimte-l);
+    border-left: var(--app-rand-accent) solid var(--app-informatie-lijn);
+    border-radius: 0 var(--app-hoek) var(--app-hoek) 0;
+    background: var(--app-informatie-vlak);
+    max-width: var(--app-veldbreedte);
+    box-sizing: border-box;
   }
   .zin h3 {
     margin: 0;
-    font-size: 1em;
+    font-size: var(--basis-text-font-size-sm);
+    color: var(--basis-color-info-color-document);
+    text-transform: none;
   }
   .zin p {
-    margin: 0.2em 0 0;
+    margin: var(--app-ruimte-xs) 0 0;
+    font-size: var(--basis-text-font-size-md);
   }
 </style>

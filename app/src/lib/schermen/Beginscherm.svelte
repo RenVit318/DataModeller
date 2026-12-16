@@ -102,14 +102,48 @@
 
 <style>
   .begin {
-    max-width: 48rem;
-    margin: 2rem auto;
-    padding: 0 1rem;
+    max-width: 44rem;
+    margin: var(--app-ruimte-xxl) auto;
+    padding: 0 var(--app-ruimte-l);
+  }
+  .begin > h1 {
+    margin-bottom: var(--app-ruimte-s);
+    color: var(--basis-color-accent-1-color-document);
+  }
+  .begin > h1::before {
+    content: '';
+    display: block;
+    width: 3rem;
+    height: var(--app-rand-accent);
+    margin-bottom: var(--app-ruimte-m);
+    background: var(--app-accent);
+  }
+  .begin > p {
+    font-size: var(--basis-text-font-size-lg);
+    color: var(--app-tekst-zacht);
+    margin-bottom: var(--app-ruimte-xl);
+  }
+  .begin > section {
+    background: var(--app-vlak);
+    border: var(--app-rand) solid var(--app-lijn);
+    border-radius: var(--app-hoek-groot);
+    padding: var(--app-ruimte-l) var(--app-ruimte-xl);
+    margin-bottom: var(--app-ruimte-l);
+    box-shadow: var(--app-schaduw);
+  }
+  .begin h2 {
+    font-size: var(--basis-text-font-size-lg);
+    margin-top: 0;
   }
   .recent li {
-    margin-bottom: 0.3em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--app-ruimte-m);
+    margin-bottom: var(--app-ruimte-s);
   }
   .uitleg-inline {
-    color: #444;
+    color: var(--app-tekst-zacht);
+    font-size: var(--basis-text-font-size-sm);
   }
 </style>

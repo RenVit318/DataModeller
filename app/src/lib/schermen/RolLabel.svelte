@@ -10,9 +10,13 @@
 <style>
   .rol {
     display: inline-block;
-    padding: 0 0.4em;
-    border: 1px solid #555;
-    border-radius: 0.25em;
+    padding: 0 var(--app-ruimte-s);
+    border: var(--app-rand) solid var(--app-accent-lijn);
+    border-radius: var(--basis-border-radius-round);
+    background: var(--app-accent-heel-zacht);
+    color: var(--basis-color-accent-1-color-document);
+    font-size: var(--basis-text-font-size-sm);
+    font-weight: var(--basis-text-font-weight-bold);
     white-space: nowrap;
   }
 </style>
