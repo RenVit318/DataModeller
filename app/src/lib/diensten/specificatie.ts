@@ -1,0 +1,979 @@
+// Reading a specification package (PSA 5.1), with or without working file, into
+// the types of docs/API.md. The RDF stays in the store (one source, API 1 point 8);
+// this module only builds an index of the parts and answers the read functions.
+//
+// Not in this package (DM-022 reads only): sentences (`zin`, DM-013 templates; empty
+// here), messages (metashapes, the change package; empty here), and the change functions.
+import type * as RDF from '@rdfjs/types';
+import { Parser, Store } from 'n3';
+import { analyseer, type Analyse } from '../kern/analyse';
+import { ontleedFormule, ontleedVoorwaarde, type Ontleding } from '../kern/formule';
+import { type CatalogusSoort, herkenSoort, kanaalVan, leesCatalogus } from './catalogus';
+import { dienstFout } from './fout';
+import { NS, t } from './termen';
+import { waaromKanaal, waaromRol } from './teksten';
+import type {
+  Afgeleid,
+  Afleidingsregel,
+  AfleidingsregelRegel,
+  Afspraak,
+  Attribuut,
+  AttribuutInvoer,
+  Bestanden,
+  DatatypeCode,
+  Eis,
+  EisGroep,
+  FormuleAnalyse,
+  GegevensBoom,
+  Gegevensverzameling,
+  Id,
+  Kanaal,
+  Knoop,
+  Kop,
+  Oordeel,
+  Onderdeel,
+  Overzicht,
+  Rol,
+  RolTabel,
+  Stroom,
+  StroomRegel,
+  Telling,
+  Testgegevens,
+  Testgeval,
+  TestgevalGroep,
+  TestgevalRegel,
+  Verwachting,
+  Verwijzing,
+  Waarde,
+} from './typen';
+
+const BASIS = 'file:///pakket/';
+const ONDERDELEN: Onderdeel[] = [
+  'afspraak',
+  'stroom',
+  'gegevensverzameling',
+  'attribuut',
+  'eis',
+  'afleidingsregel',
+  'testgeval',
+  'testgegevens',
+  'export',
+];
+
+export const legeTelling = (): Telling => ({ Blokkade: 0, Waarschuwing: 0, Informatie: 0 });
+
+const OORDELEN: Record<string, Oordeel> = {
+  [NS.sh + 'Violation']: 'Blokkade',
+  [NS.sh + 'Warning']: 'Waarschuwing',
+  [NS.sh + 'Info']: 'Informatie',
+};
+
+const lokaleNaam = (iri: string): string => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
+
+/** Relative path inside the package -> IRI, as N3 resolves `<model.ttl>` from `pakket.ttl`. */
+const padNaarIri = (pad: string): string => new URL(pad, BASIS).href;
+const iriNaarPad = (iri: string): string | null => (iri.startsWith(BASIS) ? decodeURI(iri.slice(BASIS.length)) : null);
+
+/** Decimal comma for numbers shown to the user (API 3.5, 3.8). */
+function alsTekst(lit: RDF.Literal): string {
+  const dt = lit.datatype.value;
+  if (dt === NS.xsd + 'decimal' || dt === NS.xsd + 'double' || dt === NS.xsd + 'float') return lit.value.replace('.', ',');
+  return lit.value;
+}
+
+interface StroomInfo {
+  iri: string;
+  /** Node shapes the stream conforms to. */
+  shapes: string[];
+  kanaal: Kanaal | null;
+}
+
+interface AttribuutInfo {
+  iri: string;
+  definitie: string | null;
+  gegevensverzameling: string | null;
+  input: StroomInfo[];
+  output: boolean;
+}
+
+interface EisInfo {
+  iri: string;
+  pad: string | null;
+  stroom: StroomInfo | null;
+  soort: CatalogusSoort | null;
+}
+
+interface TestgevalInfo {
+  iri: string;
+  onderwerp: string | null;
+  data: string | null;
+  shapes: string | null;
+  resultaat: RDF.Term | null;
+}
+
+/** A package read into memory. All methods are synchronous; the services wrap them. */
+export class Specificatie {
+  readonly spec = new Store();
+  readonly manifest = new Store();
+  readonly werkbestand = new Store();
+  readonly data = new Map<string, Store>();
+  readonly analyse: Analyse;
+  readonly zonderWerkbestand: boolean;
+
+  readonly pakket: RDF.Term | null;
+  readonly gdo: RDF.Term | null;
+  readonly dataproduct: RDF.Term | null;
+  readonly stromen: StroomInfo[];
+  readonly outputShapes: string[];
+  readonly gegevensverzamelingen: string[];
+  readonly attributen = new Map<string, AttribuutInfo>();
+  readonly eisen = new Map<string, EisInfo>();
+  readonly regels: string[];
+  readonly testgevallen: TestgevalInfo[];
+
+  constructor(
+    readonly bestanden: Bestanden,
+    werkbestand: string | undefined,
+    readonly catalogus: CatalogusSoort[] = leesCatalogus(),
+  ) {
+    if (bestanden['pakket.ttl'] === undefined) throw dienstFout('ongeldig-bestand', 'Het pakket heeft geen pakket.ttl.');
+    this.lees('pakket.ttl', this.spec);
+    this.pakket = this.spec.getSubjects(t('rdf', 'type'), t('dct', 'Standard'), null)[0] ?? null;
+    const delen = this.pakket ? this.spec.getObjects(this.pakket, t('dct', 'hasPart'), null) : [];
+    for (const deel of delen) {
+      const pad = iriNaarPad(deel.value);
+      if (pad === null) continue;
+      this.lees(pad, pad.startsWith('tests/') ? this.manifest : this.spec);
+    }
+    this.zonderWerkbestand = werkbestand === undefined;
+    if (werkbestand !== undefined) this.parse(werkbestand, 'app/werkbestand.ttl', this.werkbestand);
+
+    this.analyse = analyseer(this.spec);
+    this.gdo = this.eerste(null, t('rdf', 'type'), t('odrl', 'Agreement'));
+    const doel = this.gdo ? this.spec.getObjects(this.gdo, t('odrl', 'permission'), null)[0] : undefined;
+    this.dataproduct =
+      (doel ? this.spec.getObjects(doel, t('odrl', 'target'), null)[0] : undefined) ??
+      this.spec.getSubjects(t('prov', 'wasDerivedFrom'), null, null)[0] ??
+      null;
+
+    const inputStromen = this.dataproduct ? this.spec.getObjects(this.dataproduct, t('prov', 'wasDerivedFrom'), null) : [];
+    this.stromen = inputStromen.map((s) => ({
+      iri: s.value,
+      shapes: this.spec.getObjects(s, t('dct', 'conformsTo'), null).map((x) => x.value),
+      kanaal: kanaalVan(this.spec.getObjects(s, t('dct', 'type'), null)[0]?.value),
+    }));
+    this.outputShapes = this.dataproduct
+      ? this.spec
+          .getObjects(this.dataproduct, t('dct', 'conformsTo'), null)
+          .map((x) => x.value)
+          .filter((x) => this.spec.has(this.quad(x, NS.rdf + 'type', NS.sh + 'NodeShape')))
+      : [];
+
+    this.gegevensverzamelingen = this.spec
+      .getSubjects(t('rdf', 'type'), t('rdfs', 'Class'), null)
+      .map((x) => x.value)
+      .filter((x) => this.spec.getObjects(x, t('skos', 'prefLabel'), null).length > 0);
+
+    this.indexeerAttributen();
+    this.indexeerEisen();
+    this.regels = this.spec
+      .getSubjects(t('rdf', 'type'), t('sh', 'SPARQLRule'), null)
+      .map((x) => x.value)
+      .sort((a, b) => this.volgordeVan(a) - this.volgordeVan(b));
+    this.testgevallen = this.indexeerTestgevallen();
+  }
+
+  // --- reading files ------------------------------------------------------------------
+
+  private parse(tekst: string, pad: string, into: Store): void {
+    try {
+      into.addQuads(new Parser({ baseIRI: padNaarIri(pad) }).parse(tekst));
+    } catch (e) {
+      throw dienstFout('ongeldig-bestand', `${pad} is geen geldige Turtle: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+
+  private lees(pad: string, into: Store): void {
+    const tekst = this.bestanden[pad];
+    if (tekst === undefined) throw dienstFout('ongeldig-bestand', `Het pakket noemt ${pad}, maar dat bestand ontbreekt.`);
+    this.parse(tekst, pad, into);
+  }
+
+  /** Test data file (tests/data/...), read on first use. */
+  testdata(pad: string): Store {
+    let store = this.data.get(pad);
+    if (!store) {
+      store = new Store();
+      this.lees(pad, store);
+      this.data.set(pad, store);
+    }
+    return store;
+  }
+
+  // --- small helpers ------------------------------------------------------------------
+
+  private quad(s: string, p: string, o: string) {
+    return { subject: { termType: 'NamedNode', value: s }, predicate: { termType: 'NamedNode', value: p }, object: { termType: 'NamedNode', value: o } } as never;
+  }
+
+  private eerste(s: RDF.Term | string | null, p: RDF.NamedNode, o: RDF.Term | null): RDF.Term | null {
+    return this.spec.getSubjects(p, o, null).find((x) => s === null || x.value === (typeof s === 'string' ? s : s.value)) ?? null;
+  }
+
+  object(s: RDF.Term | string | null, p: RDF.NamedNode, store: Store = this.spec): RDF.Term | null {
+    if (s === null) return null;
+    return store.getObjects(s, p, null)[0] ?? null;
+  }
+
+  /** Dutch text of a literal property, or ''. */
+  tekst(s: RDF.Term | string | null, p: RDF.NamedNode, store: Store = this.spec): string {
+    if (s === null) return '';
+    const lits = store.getObjects(s, p, null).filter((o) => o.termType === 'Literal') as RDF.Literal[];
+    return (lits.find((l) => l.language === 'nl') ?? lits[0])?.value ?? '';
+  }
+
+  private isEis(iri: string): boolean {
+    return this.spec.has(this.quad(iri, NS.rdf + 'type', NS.dqv + 'Metric'));
+  }
+
+  /** Property shapes (definitions and requirements) of a node shape. */
+  private eigenschappen(shape: string): string[] {
+    return this.spec.getObjects(shape, t('sh', 'property'), null).map((x) => x.value);
+  }
+
+  private volgordeVan(regel: string): number {
+    return Number(this.object(regel, t('sh', 'order'))?.value ?? Number.MAX_SAFE_INTEGER);
+  }
+
+  // --- index --------------------------------------------------------------------------
+
+  private indexeerAttributen(): void {
+    for (const a of this.spec.getSubjects(t('rdf', 'type'), t('rdf', 'Property'), null)) {
+      const definitie =
+        this.spec
+          .getSubjects(t('sh', 'path'), a, null)
+          .map((x) => x.value)
+          .find((x) => !this.isEis(x)) ?? null;
+      this.attributen.set(a.value, { iri: a.value, definitie, gegevensverzameling: null, input: [], output: false });
+    }
+    const vanDefinitie = new Map<string, AttribuutInfo>();
+    for (const info of this.attributen.values()) if (info.definitie) vanDefinitie.set(info.definitie, info);
+
+    // Data collection: the target class of a node shape that holds the definition.
+    for (const shape of this.spec.getSubjects(t('rdf', 'type'), t('sh', 'NodeShape'), null)) {
+      const klasse = this.object(shape, t('sh', 'targetClass'))?.value;
+      if (!klasse) continue;
+      for (const p of this.eigenschappen(shape.value)) {
+        const info = vanDefinitie.get(p);
+        if (info && !info.gegevensverzameling) info.gegevensverzameling = klasse;
+      }
+    }
+    // Input and output follow from the streams (PSA 4.2, tools/input-output.rq):
+    // only definitions count, not requirements.
+    for (const stroom of this.stromen) {
+      for (const shape of stroom.shapes) {
+        for (const p of this.eigenschappen(shape)) {
+          const info = vanDefinitie.get(p);
+          if (info && !info.input.includes(stroom)) info.input.push(stroom);
+        }
+      }
+    }
+    for (const shape of this.outputShapes) {
+      for (const p of this.eigenschappen(shape)) {
+        const pad = this.object(p, t('sh', 'path'))?.value;
+        const info = pad ? this.attributen.get(pad) : undefined;
+        if (info) info.output = true;
+      }
+    }
+  }
+
+  private indexeerEisen(): void {
+    const stroomVanShape = new Map<string, StroomInfo>();
+    for (const s of this.stromen) for (const shape of s.shapes) stroomVanShape.set(shape, s);
+    for (const e of this.spec.getSubjects(t('rdf', 'type'), t('dqv', 'Metric'), null)) {
+      const shape = this.spec.getSubjects(t('sh', 'property'), e, null).find((s) => stroomVanShape.has(s.value));
+      const stroom = shape ? (stroomVanShape.get(shape.value) ?? null) : null;
+      const predicaten = new Set(this.spec.getQuads(e, null, null, null).map((q) => q.predicate.value));
+      const soort = herkenSoort(this.catalogus, stroom?.kanaal ?? null, predicaten.has(NS.sh + 'sparql'), predicaten);
+      this.eisen.set(e.value, { iri: e.value, pad: this.object(e, t('sh', 'path'))?.value ?? null, stroom, soort });
+    }
+  }
+
+  private indexeerTestgevallen(): TestgevalInfo[] {
+    const wortel = this.manifest.getSubjects(t('rdf', 'type'), t('mf', 'Manifest'), null)[0];
+    if (!wortel) return [];
+    const uit: TestgevalInfo[] = [];
+    let n = this.object(wortel, t('mf', 'entries'), this.manifest);
+    while (n && n.value !== NS.rdf + 'nil') {
+      const e = this.object(n, t('rdf', 'first'), this.manifest);
+      if (e) {
+        const actie = this.object(e, t('mf', 'action'), this.manifest);
+        const data = this.object(actie, t('sht', 'dataGraph'), this.manifest);
+        const shapes = this.object(actie, t('sht', 'shapesGraph'), this.manifest);
+        uit.push({
+          iri: e.value,
+          onderwerp: this.object(e, t('dct', 'subject'), this.manifest)?.value ?? null,
+          data: data ? iriNaarPad(data.value) : null,
+          shapes: shapes ? iriNaarPad(shapes.value) : null,
+          resultaat: this.object(e, t('mf', 'result'), this.manifest),
+        });
+      }
+      n = this.object(n, t('rdf', 'rest'), this.manifest);
+    }
+    return uit;
+  }
+
+  // --- names and references -------------------------------------------------------------
+
+  /** The name a user knows a part by. */
+  naam(iri: string): string {
+    const store = iri.startsWith(BASIS + 'tests/') ? this.manifest : this.spec;
+    for (const p of [t('skos', 'prefLabel'), t('sh', 'name'), t('dct', 'title'), t('rdfs', 'label'), t('foaf', 'name')]) {
+      const tekst = this.tekst(iri, p, store);
+      if (tekst) return tekst;
+    }
+    const pad = iriNaarPad(iri);
+    if (pad?.startsWith('tests/data/')) return testgegevensNaam(pad);
+    return lokaleNaam(iri);
+  }
+
+  soortVan(iri: string): Onderdeel {
+    if (this.attributen.has(iri)) return 'attribuut';
+    if (this.eisen.has(iri)) return 'eis';
+    if (this.regels.includes(iri)) return 'afleidingsregel';
+    if (this.stromen.some((s) => s.iri === iri)) return 'stroom';
+    if (this.gegevensverzamelingen.includes(iri)) return 'gegevensverzameling';
+    if (this.testgevallen.some((x) => x.iri === iri)) return 'testgeval';
+    if (iriNaarPad(iri)?.startsWith('tests/data/')) return 'testgegevens';
+    return 'afspraak';
+  }
+
+  verwijzing(iri: string): Verwijzing {
+    return { soort: this.soortVan(iri), id: iri, naam: this.naam(iri) };
+  }
+
+  /** A definition stands for its attribute; a requirement or rule for itself. */
+  private verwijzingNaarRegelOfDefinitie(iri: string): Verwijzing {
+    const pad = this.isEis(iri) ? null : this.object(iri, t('sh', 'path'))?.value;
+    return this.verwijzing(pad && this.attributen.has(pad) ? pad : iri);
+  }
+
+  private bekend<T>(kaart: Map<string, T> | string[], id: Id, wat: string): void {
+    const ok = Array.isArray(kaart) ? kaart.includes(id) : kaart.has(id);
+    if (!ok) throw dienstFout('onbekend-id', `Onbekend: ${wat}.`);
+  }
+
+  // --- 3.1 header and overview ------------------------------------------------------------
+
+  kop(): Kop {
+    const perOnderdeel = Object.fromEntries(ONDERDELEN.map((o) => [o, legeTelling()])) as Record<Onderdeel, Telling>;
+    return {
+      naam: this.tekst(this.pakket, t('dct', 'title')),
+      versie: this.object(this.pakket, t('dcat', 'version'))?.value ?? null,
+      meldingen: legeTelling(),
+      perOnderdeel,
+      exportGeblokkeerd: false,
+    };
+  }
+
+  overzicht(): Overzicht {
+    return {
+      afspraak: this.tekst(this.pakket, t('dct', 'title')),
+      dataproduct: this.tekst(this.dataproduct, t('dct', 'title')),
+      stromen: this.stromen.map((s) => ({ stroom: this.verwijzing(s.iri), zin: '' })),
+      meldingen: legeTelling(),
+      samenvatting: '',
+    };
+  }
+
+  // --- 3.2 agreement ----------------------------------------------------------------------
+
+  leesAfspraak(): Afspraak {
+    const id = (s: RDF.Term | null, p: RDF.NamedNode) => this.object(s, p)?.value ?? null;
+    return {
+      invoer: {
+        pakketTitel: this.tekst(this.pakket, t('dct', 'title')),
+        maker: id(this.pakket, t('dct', 'creator')),
+        leverancier: id(this.gdo, t('odrl', 'assigner')),
+        afnemer: id(this.gdo, t('odrl', 'assignee')),
+        titel: this.tekst(this.dataproduct, t('dct', 'title')),
+        beschrijving: this.tekst(this.dataproduct, t('dct', 'description')),
+        uitgever: id(this.dataproduct, t('dct', 'publisher')),
+      },
+      output: [...this.attributen.values()].filter((a) => a.output).map((a) => this.verwijzing(a.iri)),
+      zin: '',
+      meldingen: [],
+    };
+  }
+
+  partijen(): { id: Id; naam: string }[] {
+    const ids = new Set<string>();
+    for (const p of [t('dct', 'creator'), t('dct', 'publisher'), t('odrl', 'assigner'), t('odrl', 'assignee')]) {
+      for (const q of this.spec.getQuads(null, p, null, null)) if (q.object.termType === 'NamedNode') ids.add(q.object.value);
+    }
+    return [...ids].map((id) => ({ id, naam: this.naam(id) })).sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
+  }
+
+  // --- 3.3 streams and roles --------------------------------------------------------------
+
+  private stroomInfo(id: Id): StroomInfo {
+    const s = this.stromen.find((x) => x.iri === id);
+    if (!s) throw dienstFout('onbekend-id', 'Onbekende stroom.');
+    return s;
+  }
+
+  private stroomAttributen(s: StroomInfo): string[] {
+    const uit: string[] = [];
+    for (const shape of s.shapes)
+      for (const p of this.eigenschappen(shape)) {
+        const pad = this.object(p, t('sh', 'path'))?.value;
+        if (pad && !this.isEis(p) && !uit.includes(pad)) uit.push(pad);
+      }
+    return uit;
+  }
+
+  private stroomEisen(s: StroomInfo): string[] {
+    return [...this.eisen.values()].filter((e) => e.stroom === s).map((e) => e.iri);
+  }
+
+  lijstStromen(): StroomRegel[] {
+    return this.stromen.map((s) => ({
+      stroom: this.verwijzing(s.iri),
+      type: s.kanaal ?? 'Bericht',
+      extern: s.kanaal !== null && s.kanaal !== 'Bericht',
+      zin: '',
+      meldingen: legeTelling(),
+    }));
+  }
+
+  leesStroom(id: Id): Stroom {
+    const s = this.stroomInfo(id);
+    return {
+      id,
+      invoer: {
+        naam: this.tekst(id, t('dct', 'title')),
+        type: s.kanaal ?? 'Bericht',
+        uitgever: this.object(id, t('dct', 'publisher'))?.value ?? null,
+        beschrijving: this.tekst(id, t('dct', 'description')),
+        attributen: this.stroomAttributen(s),
+      },
+      extern: s.kanaal !== null && s.kanaal !== 'Bericht',
+      eisen: this.stroomEisen(s).map((e) => this.verwijzing(e)),
+      zin: '',
+      meldingen: [],
+    };
+  }
+
+  /** Rules that compute the attribute (dm:berekent). */
+  regelsVoor(attribuut: string): string[] {
+    return this.regels.filter((r) => this.analyse.berekent.get(r)?.includes(attribuut));
+  }
+
+  /** The role of an attribute (PSA 4.2), with the reason (PSA 8.4). */
+  rol(attribuut: string): { rol: Afgeleid<Rol>; komtBinnenVia: Afgeleid<Verwijzing | null>; kanaal: Kanaal | null } {
+    const info = this.attributen.get(attribuut);
+    if (!info) throw dienstFout('onbekend-id', 'Onbekend attribuut.');
+    const input = info.input.length > 0;
+    const rol: Rol = input ? (info.output ? 'Doorgeleverd' : 'Alleen input') : info.output ? 'Berekend' : 'Intern berekend';
+    // A message stream first: that is how the value arrives with the message.
+    const via = info.input.find((s) => s.kanaal === 'Bericht') ?? info.input[0] ?? null;
+    const viaRef = via ? this.verwijzing(via.iri) : null;
+    const regels = this.regelsVoor(attribuut).map((r) => this.naam(r));
+    return {
+      rol: { waarde: rol, waarom: waaromRol(viaRef?.naam ?? null, info.output, input ? null : regels) },
+      komtBinnenVia: { waarde: viaRef, waarom: waaromKanaal(info.input.map((s) => this.naam(s.iri))) },
+      kanaal: via?.kanaal ?? null,
+    };
+  }
+
+  tabelStromenEnAttributen(): RolTabel {
+    const rijen = this.attributenInVolgorde().map((a) => {
+      const r = this.rol(a);
+      const info = this.attributen.get(a);
+      return {
+        attribuut: this.verwijzing(a),
+        gegevensverzameling: this.verwijzing(info?.gegevensverzameling ?? ''),
+        komtBinnenVia: r.komtBinnenVia,
+        kanaal: r.kanaal,
+        gaatNaarAfnemer: info?.output ?? false,
+        rol: r.rol,
+        consistentie: [],
+      };
+    });
+    return { rijen, samenvatting: '' };
+  }
+
+  /** Attributes with output first (PSA 4.2: "De app begint bij de attributen met output"), then the rest, each in model order. */
+  attributenInVolgorde(): string[] {
+    const alle = [...this.attributen.values()];
+    return [...alle.filter((a) => a.output), ...alle.filter((a) => !a.output)].map((a) => a.iri);
+  }
+
+  // --- 3.4 data collections and attributes -------------------------------------------------
+
+  boomGegevens(): GegevensBoom[] {
+    return this.gegevensverzamelingen.map((g) => ({
+      gegevensverzameling: this.verwijzing(g),
+      attributen: this.attributenVan(g).map((a) => ({ attribuut: this.verwijzing(a), rol: this.rol(a).rol.waarde })),
+      meldingen: legeTelling(),
+    }));
+  }
+
+  private attributenVan(g: string): string[] {
+    return [...this.attributen.values()].filter((a) => a.gegevensverzameling === g).map((a) => a.iri);
+  }
+
+  leesGegevensverzameling(id: Id): Gegevensverzameling {
+    this.bekend(this.gegevensverzamelingen, id, 'gegevensverzameling');
+    return {
+      id,
+      invoer: { naam: this.tekst(id, t('skos', 'prefLabel')), definitie: this.tekst(id, t('skos', 'definition')) },
+      attributen: this.attributenVan(id).map((a) => this.verwijzing(a)),
+      zin: '',
+      meldingen: [],
+    };
+  }
+
+  lijstAttributen(metInput: boolean | undefined): Verwijzing[] {
+    return this.attributenInVolgorde()
+      .filter((a) => !metInput || (this.attributen.get(a)?.input.length ?? 0) > 0)
+      .map((a) => this.verwijzing(a));
+  }
+
+  attribuutInvoer(id: Id): AttribuutInvoer {
+    const info = this.attributen.get(id);
+    if (!info) throw dienstFout('onbekend-id', 'Onbekend attribuut.');
+    const def = info.definitie;
+    const o = (p: RDF.NamedNode, s: string | null = def) => this.object(s, p)?.value;
+    const datatype = o(t('sh', 'datatype'));
+    const klasse = o(t('sh', 'class'));
+    const grootheid = o(t('qudt', 'hasQuantityKind'), id);
+    const eenheid = o(t('qudt', 'unit'), id);
+    const heeftLijst = def !== null && this.spec.getObjects(def, t('sh', 'in'), null).length > 0;
+    let code: DatatypeCode;
+    if (heeftLijst) code = 'waardelijst';
+    else if (klasse) code = 'verwijzing';
+    else if (grootheid === 'http://qudt.org/vocab/quantitykind/Currency') code = 'bedrag';
+    else if (eenheid || grootheid) code = 'hoeveelheid';
+    else code = DATATYPEN[datatype ?? ''] ?? 'tekst';
+
+    const invoer: AttribuutInvoer = {
+      naam: this.tekst(id, t('skos', 'prefLabel')),
+      definitie: this.tekst(id, t('skos', 'definition')),
+      gegevensverzameling: info.gegevensverzameling ?? '',
+      datatype: code,
+      verplicht: Number(o(t('sh', 'minCount')) ?? 0) >= 1,
+      meerdereWaarden: o(t('sh', 'maxCount')) !== '1',
+      oordeelBijFout: OORDELEN[o(t('sh', 'severity')) ?? ''] ?? 'Blokkade',
+    };
+    if (code === 'tekst' && o(t('sh', 'maxLength')) === '1') invoer.eenTeken = true;
+    if (grootheid) invoer.grootheid = grootheid;
+    if (eenheid) invoer.eenheid = eenheid;
+    if (code === 'waardelijst') {
+      const bron = o(t('dct', 'source'));
+      if (bron) invoer.waardelijst = bron;
+    }
+    if (klasse) invoer.verwijstNaar = klasse;
+    const aquo = Object.entries(AQUO)
+      .map(([k, p]) => [k, this.object(id, p)?.value] as const)
+      .filter((x): x is readonly [string, string] => x[1] !== undefined);
+    if (aquo.length > 0) invoer.aquo = Object.fromEntries(aquo);
+    return invoer;
+  }
+
+  /** Requirements whose sh:path is the attribute. */
+  eisenDieToetsen(a: string): string[] {
+    return [...this.eisen.values()].filter((e) => e.pad === a).map((e) => e.iri);
+  }
+
+  /** Requirements that read the attribute (dm:leest) other than through $PATH. */
+  eisenDieGebruiken(a: string): string[] {
+    return [...this.eisen.keys()].filter((e) => this.gebruikteAttributen(e).includes(a));
+  }
+
+  /** Rules that read the attribute. */
+  gelezenDoor(a: string): string[] {
+    return this.regels.filter((r) => this.analyse.leest.get(r)?.includes(a));
+  }
+
+  leesAttribuut(id: Id): Attribuut {
+    const invoer = this.attribuutInvoer(id);
+    const r = this.rol(id);
+    const regel = this.regelsVoor(id)[0];
+    return {
+      id,
+      variabelenaam: lokaleNaam(id),
+      invoer,
+      rol: r.rol,
+      komtBinnenVia: r.komtBinnenVia,
+      kanaal: r.kanaal,
+      gaatNaarAfnemer: this.attributen.get(id)?.output ?? false,
+      eisenDieToetsen: this.eisenDieToetsen(id).map((e) => this.verwijzing(e)),
+      eisenDieGebruiken: this.eisenDieGebruiken(id).map((e) => this.verwijzing(e)),
+      afleidingsregel: regel ? this.verwijzing(regel) : null,
+      gelezenDoor: this.gelezenDoor(id).map((x) => this.verwijzing(x)),
+      testgevallen: this.testgevalRegels([...this.eisenDieToetsen(id), ...this.regelsVoor(id)]),
+      zin: '',
+      meldingen: [],
+    };
+  }
+
+  // --- 3.5 requirements ---------------------------------------------------------------------
+
+  /**
+   * Attributes a requirement uses (PSA 4.3): what its SPARQL reads, without the tested
+   * attribute. With a working file, in the order of the condition's variables (Vocabulaire 3.1).
+   */
+  gebruikteAttributen(eis: string): string[] {
+    const info = this.eisen.get(eis);
+    const leest = (this.analyse.leest.get(eis) ?? []).filter((a) => a !== info?.pad);
+    const voorwaarde = this.object(eis, t('dm', 'voorwaarde'), this.werkbestand)?.value;
+    if (!voorwaarde) return leest;
+    const ontleding = ontleedVoorwaarde(voorwaarde);
+    if (!ontleding.ok) return leest;
+    const opNaam = new Map(leest.map((a) => [lokaleNaam(a), a]));
+    const geordend = ontleding.variabelen.map((v) => opNaam.get(v)).filter((a): a is string => a !== undefined);
+    return [...geordend, ...leest.filter((a) => !geordend.includes(a))];
+  }
+
+  private parameters(eis: string, soort: CatalogusSoort | null): Record<string, string | boolean> {
+    const uit: Record<string, string | boolean> = {};
+    for (const p of soort?.parameters ?? []) {
+      if (p.pad === NS.dm + 'voorwaarde') {
+        const v = this.object(eis, t('dm', 'voorwaarde'), this.werkbestand);
+        if (v) uit[p.sleutel] = v.value;
+      } else if (p.pad === NS.dm + 'leest') {
+        const a = this.gebruikteAttributen(eis)[0];
+        if (a) uit[p.sleutel] = a;
+      } else {
+        const v = this.spec.getObjects(eis, p.pad, null)[0];
+        if (v) uit[p.sleutel] = v.termType === 'Literal' ? alsTekst(v) : v.value;
+      }
+    }
+    return uit;
+  }
+
+  /** The SPARQL text of a requirement or rule, for `alleenSparql`. */
+  private sparqlVan(iri: string): string {
+    const construct = this.object(iri, t('sh', 'construct'));
+    if (construct) return construct.value.trim();
+    const c = this.object(iri, t('sh', 'sparql'));
+    return this.object(c, t('sh', 'select'))?.value.trim() ?? '';
+  }
+
+  /** FormuleAnalyse of a stored formula or condition (API 3.6). */
+  formuleAnalyse(iri: string, gelezen: string[], werkTerm: 'formule' | 'voorwaarde'): FormuleAnalyse {
+    const tekst = this.object(iri, t('dm', werkTerm), this.werkbestand)?.value;
+    if (tekst === undefined) {
+      return {
+        geldig: true,
+        fouten: [],
+        variabelen: gelezen.map((a) => this.verwijzing(a)),
+        zin: '',
+        alleenSparql: this.zonderWerkbestand || !this.werkbestand.size ? this.sparqlVan(iri) : null,
+      };
+    }
+    const o: Ontleding = werkTerm === 'formule' ? ontleedFormule(tekst) : ontleedVoorwaarde(tekst);
+    if (!o.ok) {
+      const p = o.fout.positie;
+      return {
+        geldig: false,
+        fouten: [{ begin: p, eind: Math.min(tekst.length, p + 1), tekst: o.fout.melding, oordeel: 'Blokkade' }],
+        variabelen: [],
+        zin: '',
+        alleenSparql: null,
+      };
+    }
+    const opNaam = new Map([...this.attributen.keys()].map((a) => [lokaleNaam(a), a]));
+    const fouten = o.variabelen
+      .filter((v) => !opNaam.has(v))
+      .map((v) => {
+        const begin = tekst.indexOf(v);
+        return { begin, eind: begin + v.length, tekst: `Er is geen attribuut met de variabelenaam ${v}.`, oordeel: 'Blokkade' as Oordeel };
+      });
+    return {
+      geldig: fouten.length === 0,
+      fouten,
+      variabelen: o.variabelen.flatMap((v) => {
+        const a = opNaam.get(v);
+        return a ? [this.verwijzing(a)] : [];
+      }),
+      zin: '',
+      alleenSparql: null,
+    };
+  }
+
+  leesEis(id: Id): Eis {
+    const info = this.eisen.get(id);
+    if (!info) throw dienstFout('onbekend-id', 'Onbekende eis.');
+    const gebruikt = this.gebruikteAttributen(id);
+    const vereist = this.spec.getObjects(id, t('dct', 'requires'), null).map((x) => this.verwijzingNaarRegelOfDefinitie(x.value));
+    const extern = info.stroom !== null && info.stroom.kanaal !== 'Bericht';
+    const stroomNaam = info.stroom ? this.naam(info.stroom.iri) : null;
+    const eis: Eis = {
+      id,
+      invoer: {
+        getoetstAttribuut: info.pad,
+        soort: info.soort?.id ?? null,
+        parameters: this.parameters(id, info.soort),
+        oordeel: OORDELEN[this.object(id, t('sh', 'severity'))?.value ?? ''] ?? 'Blokkade',
+        dimensie: this.object(id, t('dqv', 'inDimension'))?.value ?? null,
+        naam: this.tekst(id, t('sh', 'name')),
+        doel: this.tekst(id, t('dct', 'description')),
+        melding: this.tekst(id, t('sh', 'message')),
+      },
+      afgeleid: {
+        gebruikteAttributen: {
+          waarde: gebruikt.map((a) => this.verwijzing(a)),
+          waarom:
+            gebruikt.length === 0
+              ? 'De controle gebruikt geen andere attributen dan het getoetste attribuut.'
+              : 'Deze attributen komen voor in de controle.',
+        },
+        voorliggendeEisen: {
+          waarde: vereist,
+          waarom: vereist.length === 0 ? 'De eis steunt op geen andere eis.' : 'De eis heeft deze waarden nodig om te kunnen toetsen.',
+        },
+        uitvoering: {
+          waarde: extern ? 'extern' : 'bericht',
+          waarom: extern
+            ? `De eis hoort bij de externe stroom ${stroomNaam ?? ''} en wordt daar uitgevoerd.`
+            : 'De eis wordt uitgevoerd op het bericht.',
+        },
+        stroom: {
+          waarde: info.stroom ? this.verwijzing(info.stroom.iri) : null,
+          waarom: info.stroom ? `De eis staat bij de stroom ${stroomNaam ?? ''}.` : 'De eis staat bij geen enkele stroom.',
+        },
+      },
+      zin: '',
+      meldingen: [],
+      zinBevestigd: false,
+      testgevallen: this.testgevalRegels([id]),
+    };
+    if (info.soort?.parameters.some((p) => p.pad === NS.dm + 'voorwaarde')) {
+      eis.voorwaarde = this.formuleAnalyse(id, this.analyse.leest.get(id) ?? [], 'voorwaarde');
+    }
+    return eis;
+  }
+
+  lijstEisen(): EisGroep[] {
+    return this.stromen.map((s) => ({
+      stroom: this.verwijzing(s.iri),
+      eisen: this.stroomEisen(s).map((e) => ({
+        eis: this.verwijzing(e),
+        getoetstAttribuut: this.eisen.get(e)?.pad ? this.verwijzing(this.eisen.get(e)?.pad ?? '') : null,
+        oordeel: OORDELEN[this.object(e, t('sh', 'severity'))?.value ?? ''] ?? 'Blokkade',
+        meldingen: legeTelling(),
+      })),
+    }));
+  }
+
+  // --- 3.7 derivation rules -------------------------------------------------------------------
+
+  lijstAfleidingsregels(): AfleidingsregelRegel[] {
+    return this.regels.map((r, i) => {
+      const b = this.analyse.berekent.get(r)?.[0];
+      return { regel: this.verwijzing(r), berekendAttribuut: b ? this.verwijzing(b) : null, volgorde: i + 1, meldingen: legeTelling() };
+    });
+  }
+
+  leesAfleidingsregel(id: Id): Afleidingsregel {
+    this.bekend(this.regels, id, 'afleidingsregel');
+    const b = this.analyse.berekent.get(id)?.[0] ?? null;
+    const gelezen = this.analyse.leest.get(id) ?? [];
+    const voorwaarden = this.spec.getObjects(id, t('sh', 'condition'), null).map((x) => this.verwijzingNaarRegelOfDefinitie(x.value));
+    const volgorde = this.regels.indexOf(id) + 1;
+    const formule = this.formuleAnalyse(id, gelezen, 'formule');
+    return {
+      id,
+      invoer: {
+        berekendAttribuut: b,
+        formule: this.object(id, t('dm', 'formule'), this.werkbestand)?.value ?? '',
+        naam: this.tekst(id, t('rdfs', 'label')),
+      },
+      formule,
+      afgeleid: {
+        gelezenAttributen: {
+          waarde: gelezen.map((a) => this.verwijzing(a)),
+          waarom: 'Deze attributen komen voor in de formule.',
+        },
+        voorwaarden: {
+          waarde: voorwaarden,
+          waarom:
+            voorwaarden.length === 0
+              ? 'De regel wacht op geen enkele eis.'
+              : 'De regel rekent alleen als deze definities en Blokkade-eisen geslaagd zijn.',
+        },
+        volgorde: { waarde: volgorde, waarom: `De regel is nummer ${volgorde} in de volgorde van uitvoering.` },
+      },
+      zin: '',
+      meldingen: [],
+      testgevallen: this.testgevalRegels([id]),
+    };
+  }
+
+  // --- 3.8 test cases ---------------------------------------------------------------------------
+
+  private testgeval(id: Id): TestgevalInfo {
+    const x = this.testgevallen.find((g) => g.iri === id);
+    if (!x) throw dienstFout('onbekend-id', 'Onbekend testgeval.');
+    return x;
+  }
+
+  verwachting(x: TestgevalInfo): Verwachting {
+    const r = x.resultaat;
+    const resultaten = r ? this.manifest.getObjects(r, t('sh', 'result'), null) : [];
+    const melding = (res: RDF.Term) => ({
+      eis: this.object(res, t('sh', 'sourceShape'), this.manifest)?.value ?? '',
+      knoop: lokaleNaam(this.object(res, t('sh', 'focusNode'), this.manifest)?.value ?? ''),
+    });
+    if (resultaten.length > 0) {
+      const meldingen = resultaten.map(melding);
+      if (x.onderwerp && meldingen.some((m) => m.eis === x.onderwerp)) return { soort: 'faalt', meldingen };
+      return { soort: 'nietVastgesteld', gefaald: meldingen };
+    }
+    if (x.onderwerp && this.regels.includes(x.onderwerp) && x.shapes) return this.verwachteUitkomst(x.shapes) ?? { soort: 'slaagt' };
+    return { soort: 'slaagt' };
+  }
+
+  /** Expectation shape of a rule test: `sh:targetNode` with minInclusive and maxInclusive (PSA 4.6). */
+  private verwachteUitkomst(pad: string): Verwachting | null {
+    const store = this.testdata(pad);
+    const shape = store.getSubjects(t('sh', 'targetNode'), null, null)[0];
+    const knoop = this.object(shape ?? null, t('sh', 'targetNode'), store);
+    const p = this.object(shape ?? null, t('sh', 'property'), store);
+    const min = this.object(p, t('sh', 'minInclusive'), store);
+    const max = this.object(p, t('sh', 'maxInclusive'), store);
+    if (!knoop || min?.termType !== 'Literal' || max?.termType !== 'Literal') return null;
+    const lo = Number(min.value);
+    const hi = Number(max.value);
+    const fmt = (n: number) => String(n).replace('.', ',');
+    return { soort: 'uitkomst', knoop: lokaleNaam(knoop.value), waarde: fmt((lo + hi) / 2), tolerantie: fmt((hi - lo) / 2) };
+  }
+
+  testgevalRegels(onderwerpen: string[]): TestgevalRegel[] {
+    return this.testgevallen
+      .filter((x) => x.onderwerp !== null && onderwerpen.includes(x.onderwerp))
+      .map((x) => ({ testgeval: this.verwijzing(x.iri), verwachting: this.verwachting(x).soort, uitkomst: 'Niet gedraaid', verouderd: false }));
+  }
+
+  lijstTestgevallen(): TestgevalGroep[] {
+    return [...this.eisen.keys(), ...this.regels].map((o) => ({
+      onderwerp: this.verwijzing(o),
+      testgevallen: this.testgevalRegels([o]),
+      meldingen: [],
+    }));
+  }
+
+  leesTestgeval(id: Id): Testgeval {
+    const x = this.testgeval(id);
+    return {
+      id,
+      invoer: {
+        naam: this.tekst(id, t('rdfs', 'label'), this.manifest),
+        onderwerp: x.onderwerp ?? '',
+        testgegevens: x.data ? padNaarIri(x.data) : '',
+        verwachting: this.verwachting(x),
+        toelichting: this.tekst(id, t('rdfs', 'comment'), this.manifest),
+      },
+      uitkomst: null,
+      verouderd: false,
+      zin: '',
+      meldingen: [],
+    };
+  }
+
+  /** Test data files used by the manifest, in order of first use. */
+  testgegevensPaden(): string[] {
+    const uit: string[] = [];
+    for (const x of this.testgevallen) if (x.data && !uit.includes(x.data)) uit.push(x.data);
+    return uit;
+  }
+
+  lijstTestgegevens(): Verwijzing[] {
+    return this.testgegevensPaden().map((p) => this.verwijzing(padNaarIri(p)));
+  }
+
+  leesTestgegevens(id: Id): Testgegevens {
+    const pad = iriNaarPad(id);
+    if (!pad || !this.testgegevensPaden().includes(pad)) throw dienstFout('onbekend-id', 'Onbekende testgegevens.');
+    const store = this.testdata(pad);
+    const knopen = store.getSubjects(t('rdf', 'type'), null, null);
+    const sleutels = new Set(knopen.map((k) => k.value));
+    const knoop = (k: RDF.Term): Knoop => {
+      const waarden: Knoop['waarden'] = [];
+      for (const q of store.getQuads(k, null, null, null)) {
+        if (q.predicate.value === NS.rdf + 'type') continue;
+        let rij = waarden.find((w) => w.attribuut === q.predicate.value);
+        if (!rij) waarden.push((rij = { attribuut: q.predicate.value, waarden: [] }));
+        rij.waarden.push(waarde(q.object, sleutels));
+      }
+      return { sleutel: lokaleNaam(k.value), gegevensverzameling: this.object(k, t('rdf', 'type'), store)?.value ?? '', waarden };
+    };
+    return {
+      id,
+      invoer: { naam: testgegevensNaam(pad), knopen: knopen.map(knoop) },
+      bestand: pad.slice('tests/data/'.length),
+      gebruiktDoor: this.testgevallen.filter((x) => x.data === pad).map((x) => this.verwijzing(x.iri)),
+    };
+  }
+
+  // --- references -------------------------------------------------------------------------------
+
+  /** Parts that refer to `id` (API 3.4, `verwijzingenNaar`). */
+  verwijzingenNaar(id: Id): Verwijzing[] {
+    const uit = new Set<string>();
+    if (this.attributen.has(id)) {
+      for (const e of [...this.eisenDieToetsen(id), ...this.eisenDieGebruiken(id)]) uit.add(e);
+      for (const r of [...this.gelezenDoor(id), ...this.regelsVoor(id)]) uit.add(r);
+      for (const s of this.attributen.get(id)?.input ?? []) uit.add(s.iri);
+    } else if (this.eisen.has(id) || this.regels.includes(id)) {
+      for (const p of [t('dct', 'requires'), t('sh', 'condition')]) for (const s of this.spec.getSubjects(p, id, null)) uit.add(s.value);
+      for (const x of this.testgevallen) if (x.onderwerp === id) uit.add(x.iri);
+    } else if (this.gegevensverzamelingen.includes(id)) {
+      for (const a of this.attributenVan(id)) uit.add(a);
+    } else if (this.stromen.some((s) => s.iri === id)) {
+      for (const e of this.stroomEisen(this.stroomInfo(id))) uit.add(e);
+    } else if (this.testgegevensPaden().includes(iriNaarPad(id) ?? '')) {
+      for (const x of this.testgevallen) if (x.data === iriNaarPad(id)) uit.add(x.iri);
+    } else throw dienstFout('onbekend-id', 'Onbekend onderdeel.');
+    uit.delete(id);
+    return [...uit].map((x) => this.verwijzing(x));
+  }
+}
+
+const DATATYPEN: Record<string, DatatypeCode> = {
+  [NS.xsd + 'boolean']: 'janee',
+  [NS.xsd + 'integer']: 'geheelGetal',
+  [NS.xsd + 'decimal']: 'decimaal',
+  [NS.xsd + 'double']: 'decimaal',
+  [NS.xsd + 'string']: 'tekst',
+  [NS.xsd + 'date']: 'datum',
+  [NS.xsd + 'dateTime']: 'datumTijd',
+  [NS.xsd + 'duration']: 'duur',
+  [NS.xsd + 'anyURI']: 'webadres',
+};
+
+const AQUO = {
+  grootheid: t('iop', 'hasProperty'),
+  parameter: t('iop', 'hasObjectOfInterest'),
+  hoedanigheid: t('iop', 'hasConstraint'),
+  compartiment: t('iop', 'hasMatrix'),
+  waardebepalingsmethode: t('dct', 'conformsTo'),
+  waardebewerkingsmethode: t('iop', 'hasStatisticalModifier'),
+};
+
+/** "tests/data/transport-25-dieren.ttl" -> "Transport 25 dieren". */
+function testgegevensNaam(pad: string): string {
+  const basis = pad.slice(pad.lastIndexOf('/') + 1).replace(/\.ttl$/, '').replace(/-/g, ' ');
+  return basis.charAt(0).toUpperCase() + basis.slice(1);
+}
+
+function waarde(o: RDF.Term, knopen: Set<string>): Waarde {
+  if (o.termType === 'Literal') {
+    if (o.datatype.value === NS.xsd + 'boolean') return { soort: 'janee', waarde: o.value === 'true' || o.value === '1' };
+    return { soort: 'tekst', waarde: alsTekst(o) };
+  }
+  if (knopen.has(o.value)) return { soort: 'knoop', waarde: lokaleNaam(o.value) };
+  return { soort: 'begrip', waarde: o.value };
+}
