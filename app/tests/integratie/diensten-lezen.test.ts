@@ -317,8 +317,12 @@ describe('3.5 eisen', () => {
       'Lengtecontrole',
       'Bereikcontrole',
       'Consistentiecontrole',
+      'Referentiecontrole',
     ]);
-    expect((await d.soortenControle(ex('dier_bestaat_in_register'))).map((s) => s.naam)).toEqual(['Referentiecontrole', 'Externe beoordeling']);
+    // DM-055: a Referentiecontrole tests a value from the message against the register,
+    // an Externe beoordeling the attribute of the external stream itself.
+    expect((await d.soortenControle(ex('diernummer'))).map((s) => s.naam)).toContain('Referentiecontrole');
+    expect((await d.soortenControle(ex('dier_bestaat_in_register'))).map((s) => s.naam)).toEqual(['Externe beoordeling']);
     expect(await d.soortenControle(ex('gemiddeld_gewicht_per_dier'))).toEqual([]);
   });
 
