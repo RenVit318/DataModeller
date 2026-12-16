@@ -1,0 +1,71 @@
+// What every screen of the workspace shares: the services, the navigation and the message
+// bar (PSA 8.2). Set once by Werkruimte.svelte through Svelte's context.
+import { getContext, setContext } from 'svelte';
+import type { Diensten, Dienstenlaag, Id, Onderdeel, Plek } from '../diensten';
+
+/** The services the screens use. The export is optional until the services provide it. */
+export type SchermDiensten = Dienstenlaag & Partial<Pick<Diensten, 'exportStatus' | 'exporteer'>>;
+
+/** The screens of the navigation, in the order of the work (PSA 8.3). */
+export type Scherm =
+  | 'overzicht'
+  | 'afspraak'
+  | 'stromen'
+  | 'gegevens'
+  | 'eisen'
+  | 'afleidingsregels'
+  | 'testgevallen'
+  | 'controle'
+  | 'exporteren';
+
+/** Where the workspace is: a screen, and on it a list (no id), a part or a new part. */
+export interface Navigatie {
+  scherm: Scherm;
+  /** The part shown, if not the list. */
+  soort?: Onderdeel;
+  id?: Id;
+  /** A new part of this kind, with values filled in beforehand (e.g. the tested attribute). */
+  nieuw?: { soort: Onderdeel; vooraf?: Record<string, string> };
+  /** Field to focus, from a message (PSA 8.9). */
+  veld?: string;
+}
+
+export interface Omgeving {
+  diensten: SchermDiensten;
+  gaNaar(n: Navigatie): void;
+  /** Go to the place of a message. */
+  gaNaarPlek(p: Plek): void;
+  /** Show a text in the message bar (PSA 8.2); read by screen readers without moving focus. */
+  meld(tekst: string): void;
+}
+
+const SLEUTEL = Symbol('datamodeller');
+
+export const zetOmgeving = (o: Omgeving): Omgeving => setContext(SLEUTEL, o);
+export const omgeving = (): Omgeving => getContext<Omgeving>(SLEUTEL);
+
+/** The screen on which a part is edited. */
+export const SCHERM_VAN: Record<Onderdeel, Scherm> = {
+  afspraak: 'afspraak',
+  stroom: 'stromen',
+  gegevensverzameling: 'gegevens',
+  attribuut: 'gegevens',
+  eis: 'eisen',
+  afleidingsregel: 'afleidingsregels',
+  testgeval: 'testgevallen',
+  testgegevens: 'testgevallen',
+  export: 'exporteren',
+};
+
+export function naarPlek(p: Plek): Navigatie {
+  const n: Navigatie = { scherm: SCHERM_VAN[p.soort] };
+  if (p.soort !== 'afspraak' && p.soort !== 'export') {
+    n.soort = p.soort;
+    n.id = p.id;
+  }
+  if (p.veld) n.veld = p.veld;
+  return n;
+}
+
+/** Text of an error for the message bar. */
+export const foutTekst = (e: unknown): string => (e instanceof Error ? e.message : String(e));

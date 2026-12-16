@@ -17,6 +17,7 @@ import { type Opslag, standaardOpslag } from './opslag';
 import { bewaarOpSchijf, leesBestanden } from './schijf';
 import { slug } from './schrijven';
 import { lokaleNaam, Specificatie } from './specificatie';
+import { eenheidSymbool } from './zinnen';
 import { t } from './termen';
 import { draaiTestgevallen } from './testen';
 import type {
@@ -526,7 +527,7 @@ function testgegevensFormulier(s: Specificatie, onderwerp: Id): TestFormulier {
             return extern && !a.input.some((x) => x.kanaal === 'Bericht') ? s.verwijzing(extern.iri) : null;
           })(),
         };
-        if (invoer.eenheid) veld.eenheid = lokaleNaam(invoer.eenheid);
+        if (invoer.eenheid) veld.eenheid = eenheidSymbool(invoer.eenheid);
         if (invoer.verwijstNaar) veld.kindGegevensverzameling = invoer.verwijstNaar;
         return veld;
       }),
