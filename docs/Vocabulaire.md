@@ -68,15 +68,17 @@ Niet gebruiken: `http://qudt.org/vocab/currency/` (`cur:`), dat QUDT heeft verva
 | Referentiecontrole | `sh:sparql` dat faalt als de opgevraagde waarde ontbreekt of onwaar is | Het attribuut uit de externe stroom |
 | Externe beoordeling | Een constraint op het attribuut uit de externe stroom (bijvoorbeeld `sh:in`) | Het attribuut uit de externe stroom |
 
-**Sjabloon Consistentiecontrole.** De app bindt elk gebruikt attribuut aan een variabele met de variabelenaam, en zet de vertaalde voorwaarde in een `FILTER (!( ... ))`:
+**Sjabloon Consistentiecontrole.** De app bindt elk gebruikt attribuut aan een variabele met de variabelenaam, en zet de vertaalde voorwaarde in een `FILTER (!COALESCE( ... , false))`:
 
 ```sparql
 SELECT $this ?value WHERE {
     $this $PATH ?value .
     $this ex:gemiddeld_gewicht_per_dier ?gemiddeld_gewicht_per_dier .
-    FILTER (!(?gemiddeld_gewicht_per_dier <= 1000))
+    FILTER (!COALESCE(?gemiddeld_gewicht_per_dier <= 1000, false))
 }
 ```
+
+Is de voorwaarde niet uit te rekenen, dan geldt ze als niet voldaan en geeft de eis een melding. Dat gebeurt bij delen door nul, bij een functie buiten haar domein (zoals `sqrt` of `ln` van een negatief getal) en bij een waarde die geen getal is. Zonder `COALESCE` telt SPARQL zo'n fout in `FILTER` als onwaar, en zou de eis stil slagen. De melding heeft de ernst en de tekst van de eis.
 
 Ontbreekt een gebruikt attribuut, dan geeft de eis geen resultaat. Dat is gewenst: steunt de eis op een gefaalde eis, dan is hij niet vastgesteld (PSA 4.7); ontbreekt het attribuut om een andere reden, dan meldt de definitie van dat attribuut het als het verplicht is.
 
