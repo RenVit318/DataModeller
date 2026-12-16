@@ -5,6 +5,7 @@
 import type * as RDF from '@rdfjs/types';
 import { draaiManifest, type Resultaat, type TestgevalUitkomst as KernUitkomst } from '../kern/manifest';
 import { dienstFout } from './fout';
+import type { Generatie } from '../kern/generator';
 import { genereerPakket } from './genereren';
 import type { Specificatie } from './specificatie';
 import { NS } from './termen';
@@ -62,12 +63,14 @@ function samenvatting(aantal: number, geslaagd: number, nietGedraaid: number): s
 /**
  * Run the test cases of `spec`: all, or those in `keuze.testgevallen` and those
  * about a requirement or rule in `keuze.onderwerpen` (API 3.8). `versie` is the
- * version of the specification the run uses.
+ * version of the specification the run uses. `gegenereerd` is the package to run on when
+ * the caller already made it, as the export does with the chosen version.
  */
 export async function draaiTestgevallen(
   spec: Specificatie,
   versie: number,
   keuze: { testgevallen?: Id[]; onderwerpen?: Id[] } = {},
+  gegenereerd?: Generatie,
 ): Promise<TestRun> {
   const bekend = new Set(spec.testgevallen.map((x) => x.iri));
   for (const id of keuze.testgevallen ?? []) if (!bekend.has(id)) throw dienstFout('onbekend-id', 'Onbekend testgeval.');
@@ -79,7 +82,7 @@ export async function draaiTestgevallen(
   const gekozen = (iri: Id, onderwerp: string | null) => alles || testgevallen.has(iri) || (onderwerp !== null && onderwerpen.has(onderwerp));
   if (spec.testgevallen.length === 0) return run(moment, versie, []);
 
-  const g = genereerPakket(spec);
+  const g = gegenereerd ?? genereerPakket(spec);
   if (!g.ok) {
     // Without a package nothing can run; each chosen test case says why.
     const reden = `Het testgeval kon niet draaien, want het pakket kan niet gemaakt worden: ${g.blokkades.map((b) => b.tekst).join(' ')}`;

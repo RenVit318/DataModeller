@@ -776,9 +776,15 @@ export interface Afhankelijkheid {
 
 | Functie | Invoer | Uitvoer | Scherm | Bouw |
 | --- | --- | --- | --- | --- |
-| `exportStatus` | — | `ExportStatus` | Exporteren | DM-006 |
-| `exporteer` | `versie: string` | `ExportUitkomst` | Exporteren | DM-006, DM-008 |
+| `exportStatus` | — | `ExportStatus` | Exporteren | DM-006, DM-041 |
+| `exporteer` | `versie: string` | `ExportUitkomst` | Exporteren | DM-006, DM-008, DM-041 |
 | `bewaarExport` | `uitkomst: Export` | — | Exporteren: bestanden naar de schijf | DM-009 |
+
+Zo werkt de export (DM-041):
+
+- `blokkades` zijn de meldingen met `blokkeertExport` (PSA 4.2, 4.6, 4.7), plus wat de generator weigert en nog geen melding heeft. `exporteer` voegt daar een versie zonder drie delen (PSA 5.4, sleutel `export-versie`) en elk testgeval dat niet slaagt (PSA 4.6, 8.8, sleutel `export-testgeval-...`) aan toe.
+- `exporteer` draait alle testgevallen op het pakket dat het exporteert, met de gekozen versie en de datum van vandaag. Kan het pakket niet gemaakt worden of is de versie ongeldig, dan is `testRun` `null`. De run wordt ook `laatsteTestRun`.
+- Na een geslaagde export zijn versie en datum die van de specificatie: `kop().versie` en `vorigeVersie` worden de geëxporteerde versie. Dat is een wijziging zoals elke andere: lokaal bewaard, met een `Wijziging` voor `export` en `afspraak`.
 
 ```ts
 export interface ExportStatus {
