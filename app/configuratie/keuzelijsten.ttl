@@ -1,0 +1,95 @@
+# Keuzelijsten van de app: grootheden, eenheden en NORA-dimensies (PSA 5, F2, B25, B30, B32).
+#
+# Alleen standaardtermen: QUDT voor grootheden en eenheden, DQV en SKOS voor de dimensies.
+# De naam in de keuzelijst is skos:prefLabel@nl, de uitleg skos:definition@nl. De volgorde
+# is alfabetisch op naam. Het symbool achter een getal in een zin staat in zinnen.ttl.
+#
+# VOORLOPIG. De NORA-IRI's en het aantal kwaliteitsattributen staan nog open (O1, DM-025).
+# Tot die tijd staan hier alleen de dimensies die de catalogus (dm:standaardDimensie) en het
+# voorbeeld Diertransport (dqv:inDimension) gebruiken, onder de plaatshouder van het voorbeeld.
+# Het voorbeeld verwijst nog naar hoofddimensies; daarom is een hoofddimensie ook te kiezen.
+# Waardelijsten staan niet hier: de app leest de SKOS-lijsten in waardelijsten/.
+
+@prefix skos:         <http://www.w3.org/2004/02/skos/core#> .
+@prefix dqv:          <http://www.w3.org/ns/dqv#> .
+@prefix qudt:         <http://qudt.org/schema/qudt/> .
+@prefix quantitykind: <http://qudt.org/vocab/quantitykind/> .
+@prefix unit:         <http://qudt.org/vocab/unit/> .
+@prefix nora:         <https://example.org/nora-placeholder#> .
+
+# --- Grootheden -----------------------------------------------------------------------------
+
+quantitykind:Mass a qudt:QuantityKind ;
+    skos:prefLabel "Massa"@nl ;
+    skos:definition "Hoe zwaar iets is, zoals een gewicht."@nl .
+
+quantitykind:Length a qudt:QuantityKind ;
+    skos:prefLabel "Lengte"@nl ;
+    skos:definition "Een afstand of maat in één richting."@nl .
+
+quantitykind:Area a qudt:QuantityKind ;
+    skos:prefLabel "Oppervlakte"@nl ;
+    skos:definition "De grootte van een vlak."@nl .
+
+quantitykind:Volume a qudt:QuantityKind ;
+    skos:prefLabel "Volume"@nl ;
+    skos:definition "Hoeveel ruimte iets inneemt."@nl .
+
+quantitykind:Time a qudt:QuantityKind ;
+    skos:prefLabel "Tijdsduur"@nl ;
+    skos:definition "Hoe lang iets duurt."@nl .
+
+quantitykind:Temperature a qudt:QuantityKind ;
+    skos:prefLabel "Temperatuur"@nl ;
+    skos:definition "Hoe warm of koud iets is."@nl .
+
+quantitykind:DimensionlessRatio a qudt:QuantityKind ;
+    skos:prefLabel "Verhouding"@nl ;
+    skos:definition "Een deel van een geheel, zoals een percentage."@nl .
+
+quantitykind:Currency a qudt:QuantityKind ;
+    skos:prefLabel "Valuta"@nl ;
+    skos:definition "Geld, in een munteenheid (B30). Hoort bij het datatype Bedrag."@nl .
+
+# --- Eenheden -------------------------------------------------------------------------------
+
+unit:KiloGM   a qudt:Unit ; qudt:hasQuantityKind quantitykind:Mass ; skos:prefLabel "kilogram (kg)"@nl .
+unit:GM       a qudt:Unit ; qudt:hasQuantityKind quantitykind:Mass ; skos:prefLabel "gram (g)"@nl .
+unit:TONNE    a qudt:Unit ; qudt:hasQuantityKind quantitykind:Mass ; skos:prefLabel "ton (t)"@nl .
+unit:M        a qudt:Unit ; qudt:hasQuantityKind quantitykind:Length ; skos:prefLabel "meter (m)"@nl .
+unit:KiloM    a qudt:Unit ; qudt:hasQuantityKind quantitykind:Length ; skos:prefLabel "kilometer (km)"@nl .
+unit:CentiM   a qudt:Unit ; qudt:hasQuantityKind quantitykind:Length ; skos:prefLabel "centimeter (cm)"@nl .
+unit:M2       a qudt:Unit ; qudt:hasQuantityKind quantitykind:Area ; skos:prefLabel "vierkante meter (m²)"@nl .
+unit:M3       a qudt:Unit ; qudt:hasQuantityKind quantitykind:Volume ; skos:prefLabel "kubieke meter (m³)"@nl .
+unit:L        a qudt:Unit ; qudt:hasQuantityKind quantitykind:Volume ; skos:prefLabel "liter (l)"@nl .
+unit:SEC      a qudt:Unit ; qudt:hasQuantityKind quantitykind:Time ; skos:prefLabel "seconde (s)"@nl .
+unit:MIN      a qudt:Unit ; qudt:hasQuantityKind quantitykind:Time ; skos:prefLabel "minuut (min)"@nl .
+unit:HR       a qudt:Unit ; qudt:hasQuantityKind quantitykind:Time ; skos:prefLabel "uur"@nl .
+unit:DAY      a qudt:Unit ; qudt:hasQuantityKind quantitykind:Time ; skos:prefLabel "dag"@nl .
+unit:DEG_C    a qudt:Unit ; qudt:hasQuantityKind quantitykind:Temperature ; skos:prefLabel "graad Celsius (°C)"@nl .
+unit:PERCENT  a qudt:Unit ; qudt:hasQuantityKind quantitykind:DimensionlessRatio ; skos:prefLabel "procent (%)"@nl .
+unit:PPM      a qudt:Unit ; qudt:hasQuantityKind quantitykind:DimensionlessRatio ; skos:prefLabel "deeltjes per miljoen (ppm)"@nl .
+unit:CCY_EUR  a qudt:Unit ; qudt:hasQuantityKind quantitykind:Currency ; skos:prefLabel "euro"@nl .
+
+# --- NORA: hoofddimensies (dqv:Category) en kwaliteitsattributen (dqv:Dimension) -------------
+
+nora:Compleetheid a dqv:Category ;
+    skos:prefLabel "Compleetheid"@nl ;
+    skos:definition "Of alle gegevens die er moeten zijn, er ook zijn."@nl .
+
+nora:Consistentie a dqv:Category ;
+    skos:prefLabel "Consistentie"@nl ;
+    skos:definition "Of gegevens niet met elkaar in strijd zijn."@nl .
+
+nora:Juistheid a dqv:Category ;
+    skos:prefLabel "Juistheid"@nl ;
+    skos:definition "Of gegevens overeenkomen met de werkelijkheid."@nl .
+
+nora:Plausibiliteit a dqv:Category ;
+    skos:prefLabel "Plausibiliteit"@nl ;
+    skos:definition "Of gegevens aannemelijk zijn."@nl .
+
+nora:ClassificatieJuistheid a dqv:Dimension ;
+    dqv:inCategory nora:Juistheid ;
+    skos:prefLabel "Juistheid van classificatie"@nl ;
+    skos:definition "Of een gegeven in de juiste klasse of categorie is ingedeeld."@nl .

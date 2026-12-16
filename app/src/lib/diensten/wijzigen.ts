@@ -37,6 +37,7 @@ import {
   zetLijst,
   zetTekst,
 } from './schrijven';
+import { waardelijst } from './keuzelijsten';
 import { lijst, sjabloon, sjabloonNaam, vulIn } from './sjablonen';
 import { iriNaarPad, lokaleNaam, padNaarIri, type Specificatie } from './specificatie';
 import { NS, t } from './termen';
@@ -311,6 +312,9 @@ function schrijfAttribuut(s: Specificatie, id: string, def: string, invoer: Attr
 
   // The definition as a property shape: datatype or class, cardinality, judgement.
   const houders = s.spec.getSubjects(t('sh', 'property'), def, null);
+  // Concepts of a list the app does not know (from an imported package) stay as they were.
+  const oudeBron = s.spec.getObjects(def, t('dct', 'source'), null)[0]?.value;
+  const oudeBegrippen = leesLijst(s.spec, s.spec.getObjects(def, t('sh', 'in'), null)[0]);
   verwijderBron(s.spec, def);
   for (const h of houders) voegToe(s.spec, h, t('sh', 'property'), iri(def));
   voegToe(s.spec, def, t('rdf', 'type'), t('sh', 'PropertyShape'));
@@ -322,7 +326,10 @@ function schrijfAttribuut(s: Specificatie, id: string, def: string, invoer: Attr
     voegToe(s.spec, def, t('sh', 'nodeKind'), t('sh', 'IRI'));
   }
   if (invoer.datatype === 'waardelijst' && invoer.waardelijst) {
-    // The concepts of the list (sh:in) come with the value lists of the app, which are not there yet.
+    // PSA 4.1: sh:in with the concepts of the skos:ConceptScheme, and dct:source to the list.
+    const lijst = waardelijst(invoer.waardelijst);
+    const begrippen = lijst ? lijst.begrippen.map((b) => iri(b.id)) : oudeBron === invoer.waardelijst ? (oudeBegrippen as RDF.Quad_Object[]) : [];
+    if (begrippen.length > 0) zetLijst(s.spec, def, t('sh', 'in'), begrippen);
     voegToe(s.spec, def, t('dct', 'source'), iri(invoer.waardelijst));
   }
   if (invoer.verplicht) voegToe(s.spec, def, t('sh', 'minCount'), getypt('1', 'integer'));
