@@ -2,6 +2,7 @@
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type Bestanden, type Dienstenlaag, type EisInvoer, geheugenOpslag, isDienstFout, maakDiensten, specificatieVan, type Wijziging } from '../../src/lib/diensten';
+import { hernoem } from '../../src/lib/diensten/schrijven';
 import { leesMap } from '../bestanden';
 
 const alles = leesMap(fileURLToPath(new URL('../../../voorbeelden/diertransport/', import.meta.url)));
@@ -190,6 +191,54 @@ describe('variabelenaam wijzigen (PSA 4.1)', () => {
     expect(uit.meldingen[0]?.tekst).toMatch(/al in gebruik/);
     expect(uit.aangepast).toEqual([]);
     expect((await d.leesAttribuut(ex('totaalgewicht'))).variabelenaam).toBe('totaalgewicht');
+  });
+
+  it('weigert value en this: de sjablonen gebruiken $this en ?value al (DM-042)', async () => {
+    for (const naam of ['value', 'this']) {
+      const bekeken = await d.bekijkVariabelenaam(ex('totaalgewicht'), naam);
+      expect(bekeken.geldig).toBe(false);
+      expect(bekeken.meldingen[0]?.tekst).toMatch(/gereserveerd/);
+      expect((await d.wijzigVariabelenaam(ex('totaalgewicht'), naam)).aangepast).toEqual([]);
+    }
+    expect((await d.leesAttribuut(ex('totaalgewicht'))).variabelenaam).toBe('totaalgewicht');
+    const nieuw = await d.maakAttribuut({ ...(await d.leesAttribuut(ex('totaalgewicht'))).invoer, naam: 'Value' });
+    expect((await d.leesAttribuut(nieuw.id)).variabelenaam).toBe('value_waarde');
+  });
+
+  it('werkt met een ander prefix dan ex: voor de namespace (DM-042)', async () => {
+    const dt: Bestanden = Object.fromEntries(
+      Object.entries(pakket).map(([p, x]) => [p, typeof x === 'string' ? x.replace(/(?<![\w-])ex:/g, 'dt:').replace(/sh:prefix "ex"/g, 'sh:prefix "dt"') : x]),
+    );
+    const e = maakDiensten();
+    await e.openPakket(dt, (werkbestand ?? '').replace(/(?<![\w-])ex:/g, 'dt:'));
+    expect((await e.draaiTestgevallen()).geslaagd).toBe(9);
+    const uit = await e.wijzigVariabelenaam(ex('totaalgewicht'), 'totaal_gewicht');
+    expect(uit.meldingen).toEqual([]);
+    const s = specificatieVan(e);
+    const sparql = [...(s?.spec.getQuads(null, null, null, null) ?? [])]
+      .filter((q) => q.predicate.value.endsWith('#select') || q.predicate.value.endsWith('#construct'))
+      .map((q) => q.object.value)
+      .join('\n');
+    expect(sparql).toMatch(/dt:totaal_gewicht/);
+    expect(sparql).not.toMatch(/dt:totaalgewicht(?![\w-])/);
+    expect((await e.controleer()).meldingen).toEqual([]);
+    expect((await e.draaiTestgevallen()).geslaagd).toBe(9);
+  });
+
+  it('weigert te hernoemen als het attribuut buiten de namespace van de specificatie valt (DM-042)', async () => {
+    const s = specificatieVan(d);
+    if (!s) throw new Error('geen specificatie');
+    const vreemd = 'https://example.org/anders#totaalgewicht';
+    for (const store of [s.spec, s.manifest, s.werkbestand, ...s.data.values()]) hernoem(store, ex('totaalgewicht'), vreemd);
+    s.indexeer();
+    const bekeken = await d.bekijkVariabelenaam(vreemd, 'totaal_gewicht');
+    expect(bekeken.geldig).toBe(false);
+    expect(bekeken.meldingen[0]?.tekst).toMatch(/buiten de namespace/);
+    const uit = await d.wijzigVariabelenaam(vreemd, 'totaal_gewicht');
+    expect(uit.meldingen[0]?.tekst).toMatch(/buiten de namespace/);
+    expect(s.attributen.has(vreemd)).toBe(true);
+    expect(s.attributen.has(ex('totaal_gewicht'))).toBe(false);
+    expect(s.attributen.has('https://example.org/anders#totaal_gewicht')).toBe(false);
   });
 });
 

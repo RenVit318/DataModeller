@@ -23,8 +23,15 @@ export type Operator = 'or' | 'and' | Vergelijker | '+' | '-' | '*' | '/' | '^';
 export const FUNCTIENAMEN = ['sqrt', 'sin', 'cos', 'tan', 'ln', 'log', 'exp', 'abs', 'round', 'floor', 'ceil'] as const;
 export type Functienaam = (typeof FUNCTIENAMEN)[number];
 
-/** Words that are not valid variable names (Vocabulaire 4.1). */
-export const GERESERVEERD: readonly string[] = [...FUNCTIENAMEN, 'pi', 'and', 'or', 'not'];
+/**
+ * Names the SHACL-SPARQL around a formula already uses: `$this` (the focus node; in SPARQL
+ * `$this` and `?this` are the same variable) and `?value` (the tested value in the templates,
+ * `$this $PATH ?value`). A variable with one of these names would bind the wrong value.
+ */
+export const SJABLOONNAMEN = ['value', 'this'] as const;
+
+/** Words that are not valid variable names (Vocabulaire 4.1, plus the template names above). */
+export const GERESERVEERD: readonly string[] = [...FUNCTIENAMEN, 'pi', 'and', 'or', 'not', ...SJABLOONNAMEN];
 
 /** A syntax error, in plain Dutch, with the 0-based position in the input. */
 export interface Formulefout {
@@ -296,6 +303,9 @@ class Parser {
         return plaats({ soort: 'constante', naam: 'pi' }, t.positie);
       }
       if ((FUNCTIENAMEN as readonly string[]).includes(t.tekst)) return this.functie();
+      if ((SJABLOONNAMEN as readonly string[]).includes(t.tekst)) {
+        throw new FormuleFout(`"${t.tekst}" is gereserveerd: de controle gebruikt die naam zelf. Geef het attribuut een andere variabelenaam.`, t.positie);
+      }
       if (GERESERVEERD.includes(t.tekst)) {
         throw new FormuleFout(`"${t.tekst}" staat hier verkeerd: het is een gereserveerd woord, geen getal of naam.`, t.positie);
       }

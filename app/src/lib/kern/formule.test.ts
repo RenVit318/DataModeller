@@ -127,6 +127,12 @@ describe('grammatica (Vocabulaire 4.1), per regel', () => {
       expect(ontleedFormule(`${w} + 1`).ok).toBe(false);
     }
     expect(ontleedVoorwaarde('not').ok).toBe(false);
+    for (const w of ['value', 'this']) {
+      expect(GERESERVEERD).toContain(w);
+      expect(fout(ontleedFormule(`${w} * 2`)).melding).toMatch(/gereserveerd: de controle gebruikt die naam zelf/);
+      expect(fout(ontleedVoorwaarde(`a < ${w}`)).melding).toMatch(/gereserveerd/);
+    }
+    expect(f('values + this_x')).toBe('?values + ?this_x');
     expect(GERESERVEERD).toEqual(expect.arrayContaining(['pi', 'and', 'or', 'not', 'sqrt', 'ceil']));
   });
 
