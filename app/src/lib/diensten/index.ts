@@ -17,9 +17,11 @@ import { type Opslag, standaardOpslag } from './opslag';
 import { bewaarOpSchijf, leesBestanden } from './schijf';
 import { slug } from './schrijven';
 import { lokaleNaam, Specificatie } from './specificatie';
+import { samenvattingAfhankelijkheden, waaromBerekend } from './teksten';
 import { t } from './termen';
 import { draaiTestgevallen } from './testen';
 import type {
+  Afgeleid,
   Afhankelijkheid,
   Aanvulling,
   DatatypeKeuze,
@@ -453,6 +455,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
       };
     }),
     afhankelijkheden: lees((s) => afhankelijkheden(s)),
+    samenvattingAfhankelijkheden: lees((s) => samenvattingAfhankelijkheden(afhankelijkheden(s))),
   };
   intern.set(diensten, () => spec);
   return diensten;
@@ -535,21 +538,25 @@ function testgegevensFormulier(s: Specificatie, onderwerp: Id): TestFormulier {
   return { startGegevensverzameling: start, perGegevensverzameling, eisen: eisen.map((e) => s.verwijzing(e)) };
 }
 
-/** The dependencies tab (API 3.9, F6). */
+/**
+ * The dependencies tab (API 3.9, F6). Besides the facts in standard terms (`sh:condition`,
+ * `dct:requires`), a requirement or rule supports on the rules that compute an attribute it
+ * tests or reads, because those rules run first (PSA 4.7, `sh:order`); what supports on an
+ * entry is the inverse, so the list and its summary agree.
+ */
 function afhankelijkheden(s: Specificatie): Afhankelijkheid[] {
   const steuntOp = new Map<string, Verwijzing[]>();
   const waarom = new Map<string, string>();
+  const voeg = (x: string, a: Afgeleid<Verwijzing[]>, gelezen: string[]) => {
+    const regels = [...new Set(gelezen.flatMap((g) => s.regelsVoor(g)))].filter((r) => r !== x && !a.waarde.some((v) => v.id === r));
+    steuntOp.set(x, [...a.waarde, ...regels.map((r) => s.verwijzing(r))]);
+    waarom.set(x, regels.length ? `${a.waarom} ${waaromBerekend(regels.map((r) => s.verwijzing(r).naam))}` : a.waarom);
+  };
   for (const e of s.eisen.keys()) {
-    const a = s.leesEis(e).afgeleid.voorliggendeEisen;
-    steuntOp.set(e, a.waarde);
-    waarom.set(e, a.waarom);
+    const pad = s.eisen.get(e)?.pad;
+    voeg(e, s.leesEis(e).afgeleid.voorliggendeEisen, [...(pad ? [pad] : []), ...s.gebruikteAttributen(e)]);
   }
-  for (const r of s.regels) {
-    const a = s.leesAfleidingsregel(r).afgeleid.voorwaarden;
-    steuntOp.set(r, a.waarde);
-    waarom.set(r, a.waarom);
-  }
-  // A definition stands for its attribute; a rule that computes it also supports what uses it.
+  for (const r of s.regels) voeg(r, s.leesAfleidingsregel(r).afgeleid.voorwaarden, s.analyse.leest.get(r) ?? []);
   return [...steuntOp.keys()].map((x) => ({
     regel: s.verwijzing(x),
     steuntOp: { waarde: steuntOp.get(x) ?? [], waarom: waarom.get(x) ?? '' },

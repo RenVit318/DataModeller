@@ -745,8 +745,11 @@ export interface TestgevalGroep {
 | --- | --- | --- | --- | --- |
 | `controleer` | — | `Controle` | Controle: tabblad Meldingen; kopbalk | Diensten (metashapes DM-004) |
 | `afhankelijkheden` | — | `Afhankelijkheid[]` | Controle: tabblad Afhankelijkheden (F6) | DM-007 |
+| `samenvattingAfhankelijkheden` | — | `string` | Controle: tabblad Afhankelijkheden, tekst boven de lijst (PSA 7) | DM-044 |
 
 Het tabblad Testuitkomsten gebruikt `laatsteTestRun` (3.8).
+
+`samenvattingAfhankelijkheden` vat de lijst van `afhankelijkheden` samen, bijvoorbeeld "3 eisen en 1 afleidingsregel. 3 steunen op een andere eis, definitie of afleidingsregel; 1 steunt nergens op. Op Aantal dieren binnen bereik steunen de meeste eisen en regels: 2. Er is geen kringloop." In `Afhankelijkheid.steuntOp` staan naast de condities en `dct:requires` ook de afleidingsregels die een attribuut berekenen dat de eis of regel toetst of leest, omdat die eerst draaien (PSA 4.7); `steunenErop` is daar het omgekeerde van.
 
 ```ts
 export interface Controle {
@@ -895,6 +898,7 @@ export interface Diensten {
   // 3.9 Controle
   controleer(): Promise<Controle>;
   afhankelijkheden(): Promise<Afhankelijkheid[]>;
+  samenvattingAfhankelijkheden(): Promise<string>;
 
   // 3.10 Exporteren
   exportStatus(): Promise<ExportStatus>;

@@ -201,12 +201,41 @@ describe('afhankelijkheden en kringlopen (PSA 4.7)', () => {
     expect(kringloop.every((m) => m.blokkeertExport)).toBe(true);
     const afh = await d.afhankelijkheden();
     expect(afh.find((a) => a.regel.id === uit.id)?.meldingen).toHaveLength(1);
+    expect(await d.samenvattingAfhankelijkheden()).toContain('Gemiddeld gewicht per dier en Aantal terug zitten in een kringloop; dat blokkeert de export.');
   });
 
   it('afhankelijkheden geeft per eis en regel waar ze op steunen, en andersom', async () => {
     const afh = await d.afhankelijkheden();
     const aantal = afh.find((a) => a.regel.id === ex('eis-aantal-dieren'));
     expect(aantal?.steunenErop.map((x) => x.id).sort()).toEqual([ex('afl-gemiddeld-gewicht'), ex('eis-gewicht-per-dier')].sort());
+  });
+
+  it('een eis of regel steunt ook op de regel die berekent wat hij toetst of leest (PSA 4.7, DM-044)', async () => {
+    const afh = await d.afhankelijkheden();
+    const regel = afh.find((a) => a.regel.id === ex('afl-gemiddeld-gewicht'));
+    expect(regel?.steunenErop.map((x) => x.id)).toEqual([ex('eis-gewicht-per-dier')]);
+    const eis = afh.find((a) => a.regel.id === ex('eis-gewicht-per-dier'));
+    expect(eis?.steuntOp.waarde.map((x) => x.id)).toContain(ex('afl-gemiddeld-gewicht'));
+    expect(eis?.steuntOp.waarom).toContain('eerst berekend met de afleidingsregel Gemiddeld gewicht per dier');
+    // steunenErop is exactly the inverse of steuntOp.
+    for (const a of afh)
+      expect(a.steunenErop.map((x) => x.id).sort()).toEqual(afh.filter((b) => b.steuntOp.waarde.some((v) => v.id === a.regel.id)).map((b) => b.regel.id).sort());
+  });
+
+  it('samenvattingAfhankelijkheden klopt met de lijst van het voorbeeld Diertransport (DM-044)', async () => {
+    const afh = await d.afhankelijkheden();
+    const tekst = await d.samenvattingAfhankelijkheden();
+    expect(tekst).toBe(
+      '3 eisen en 1 afleidingsregel. 3 steunen op een andere eis, definitie of afleidingsregel; 1 steunt nergens op. ' +
+        'Op Aantal dieren binnen bereik steunen de meeste eisen en regels: 2. Er is geen kringloop.',
+    );
+    // The numbers in the text, computed from the list itself.
+    const regels = afh.filter((a) => a.regel.soort === 'afleidingsregel').length;
+    const steunt = afh.filter((a) => a.steuntOp.waarde.length > 0).length;
+    const meest = Math.max(...afh.map((a) => a.steunenErop.length));
+    const naam = afh.find((a) => a.steunenErop.length === meest)?.regel.naam;
+    expect([afh.length - regels, regels, steunt, afh.length - steunt, meest]).toEqual([3, 1, 3, 1, 2]);
+    expect(tekst).toContain(`Op ${naam} steunen`);
   });
 });
 

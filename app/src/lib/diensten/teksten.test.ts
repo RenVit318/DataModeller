@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { samenvattingRollen } from './teksten';
+import { samenvattingAfhankelijkheden, samenvattingRollen, waaromBerekend } from './teksten';
 
 describe('samenvattingRollen (PSA 7: elke visualisatie heeft een korte tekst)', () => {
   it('telt de rollen in de volgorde van PSA 4.2 en noemt externe stromen', () => {
@@ -27,5 +27,33 @@ describe('samenvattingRollen (PSA 7: elke visualisatie heeft een korte tekst)', 
 
   it('zegt het als er nog geen attributen zijn', () => {
     expect(samenvattingRollen([])).toBe('Er zijn nog geen attributen.');
+  });
+});
+
+describe('samenvattingAfhankelijkheden (PSA 7, 8.7; DM-044)', () => {
+  const rij = (naam: string, soort: string, op: number, erop: number, kringloop = false) => ({
+    regel: { soort, naam },
+    steuntOp: { waarde: Array.from({ length: op }) },
+    steunenErop: Array.from({ length: erop }),
+    meldingen: kringloop ? [{ sleutel: 'kringloop-x' }] : [{ sleutel: 'iets-anders' }],
+  });
+
+  it('zegt het als er nog niets is', () => {
+    expect(samenvattingAfhankelijkheden([])).toBe('Er zijn nog geen eisen of afleidingsregels.');
+  });
+
+  it('telt in enkelvoud en noemt geen meest gebruikte als niets ergens op steunt', () => {
+    expect(samenvattingAfhankelijkheden([rij('A', 'eis', 0, 0)])).toBe('1 eis. 1 steunt nergens op. Er is geen kringloop.');
+  });
+
+  it('noemt gelijke meest gebruikte samen en de kringloop met namen', () => {
+    expect(
+      samenvattingAfhankelijkheden([rij('R1', 'afleidingsregel', 1, 1, true), rij('R2', 'afleidingsregel', 1, 1, true)]),
+    ).toBe('2 afleidingsregels. 2 steunen op een andere eis, definitie of afleidingsregel. Op R1 en R2 steunen de meeste eisen en regels: elk 1. R1 en R2 zitten in een kringloop; dat blokkeert de export.');
+  });
+
+  it('waaromBerekend noemt de regel of regels', () => {
+    expect(waaromBerekend(['R'])).toBe('Een attribuut dat hij gebruikt, wordt eerst berekend met de afleidingsregel R.');
+    expect(waaromBerekend(['R', 'S'])).toBe('Attributen die hij gebruikt, worden eerst berekend met de afleidingsregels R en S.');
   });
 });
