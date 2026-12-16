@@ -12,7 +12,6 @@ Beheer: procesmanager · Stand: 16 december 2026 · Doel: PoC (PSA hoofdstuk 1)
 
 | Nr | Werkpakket | Rol | Prio | Na | Klaar als | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| DM-001 | Eerste technische test: N3.js, Comunica (met `math:`-extensiefuncties) en shacl-engine (met SPARQL-module) voeren het voorbeeld Diertransport uit, inclusief de afleidingsregel met `sh:condition` | Kernontwikkelaar | 1 | | Alle testgevallen in `voorbeelden/diertransport/tests/manifest.ttl` geven in Node en in de browser dezelfde uitkomst als `tools/conformiteit.py`; kort rapport in `docs/adr/` met wat wel en niet werkte en het antwoord op O2 | Open |
 | DM-003 | App-opzet in `app/`: Vite, Svelte, TypeScript strikt, lint, unittests, integratietest op het voorbeeld, in CI | Kernontwikkelaar | 2 | DM-001 | Lege app start lokaal; tests draaien in CI; ADR voor bouwgereedschap en testframework | Open |
 | DM-004 | App-configuratie: catalogus van soorten controle (PoC-soorten), metashapes voor de consistentiecheck van PSA 4.2, en de sjabloonnotatie voor de generator | Architect | 2 | | Metashapes geven op het voorbeeld geen meldingen en op een bewust fout voorbeeld de juiste meldingen | Open |
 | DM-005 | Formuleparser volgens de grammatica, met vertaling naar SPARQL en lijst van gebruikte variabelen | Kernontwikkelaar | 2 | DM-003 | Tests per grammaticaregel en per regel van de vertaaltabel; decimale komma en puntkomma werken | Open |
@@ -28,7 +27,8 @@ Beheer: procesmanager · Stand: 16 december 2026 · Doel: PoC (PSA hoofdstuk 1)
 | DM-015 | Testgevallen per PoC-soort controle (formaat, lengte, bereik, consistentie, referentie, externe beoordeling) met randgevallen | Tester | 2 | DM-004 | Manifest uitgebreid; `tools/conformiteit.py` slaagt | Open |
 | DM-016 | NORA-IRI's en aantallen (O1), QUDT-valuta (O5), Aquo in RDF (O7), keuze over DPROD (O3) | Architect | 3 | | Voorstel-PR aan Rens | Open |
 | DM-017 | Meting N4 en N1 | Tester | 4 | DM-014 | Gemeten tijden bij de omvang uit N4 en een leeg netwerklog | Open |
-| DM-018 | GitHub-regels: ruleset op `main`, verplichte checks, PR-poort met automatisch mergen van routinewerk, PR-sjabloon | Architect | 1 | | Ruleset actief; `pr-poort` geeft op routine-PR's groen en op gevoelige PR's rood met reden; ADR 0002 | Open |
+| DM-019 | `requirements.txt` vastzetten op exacte versies voor de referentie-engine (bevinding DM-002, open punt DM-018) | Kernontwikkelaar | 3 | | `conformiteit` draait in CI met vastgezette versies en slaagt; Dependabot houdt ze bij | Open |
+| DM-020 | Beoordelen of PSA hoofdstuk 6 de eigen `sh:sparql`-validatie met `math:` moet noemen (antwoord O2 uit DM-001, ADR 0001) | Architect | 2 | | Voorstel-PR aan Rens, of korte notitie in ADR 0001 dat de PSA niet hoeft te veranderen | Open |
 
 ## Na de PoC
 
@@ -44,5 +44,7 @@ Beheer: procesmanager · Stand: 16 december 2026 · Doel: PoC (PSA hoofdstuk 1)
 
 | Nr | Werkpakket | Getoetst |
 | --- | --- | --- |
+| DM-001 | Eerste technische test: N3.js, Comunica (met `math:`) en shacl-engine voeren het voorbeeld Diertransport uit | PR [#3](https://github.com/RenVit318/DataModeller/pull/3): 9 van 9 testgevallen gelijk aan `tools/conformiteit.py` in Node (`npm run test:node`) en headless Chromium (`npm run test:browser`); mutatietest zonder `sh:condition` geeft dezelfde extra waarschuwing als pySHACL; rapport en antwoord op O2 in `docs/adr/0001-eerste-technische-test.md`. Browsertest in CI volgt in DM-003 |
+| DM-018 | GitHub-regels: ruleset op `main`, verplichte checks, PR-poort, PR-sjabloon | PR [#4](https://github.com/RenVit318/DataModeller/pull/4), ADR 0002. Ruleset "main beschermen" actief (API: `enforcement: active`, verplicht `referentie-engine` en `pr-poort`, alleen squash); auto-merge aan. `pr-poort` groen op routine-PR #2 (run [49770288561](https://github.com/RenVit318/DataModeller/actions/runs/49770288561)) en rood met reden "Wijzigt CI" op Dependabot-PR #5 (run [49770286841](https://github.com/RenVit318/DataModeller/actions/runs/49770286841)); 17 unittests van de poort slagen |
 | DM-002 | Controleer de GitHub Action voor de referentie-engine | Run [49763530883](https://github.com/RenVit318/DataModeller/actions/runs/49763530883) op `main` (fae523d) groen: 9 van 9 testgevallen, geen `dm:`-termen in pakketten; mutatietests lokaal: zonder `sh:condition` en met een `dm:`-term in `pakket.ttl` faalt de workflowstap |
 | — | Referentievoorbeeld Diertransport en `tools/conformiteit.py` (opgezet bij de start) | 9 van 9 testgevallen zoals verwacht in pySHACL; mutatietest: zonder `sh:condition` verschijnt de gewichtsmelding bij 600 dieren wel |
