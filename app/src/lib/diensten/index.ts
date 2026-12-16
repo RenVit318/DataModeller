@@ -1,15 +1,20 @@
 // The services layer (PSA 5, docs/API.md): the only entry point for the presentation layer.
 // DM-022 delivers the read side: opening a package and the functions that read it.
 // The change functions, `bekijk*`, the metashapes and the messages follow in the next
-// package; storage (DM-009) and export (DM-006) in their own. DM-008 adds the test runner.
+// package; export (DM-006) in its own. DM-008 adds the test runner. DM-009 adds local
+// storage (opslag.ts, momentopname.ts) and the files from and to disk (schijf.ts).
 import { alsSoortControle, leesCatalogus } from './catalogus';
 import { dienstFout } from './fout';
+import { momentopname } from './momentopname';
+import { type Opslag, standaardOpslag } from './opslag';
+import { bewaarOpSchijf, leesBestanden } from './schijf';
 import { Specificatie } from './specificatie';
 import { draaiTestgevallen } from './testen';
 import type { DatatypeKeuze, Diensten, TestgevalGroep, TestRun, Wijziging } from './typen';
 
 export type * from './typen';
 export { isDienstFout } from './fout';
+export { geheugenOpslag, indexedDbOpslag, type Opslag } from './opslag';
 
 /** The functions of `Diensten` this package delivers. */
 export type Leesdiensten = Pick<
@@ -40,7 +45,18 @@ export type Leesdiensten = Pick<
   | 'leesTestgeval'
   | 'draaiTestgevallen'
   | 'laatsteTestRun'
+  | 'recenteSpecificaties'
+  | 'openRecent'
+  | 'leesBestanden'
+  | 'bewaarExport'
 >;
+
+export interface DienstenOpties {
+  /** Where specifications are kept; default IndexedDB (memory where the browser has none). */
+  opslag?: Opslag;
+  /** The clock, for `laatstGeopend`. */
+  nu?: () => Date;
+}
 
 /** The datatypes of PSA 4.1, with the names of its first column. */
 export const DATATYPEN: DatatypeKeuze[] = [
@@ -58,9 +74,14 @@ export const DATATYPEN: DatatypeKeuze[] = [
   { code: 'verwijzing', naam: 'Verwijzing naar gegeven', uitleg: 'Een verwijzing naar een gegeven in een andere gegevensverzameling.' },
 ];
 
-export function maakDiensten(): Leesdiensten {
+export function maakDiensten(opties: DienstenOpties = {}): Leesdiensten {
   const catalogus = leesCatalogus();
+  const opslag = opties.opslag ?? standaardOpslag();
+  const nu = opties.nu ?? (() => new Date());
   let spec: Specificatie | null = null;
+  /** Id of the open specification in local storage. */
+  let opslagId: string | null = null;
+  let blijvendGevraagd = false;
   let versie = 0;
   let laatsteRun: TestRun | null = null;
   const luisteraars = new Set<(w: Wijziging) => void>();
@@ -87,19 +108,70 @@ export function maakDiensten(): Leesdiensten {
     async (...a: A): Promise<R> =>
       f(huidig(), ...a);
 
+  /**
+   * Keep a specification locally (API 1 point 9). Called after opening and, from DM-023 on,
+   * after every change, before its promise resolves (API 1 point 4).
+   */
+  const bewaar = async (s: Specificatie, id: string | null = opslagId): Promise<void> => {
+    if (id === null) throw dienstFout('geen-specificatie', 'Er is geen specificatie geopend.');
+    try {
+      await opslag.bewaar({ id, naam: s.kop().naam, laatstGeopend: nu().toISOString(), ...momentopname(s) });
+    } catch (e) {
+      throw dienstFout('opslag', `De specificatie is niet lokaal bewaard: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    if (!blijvendGevraagd) {
+      blijvendGevraagd = true;
+      // Not awaited: a browser may ask the user, and saving does not depend on the answer.
+      void opslag.vraagBlijvend().catch(() => false);
+    }
+  };
+  /** Make a specification the open one and tell the listeners that everything changed. */
+  const wordtOpen = (nieuw: Specificatie, id: string): void => {
+    spec = nieuw;
+    opslagId = id;
+    versie += 1;
+    laatsteRun = null;
+    const w: Wijziging = {
+      versie,
+      onderdelen: ['afspraak', 'stroom', 'gegevensverzameling', 'attribuut', 'eis', 'afleidingsregel', 'testgeval', 'testgegevens', 'export'],
+      ids: [],
+    };
+    for (const l of luisteraars) l(w);
+  };
+
   return {
     async openPakket(pakket, werkbestand) {
       const nieuw = new Specificatie(pakket, werkbestand, catalogus);
-      spec = nieuw;
-      versie += 1;
-      laatsteRun = null;
-      const w: Wijziging = {
-        versie,
-        onderdelen: ['afspraak', 'stroom', 'gegevensverzameling', 'attribuut', 'eis', 'afleidingsregel', 'testgeval', 'testgegevens', 'export'],
-        ids: [],
-      };
-      for (const l of luisteraars) l(w);
+      // Every opened package is a new local specification: reopening an export must not
+      // overwrite local work on the same package.
+      const id = `urn:uuid:${crypto.randomUUID()}`;
+      await bewaar(nieuw, id);
+      wordtOpen(nieuw, id);
       return { kop: nieuw.kop(), zonderWerkbestand: nieuw.zonderWerkbestand, meldingen: [], samenvatting: '' };
+    },
+    async recenteSpecificaties() {
+      try {
+        return await opslag.lijst();
+      } catch (e) {
+        throw dienstFout('opslag', `De lokaal bewaarde specificaties zijn niet te lezen: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    },
+    async openRecent(id) {
+      let record;
+      try {
+        record = await opslag.lees(id);
+      } catch (e) {
+        throw dienstFout('opslag', `De specificatie is niet te lezen: ${e instanceof Error ? e.message : String(e)}`);
+      }
+      if (!record) throw dienstFout('onbekend-id', 'Deze specificatie is niet (meer) lokaal bewaard.');
+      const nieuw = new Specificatie(record.pakket, record.werkbestand, catalogus);
+      await bewaar(nieuw, id);
+      wordtOpen(nieuw, id);
+      return nieuw.kop();
+    },
+    leesBestanden: (bestanden) => leesBestanden(bestanden),
+    async bewaarExport(uitkomst) {
+      await bewaarOpSchijf(uitkomst, huidig().kop().naam);
     },
     kop: lees((s) => s.kop()),
     overzicht: lees((s) => s.overzicht()),
