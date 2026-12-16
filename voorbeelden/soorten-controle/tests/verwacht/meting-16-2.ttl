@@ -1,0 +1,31 @@
+# Testshape voor de afleidingsregels van Meting (DM-039).
+# Na de regels heeft ex:s1 (meetwaarde 16, 2 sensoren) wortel 4, ln 16 en per sensor 8.
+# Geen waarde: sh:maxCount 0. Een waarde: vergelijking op waarde (minInclusive en maxInclusive).
+# De shapes worden geimporteerd, dus ook de eisen op de meetwaarde draaien mee.
+
+@prefix ex:   <https://example.org/soorten-controle#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Verwachte uitkomst afleidingen meting-16-2"@nl ;
+    owl:imports <../../shapes.ttl> .
+
+ex:verwacht-meting-16-2 a sh:NodeShape ;
+    sh:targetNode ex:s1 ;
+    sh:property [
+        sh:path ex:wortel_meetwaarde ;
+        sh:minCount 1 ;
+        sh:minInclusive 4 ;
+        sh:maxInclusive 4 ] ;
+    sh:property [
+        sh:path ex:ln_meetwaarde ;
+        sh:minCount 1 ;
+        sh:minInclusive 2.7725 ;
+        sh:maxInclusive 2.7726 ] ;
+    sh:property [
+        sh:path ex:meetwaarde_per_sensor ;
+        sh:minCount 1 ;
+        sh:minInclusive 8 ;
+        sh:maxInclusive 8 ] .

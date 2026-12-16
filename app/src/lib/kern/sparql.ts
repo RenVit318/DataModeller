@@ -4,7 +4,8 @@ import { QueryEngine } from '@comunica/query-sparql-rdfjs-lite';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import type * as RDF from '@rdfjs/types';
 import { DataFactory, Store } from 'n3';
-import { NS, owl, sh } from './namen';
+import { delingCache } from './rekenfouten';
+import { NS, isNumeriek, owl, sh } from './namen';
 
 const { namedNode, literal, variable } = DataFactory;
 
@@ -12,13 +13,24 @@ type ExtFn = (args: RDF.Term[]) => Promise<RDF.Term>;
 
 const dbl = (n: number): RDF.Literal => literal(String(n), namedNode(NS.xsd + 'double'));
 const num = (t: RDF.Term | undefined): number => {
-  if (t?.termType !== 'Literal') throw new Error('math: verwacht een getal');
-  const n = Number(t.value);
-  if (Number.isNaN(n) && t.value !== 'NaN') throw new Error(`math: geen getal: ${t.value}`);
+  if (t?.termType !== 'Literal' || !isNumeriek(t)) throw new Error(`math: geen getal: ${t?.value}`);
+  const tekst = t.value.trim();
+  const n = Number(tekst.replace(/^(-|\+)?INF$/, '$1Infinity'));
+  if (Number.isNaN(n) && tekst !== 'NaN') throw new Error(`math: geen getal: ${t.value}`);
   return n;
 };
-const f1 = (fn: (x: number) => number): ExtFn => async (a) => dbl(fn(num(a[0])));
-const f2 = (fn: (x: number, y: number) => number): ExtFn => async (a) => dbl(fn(num(a[0]), num(a[1])));
+/**
+ * A result that is not a finite number is an error, not NaN or INF: outside its
+ * domain (sqrt or ln of a negative number, log(0)) a function is not computable
+ * (Vocabulaire 3.1), as in tools/conformiteit.py. Comunica turns the error into an
+ * expression error, so COALESCE and BIND handle it as SPARQL prescribes.
+ */
+const eindig = (n: number): RDF.Literal => {
+  if (!Number.isFinite(n)) throw new Error('math: niet uit te rekenen');
+  return dbl(n);
+};
+const f1 = (fn: (x: number) => number): ExtFn => async (a) => eindig(fn(num(a[0])));
+const f2 = (fn: (x: number, y: number) => number): ExtFn => async (a) => eindig(fn(num(a[0]), num(a[1])));
 
 /** The XPath math: functions (https://www.w3.org/2005/xpath-functions/math#). */
 export const mathFuncties: Record<string, ExtFn> = {
@@ -38,11 +50,18 @@ export const mathFuncties: Record<string, ExtFn> = {
   [NS.math + 'atan2']: f2(Math.atan2),
 };
 
+/** Comunica's cache of overload resolutions (KeysInitQuery.functionArgumentsCache). */
+const FUNCTIE_CACHE = '@comunica/actor-init-query:functionArgumentsCache';
+
 /** Creating an engine is expensive, so the core shares one. */
 export const engine = new QueryEngine();
 
 export function queryContext(store: RDF.DatasetCore, initieel?: Record<string, RDF.Term>): Record<string, unknown> {
-  const ctx: Record<string, unknown> = { sources: [store], extensionFunctions: mathFuncties };
+  const ctx: Record<string, unknown> = {
+    sources: [store],
+    extensionFunctions: mathFuncties,
+    [FUNCTIE_CACHE]: delingCache,
+  };
   if (initieel) {
     const bf = new BindingsFactory(DataFactory as never);
     ctx.initialBindings = bf.bindings(Object.entries(initieel).map(([k, v]) => [variable(k), v]));

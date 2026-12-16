@@ -1,8 +1,13 @@
 // Integration test: the app core runs the reference example (and the small
 // math suite from DM-001) with the same outcomes as tools/conformiteit.py.
+import type * as RDF from '@rdfjs/types';
+import { DataFactory } from 'n3';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { ExpressionError, ExtensionFunctionError } from '@comunica/utils-expression-evaluator';
 import { draaiManifest, type TestgevalUitkomst } from '../../src/lib/kern';
+import { delingCache } from '../../src/lib/kern/rekenfouten';
+import { mathFuncties } from '../../src/lib/kern/sparql';
 import { leesMap } from '../bestanden';
 
 const voorbeelden = leesMap(fileURLToPath(new URL('../../../voorbeelden', import.meta.url)));
@@ -71,8 +76,54 @@ describe('voorbeeld Diertransport', () => {
 describe('testsuite Soorten controle (DM-015)', () => {
   it('alle testgevallen geven de verwachte uitkomst', async () => {
     const uitkomst = await draaiManifest(voorbeelden, 'soorten-controle/tests/manifest.ttl');
-    expect(uitkomst).toHaveLength(48);
+    expect(uitkomst).toHaveLength(56);
     expect(verslag(uitkomst)).toEqual([]);
+  });
+});
+
+describe('rekenfouten gelijk aan de referentie-engine (DM-039, mutaties)', () => {
+  const MATH = 'http://www.w3.org/2005/xpath-functions/math#';
+  const manifest = 'soorten-controle/tests/manifest.ttl';
+  const gefaald = async () => (await draaiManifest(voorbeelden, manifest)).filter((u) => !u.geslaagd).map((u) => u.naam).sort();
+
+  it('met de oude math:-functies (NaN en INF in plaats van een fout) falen de testgevallen met sqrt, ln en log', async () => {
+    const nieuw = { ...mathFuncties };
+    const oud = (fn: (x: number) => number) => async (a: RDF.Term[]) =>
+      DataFactory.literal(String(fn(Number(a[0]?.value))), DataFactory.namedNode('http://www.w3.org/2001/XMLSchema#double'));
+    Object.assign(mathFuncties, { [MATH + 'sqrt']: oud(Math.sqrt), [MATH + 'log']: oud(Math.log), [MATH + 'log10']: oud(Math.log10) });
+    try {
+      // meting-nul still passes: the old functions wrote ln(0) as "-Infinity"^^xsd:double,
+      // an invalid lexical form, so the comparison failed by accident. The rule did
+      // write that literal, so afleiding-meting-nul fails.
+      expect(await gefaald()).toEqual(['afleiding-meting-negatief', 'afleiding-meting-nul', 'meting-negatief']);
+    } finally {
+      Object.assign(mathFuncties, nieuw);
+    }
+  });
+
+  it('met de deling van Comunica (INF bij een double gedeeld door nul) falen de testgevallen met nul sensoren', async () => {
+    const eigen = delingCache['/'] ?? {};
+    delete delingCache['/'];
+    try {
+      expect(await gefaald()).toEqual(['afleiding-meting-geen-sensoren', 'meting-geen-sensoren']);
+    } finally {
+      delingCache['/'] = eigen;
+    }
+  });
+
+  it('zonder ExtensionFunctionError als SPARQL-fout breken de testgevallen met sqrt, ln en log af', async () => {
+    Object.setPrototypeOf(ExtensionFunctionError.prototype, Error.prototype);
+    try {
+      const uitkomst = await draaiManifest(voorbeelden, manifest);
+      const fout = uitkomst.filter((u) => u.fout).map((u) => u.naam).sort();
+      expect(fout).toEqual(['afleiding-meting-negatief', 'afleiding-meting-nul', 'meting-negatief', 'meting-nul']);
+    } finally {
+      Object.setPrototypeOf(ExtensionFunctionError.prototype, ExpressionError.prototype);
+    }
+  });
+
+  it('na de mutaties slaagt alles weer', async () => {
+    expect(await gefaald()).toEqual([]);
   });
 });
 
