@@ -178,10 +178,17 @@ def _items(*pairs):
 
 
 # Values the generator would pass for the example (formula translation per Vocabulaire 4.2).
+# A file name without a folder is in the reference example; soorten-controle/... is the test
+# suite of DM-015, used for a condition on the tested attribute itself (DM-030).
 TEMPLATE_CASES = [
     ("consistentiecontrole", "shapes.ttl", "eis-gewicht-per-dier", {
+        "getoetst": False,
         "gebruikt": _items(("ex:gemiddeld_gewicht_per_dier", "gemiddeld_gewicht_per_dier")),
         "voorwaarde": "?gemiddeld_gewicht_per_dier <= 1000"}),
+    ("consistentiecontrole", "soorten-controle/shapes.ttl", "eis-aantallen-sluiten", {
+        "getoetst": "aantal_dieren",
+        "gebruikt": _items(("ex:aantal_gezond", "aantal_gezond"), ("ex:aantal_ziek", "aantal_ziek")),
+        "voorwaarde": "?aantal_gezond + ?aantal_ziek = ?aantal_dieren"}),
     ("referentiecontrole", "shapes-extern.ttl", "eis-diernummer-bestaat", {
         "opgevraagd": "ex:dier_bestaat_in_register"}),
     ("afleidingsregel", "shapes.ttl", "afl-gemiddeld-gewicht", {
@@ -193,16 +200,31 @@ TEMPLATE_CASES = [
 ]
 
 
+# Known differences between template and literal, with the work package that removes them.
+# DM-033 puts the condition in FILTER (!COALESCE(..., false)) (Vocabulaire 3.1, DM-029) in the
+# template and in the reference example; then this must be empty.
+KNOWN_DIFFERENCES = {"eis-aantallen-sluiten": "DM-033: FILTER zonder COALESCE in het sjabloon"}
+
+
 def templates() -> int:
     sj = Graph().parse(CONFIG / "sjablonen.ttl")
-    ex = Namespace("https://example.org/diertransport#")
     errors = 0
     for name, file, subject, values in TEMPLATE_CASES:
-        g = Graph().parse(VOORBEELD / file)
+        folder, _, base = file.rpartition("/")
+        root = VOORBEELD.parent / folder if folder else VOORBEELD
+        ex = Namespace(f"https://example.org/{root.name}#")
+        g = Graph().parse(root / base)
         node = ex[subject]
         literal = g.value(node, SH.construct) or g.value(g.value(node, SH.sparql), SH.select)
         out = render(str(sj.value(SJABLOON[name], RDF.value)), values)
         ok = out == str(literal)
+        if not ok and subject in KNOWN_DIFFERENCES:
+            print(f"BEKEND sjabloon {name} geeft {file} {subject}: {KNOWN_DIFFERENCES[subject]}")
+            continue
+        if ok and subject in KNOWN_DIFFERENCES:
+            errors += 1
+            print(f"FOUT sjabloon {name} geeft {file} {subject}, maar staat nog bij KNOWN_DIFFERENCES")
+            continue
         print(f"{'OK  ' if ok else 'FOUT'} sjabloon {name} geeft {file} {subject}")
         if not ok:
             errors += 1
