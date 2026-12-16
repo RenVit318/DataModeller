@@ -259,7 +259,7 @@ Het Raamwerk Gegevenskwaliteit beschrijft hoe de kwaliteit van een attribuut wor
 | Kwaliteitseis | `sh:PropertyShape` en `dqv:Metric` (paragraaf 4.3) |
 | Kwaliteitsmeting | `dqv:QualityMeasurement` |
 
-NORA noemt het niveau onder de kwaliteitsdimensies "kwaliteitsattributen". In de app heten die voluit "NORA-kwaliteitsattribuut", om verwarring met de attributen van een dataproduct te voorkomen. De IRI's zijn die van NORA zelf; de app maakt er geen eigen IRI's voor (B32). Het raamwerk heeft negen kwaliteitsdimensies en 32 kwaliteitsattributen, in de namespace `http://www.noraonline.nl/wiki/` die NORA in zijn RDF-export gebruikt (ADR 0009). Een eis verwijst altijd naar een kwaliteitsattribuut, nooit naar een kwaliteitsdimensie (B25).
+NORA noemt het niveau onder de kwaliteitsdimensies "kwaliteitsattributen". In de app heten die voluit "NORA-kwaliteitsattribuut", om verwarring met de attributen van een dataproduct te voorkomen. De IRI's zijn die van NORA zelf; de app maakt er geen eigen IRI's voor (B32). Het raamwerk heeft negen kwaliteitsdimensies en 32 kwaliteitsattributen, in de namespace `http://www.noraonline.nl/wiki/` die NORA in zijn RDF-export gebruikt (ADR 0013). Een eis verwijst altijd naar een kwaliteitsattribuut, nooit naar een kwaliteitsdimensie (B25).
 
 NORA exporteert beide niveaus als `dqv:Dimension`, met `skos:broader` naar de kwaliteitsdimensie. De app volgt DQV: de groepering is een `dqv:Category`. `skos:broader` neemt de configuratie over, zodat de relatie uit de bron ook in de app staat.
 
@@ -643,7 +643,7 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 
 | Nr | Open punt | Eigenaar |
 | --- | --- | --- |
-| O1 | *Gesloten met ADR 0009.* Negen kwaliteitsdimensies en 32 kwaliteitsattributen, met de IRI's uit de RDF-export van NORA Online (`http://www.noraonline.nl/wiki/`). Opnieuw ophalen als NORA het raamwerk wijzigt | Architect |
+| O1 | *Gesloten met ADR 0013.* Negen kwaliteitsdimensies en 32 kwaliteitsattributen, met de IRI's uit de RDF-export van NORA Online (`http://www.noraonline.nl/wiki/`). Opnieuw ophalen als NORA het raamwerk wijzigt | Architect |
 | O2 | *Gesloten met ADR 0001 en B3.* De SPARQL-module van shacl-engine gebruikt een eigen Comunica-engine zonder `math:`; de app vervangt die module door een eigen `sh:sparql`-validatie | Kernontwikkelaar (DM-001) |
 | O3 | *Gesloten met B33.* Heroverwegen als DPROD formeel is vastgesteld | Architect |
 | O4 | Uitwerking van de GDO volgens ODRL-AP-NL, inclusief hoe de kwaliteitsafspraken in de overeenkomst zelf worden genoemd | Producteigenaar |

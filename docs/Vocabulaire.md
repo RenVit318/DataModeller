@@ -27,7 +27,7 @@ Dit document beschrijft hoe een specificatie van de DataModeller in RDF wordt va
 | `quantitykind` | `http://qudt.org/vocab/quantitykind/` |
 | `iop` | `https://w3id.org/iadopt/ont/` (I-ADOPT, voor de Aquo-kenmerken) |
 | `math` | `http://www.w3.org/2005/xpath-functions/math#` |
-| `nora` | `http://www.noraonline.nl/wiki/` (NORA Raamwerk gegevenskwaliteit, zoals NORA het exporteert; PSA B32, ADR 0009) |
+| `nora` | `http://www.noraonline.nl/wiki/` (NORA Raamwerk gegevenskwaliteit, zoals NORA het exporteert; PSA B32, ADR 0013) |
 | `stroom` | `https://w3id.org/datamodeller/stroomtype#` (waardelijst, zie `waardelijsten/stroomtype.ttl`) |
 | `dm` | `https://w3id.org/datamodeller#` (alleen in het werkbestand en de configuratie van de app, paragraaf 6) |
 
