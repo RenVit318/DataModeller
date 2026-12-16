@@ -1,0 +1,154 @@
+<!--
+  Afleidingsregels (PSA 8.3, 8.5, API 3.7): the rules in order of execution, or the form of one
+  rule: the computed attribute, the formula in calculator notation and the read-back sentence.
+  The conditions under which it runs and its position come as derived data.
+-->
+<script lang="ts">
+  import type { Afleidingsregel, AfleidingsregelInvoer, Melding } from '../diensten';
+  import Afgeleid from './Afgeleid.svelte';
+  import { foutTekst, omgeving, type Navigatie } from './context';
+  import FormuleVeld from './FormuleVeld.svelte';
+  import { algemeen, bekijkBij, samen } from './formulier.svelte';
+  import Keuzelijst from './Keuzelijst.svelte';
+  import { VERWACHTING } from './labels';
+  import { laadBij } from './laden.svelte';
+  import Meldingenlijst from './Meldingenlijst.svelte';
+  import OordeelLabel from './OordeelLabel.svelte';
+  import Tekstveld from './Tekstveld.svelte';
+  import Verwijderen from './Verwijderen.svelte';
+  import Verwijzingen from './Verwijzingen.svelte';
+  import Zin from './Zin.svelte';
+
+  let { plek }: { plek: Navigatie } = $props();
+  const o = omgeving();
+  const d = o.diensten;
+  const V = 'afleidingsregel';
+  // svelte-ignore state_referenced_locally
+  const id = plek.id;
+  // svelte-ignore state_referenced_locally
+  const formulier = Boolean(plek.id || plek.nieuw);
+  // svelte-ignore state_referenced_locally
+  const vooraf = plek.nieuw?.vooraf ?? {};
+
+  const lijst = laadBij(
+    (l) => d.opWijziging(l),
+    () => d.lijstAfleidingsregels(),
+  );
+  const attributen = laadBij(
+    (l) => d.opWijziging(l),
+    () => d.attributen({}),
+  );
+
+  let invoer = $state<AfleidingsregelInvoer>({ berekendAttribuut: vooraf.berekendAttribuut || null, formule: '', naam: '' });
+  let regel = $state<Afleidingsregel | null>(null);
+  let opgeslagen = $state<Melding[]>([]);
+  async function laad(eerste: boolean) {
+    if (!id) return;
+    regel = await d.leesAfleidingsregel(id);
+    opgeslagen = regel.meldingen;
+    if (eerste) invoer = regel.invoer;
+  }
+  $effect(() => {
+    void laad(true);
+  });
+  const voorbeeld = bekijkBij(
+    () => invoer,
+    (v) => d.bekijkAfleidingsregel(v, id),
+  );
+  const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, opgeslagen));
+  // Until the preview of the form is there, the stored derived data.
+  const bron = $derived(voorbeeld.waarde ?? regel);
+
+  async function opslaan(e: SubmitEvent) {
+    e.preventDefault();
+    try {
+      const v = $state.snapshot(invoer);
+      const r = id ? await d.wijzigAfleidingsregel(id, v) : await d.maakAfleidingsregel(v);
+      o.meld(r.samenvatting);
+      if (id) {
+        opgeslagen = r.meldingen;
+        await laad(false);
+      } else o.gaNaar({ scherm: 'afleidingsregels', soort: 'afleidingsregel', id: r.id });
+    } catch (fout) {
+      o.meld(foutTekst(fout));
+    }
+  }
+  async function verwijder() {
+    if (!id) return;
+    o.meld((await d.verwijderAfleidingsregel(id)).samenvatting);
+    o.gaNaar({ scherm: 'afleidingsregels' });
+  }
+</script>
+
+{#if !formulier}
+  <section aria-labelledby="regels-kop">
+    <h2 id="regels-kop" tabindex="-1">Afleidingsregels</h2>
+    <p>De regels in de volgorde waarin ze worden uitgevoerd. Een regel voeg je meestal toe vanaf het attribuut dat hij berekent.</p>
+    <div class="knoppen"><button type="button" class="hoofd" onclick={() => o.gaNaar({ scherm: 'afleidingsregels', nieuw: { soort: 'afleidingsregel' } })}>Afleidingsregel toevoegen</button></div>
+    {#if lijst.waarde?.length}
+      <ol class="regels">
+        {#each lijst.waarde as r (r.regel.id)}
+          <li>
+            <a href="#afleidingsregels" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'afleidingsregels', soort: 'afleidingsregel', id: r.regel.id }); }}>{r.regel.naam}</a>
+            {#if r.berekendAttribuut}, berekent {r.berekendAttribuut.naam}{/if}
+            {#if r.meldingen.Blokkade}<OordeelLabel oordeel="Blokkade" /> {r.meldingen.Blokkade}{/if}
+            {#if r.meldingen.Waarschuwing}<OordeelLabel oordeel="Waarschuwing" /> {r.meldingen.Waarschuwing}{/if}
+          </li>
+        {/each}
+      </ol>
+    {:else if lijst.waarde}
+      <p>Nog geen afleidingsregels.</p>
+    {/if}
+  </section>
+{:else}
+  <section aria-labelledby="regel-kop">
+    <h2 id="regel-kop" tabindex="-1">{id ? `Afleidingsregel ${regel?.invoer.naam ?? ''}` : 'Nieuwe afleidingsregel'}</h2>
+    <p><a href="#afleidingsregels" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'afleidingsregels' }); }}>Alle afleidingsregels</a></p>
+    <div class="twee">
+      <form onsubmit={opslaan} aria-labelledby="regel-kop">
+        <Keuzelijst label="Berekend attribuut" bind:waarde={invoer.berekendAttribuut} keuzes={attributen.waarde ?? []} vorm={V} veld="berekendAttribuut" {meldingen} />
+        <FormuleVeld
+          label="Formule"
+          bind:waarde={invoer.formule}
+          soort="formule"
+          context={{ attribuut: invoer.berekendAttribuut }}
+          vorm={V}
+          veld="formule"
+          {meldingen}
+          uitleg="In rekenmachine-notatie met variabelenamen, zoals totaalgewicht / aantal_dieren."
+        />
+        <Tekstveld label="Naam" bind:waarde={invoer.naam} vorm={V} veld="naam" {meldingen} />
+        <Zin zin={voorbeeld.waarde?.zin || regel?.zin} />
+        <Meldingenlijst meldingen={algemeen(meldingen, ['berekendAttribuut', 'formule', 'naam'])} />
+        <div class="knoppen">
+          <button type="submit" class="hoofd">Opslaan</button>
+          {#if id}<Verwijderen wat="Afleidingsregel" {verwijder} />{/if}
+        </div>
+      </form>
+      <div>
+        {#if bron}
+          {@const a = bron.afgeleid}
+          <h3>Afgeleid</h3>
+          <dl>
+            <Afgeleid naam="Gelezen attributen" waarom={a.gelezenAttributen.waarom}><Verwijzingen lijst={a.gelezenAttributen.waarde} /></Afgeleid>
+            <Afgeleid naam="Draait alleen als deze geslaagd zijn" waarom={a.voorwaarden.waarom}><Verwijzingen lijst={a.voorwaarden.waarde} /></Afgeleid>
+            <Afgeleid naam="Volgorde" waarom={a.volgorde.waarom}>{a.volgorde.waarde}</Afgeleid>
+          </dl>
+        {/if}
+        {#if id && regel}
+          <h3>Testgevallen</h3>
+          {#if regel.testgevallen.length}
+            <ul class="kaal">
+              {#each regel.testgevallen as t (t.testgeval.id)}
+                <li><Verwijzingen lijst={[t.testgeval]} /> {VERWACHTING[t.verwachting]}: {t.uitkomst}</li>
+              {/each}
+            </ul>
+          {:else}
+            <p>Nog geen testgevallen.</p>
+          {/if}
+          <button type="button" onclick={() => o.gaNaar({ scherm: 'testgevallen', nieuw: { soort: 'testgeval', vooraf: { onderwerp: id ?? '' } } })}>Testgeval toevoegen</button>
+        {/if}
+      </div>
+    </div>
+  </section>
+{/if}

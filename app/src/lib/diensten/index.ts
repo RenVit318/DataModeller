@@ -20,6 +20,7 @@ import { lokaleNaam, Specificatie } from './specificatie';
 import { samenvattingAfhankelijkheden, waaromBerekend } from './teksten';
 import { t } from './termen';
 import { draaiTestgevallen } from './testen';
+import { eenheidSymbool } from './zinnen';
 import type {
   Afgeleid,
   Afhankelijkheid,
@@ -529,7 +530,7 @@ function testgegevensFormulier(s: Specificatie, onderwerp: Id): TestFormulier {
             return extern && !a.input.some((x) => x.kanaal === 'Bericht') ? s.verwijzing(extern.iri) : null;
           })(),
         };
-        if (invoer.eenheid) veld.eenheid = lokaleNaam(invoer.eenheid);
+        if (invoer.eenheid) veld.eenheid = eenheidSymbool(invoer.eenheid);
         if (invoer.verwijstNaar) veld.kindGegevensverzameling = invoer.verwijstNaar;
         return veld;
       }),

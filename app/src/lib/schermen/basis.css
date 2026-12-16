@@ -61,3 +61,60 @@
   color: #555;
   cursor: progress;
 }
+/* Forms (DM-012): every field has a visible label above it (PSA 8.9). */
+.dm-scherm .veld {
+  margin: 0 0 0.8em;
+  max-width: 40em;
+}
+.dm-scherm .veld > label,
+.dm-scherm fieldset > legend {
+  display: block;
+  font-weight: 600;
+}
+.dm-scherm .uitleg {
+  display: block;
+  color: #444;
+  font-size: 0.95em;
+}
+.dm-scherm input[type='text'],
+.dm-scherm textarea,
+.dm-scherm select {
+  font: inherit;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 40em;
+  padding: 0.2em 0.3em;
+  border: 1px solid #555;
+  border-radius: 0.2em;
+}
+.dm-scherm fieldset {
+  border: 1px solid #bbb;
+  margin: 0 0 0.8em;
+  max-width: 40em;
+}
+.dm-scherm .knoppen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin: 1em 0;
+}
+.dm-scherm button.hoofd {
+  background: #1e4f8a;
+  border-color: #1e4f8a;
+  color: #fff;
+}
+.dm-scherm .twee {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2em;
+}
+.dm-scherm .twee > * {
+  flex: 1 1 20em;
+  min-width: 0;
+}
+.dm-scherm h2:focus {
+  outline: none;
+}
+.dm-scherm h2:focus-visible {
+  outline: 3px solid #1e4f8a;
+}

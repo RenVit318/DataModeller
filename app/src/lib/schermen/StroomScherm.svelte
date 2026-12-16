@@ -1,0 +1,158 @@
+<!--
+  Stromen (PSA 8.3, 8.4, API 3.3): the list of input streams and the table of streams and
+  attributes; or the form of one stream: type, publisher, description and its attributes.
+-->
+<script lang="ts">
+  import type { Kanaal, Melding, Stroom, StroomInvoer } from '../diensten';
+  import Attribuutkeuze from './Attribuutkeuze.svelte';
+  import { foutTekst, omgeving, type Navigatie } from './context';
+  import { algemeen, bekijkBij, samen } from './formulier.svelte';
+  import Keuzelijst from './Keuzelijst.svelte';
+  import { KANAAL } from './labels';
+  import { laadBij } from './laden.svelte';
+  import Meldingenlijst from './Meldingenlijst.svelte';
+  import OordeelLabel from './OordeelLabel.svelte';
+  import TabelStromenEnAttributen from './TabelStromenEnAttributen.svelte';
+  import Tekstveld from './Tekstveld.svelte';
+  import Verwijderen from './Verwijderen.svelte';
+  import Verwijzingen from './Verwijzingen.svelte';
+  import Zin from './Zin.svelte';
+
+  let { plek }: { plek: Navigatie } = $props();
+  const o = omgeving();
+  const d = o.diensten;
+  const V = 'stroom';
+  // svelte-ignore state_referenced_locally
+  const id = plek.id;
+  // svelte-ignore state_referenced_locally
+  const formulier = Boolean(plek.id || plek.nieuw);
+
+  const lijst = laadBij(
+    (l) => d.opWijziging(l),
+    () => d.lijstStromen(),
+  );
+  const partijen = laadBij(
+    (l) => d.opWijziging(l),
+    () => d.partijen(),
+  );
+
+  let invoer = $state<StroomInvoer>({ naam: '', type: 'Bericht', uitgever: null, beschrijving: '', attributen: [] });
+  let stroom = $state<Stroom | null>(null);
+  let opgeslagen = $state<Melding[]>([]);
+  async function laad(eerste: boolean) {
+    if (!id) return;
+    stroom = await d.leesStroom(id);
+    opgeslagen = stroom.meldingen;
+    if (eerste) invoer = stroom.invoer;
+  }
+  $effect(() => {
+    void laad(true);
+  });
+
+  const voorbeeld = bekijkBij(
+    () => invoer,
+    (v) => d.bekijkStroom(v, id),
+  );
+  const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, opgeslagen));
+
+  async function opslaan(e: SubmitEvent) {
+    e.preventDefault();
+    try {
+      const v = $state.snapshot(invoer);
+      const r = id ? await d.wijzigStroom(id, v) : await d.maakStroom(v);
+      o.meld(r.samenvatting);
+      if (id) {
+        opgeslagen = r.meldingen;
+        await laad(false);
+      } else o.gaNaar({ scherm: 'stromen', soort: 'stroom', id: r.id });
+    } catch (fout) {
+      o.meld(foutTekst(fout));
+    }
+  }
+  async function verwijder() {
+    if (!id) return;
+    const r = await d.verwijderStroom(id);
+    o.meld(r.samenvatting);
+    o.gaNaar({ scherm: 'stromen' });
+  }
+  const TYPEN: { type: Kanaal; uitleg: string }[] = [
+    { type: 'Bericht', uitleg: 'De leverancier stuurt de gegevens in een bericht.' },
+    { type: 'Opvraging', uitleg: 'De gegevens worden opgevraagd bij een register of andere bron.' },
+    { type: 'Deskundigenbeoordeling', uitleg: 'Een deskundige beoordeelt en levert het oordeel.' },
+  ];
+</script>
+
+{#if !formulier}
+  <section aria-labelledby="stromen-kop">
+    <h2 id="stromen-kop" tabindex="-1">Stromen</h2>
+    <p>De stromen waarlangs gegevens binnenkomen. Leg per stroom vast welke attributen erin zitten; de app leidt daaruit de rol van elk attribuut af.</p>
+    <div class="knoppen"><button type="button" class="hoofd" onclick={() => o.gaNaar({ scherm: 'stromen', nieuw: { soort: 'stroom' } })}>Stroom toevoegen</button></div>
+    {#if lijst.waarde?.length}
+      <ul class="kaal stromen">
+        {#each lijst.waarde as s (s.stroom.id)}
+          <li>
+            <a href="#stromen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'stromen', soort: 'stroom', id: s.stroom.id }); }}>{s.stroom.naam}</a>
+            ({KANAAL[s.type]}{s.extern ? ', extern' : ''})
+            {#if s.meldingen.Blokkade}<OordeelLabel oordeel="Blokkade" /> {s.meldingen.Blokkade}{/if}
+            {#if s.meldingen.Waarschuwing}<OordeelLabel oordeel="Waarschuwing" /> {s.meldingen.Waarschuwing}{/if}
+            {#if s.zin}<br /><span class="uitleg">{s.zin}</span>{/if}
+          </li>
+        {/each}
+      </ul>
+    {:else if lijst.waarde}
+      <p>Nog geen stromen.</p>
+    {/if}
+  </section>
+  <TabelStromenEnAttributen diensten={d} gaNaar={o.gaNaarPlek} />
+{:else}
+  <section aria-labelledby="stroom-kop">
+    <h2 id="stroom-kop" tabindex="-1">{id ? `Stroom ${stroom?.invoer.naam ?? ''}` : 'Nieuwe stroom'}</h2>
+    <p><a href="#stromen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'stromen' }); }}>Alle stromen</a></p>
+    <div class="twee">
+      <form onsubmit={opslaan} aria-labelledby="stroom-kop">
+        <Tekstveld label="Naam" bind:waarde={invoer.naam} vorm={V} veld="naam" {meldingen} />
+        <fieldset data-veld="type">
+          <legend>Type</legend>
+          {#each TYPEN as t (t.type)}
+            <label class="keuze"><input type="radio" name="stroomtype" value={t.type} bind:group={invoer.type} /> {KANAAL[t.type]}: <span class="uitleg-inline">{t.uitleg}</span></label>
+          {/each}
+        </fieldset>
+        <Keuzelijst label="Uitgever" bind:waarde={invoer.uitgever} keuzes={partijen.waarde ?? []} vorm={V} veld="uitgever" {meldingen} uitleg="De partij die de gegevens van deze stroom levert. Partijen voeg je toe onder Afspraak." />
+        <Tekstveld label="Beschrijving" bind:waarde={invoer.beschrijving} vorm={V} veld="beschrijving" regels={3} {meldingen} />
+        <Attribuutkeuze bind:gekozen={invoer.attributen} legend="Attributen in deze stroom" />
+        <Zin zin={voorbeeld.waarde?.zin || stroom?.zin} />
+        <Meldingenlijst meldingen={algemeen(meldingen, ['naam', 'type', 'uitgever', 'beschrijving'])} />
+        <div class="knoppen">
+          <button type="submit" class="hoofd">Opslaan</button>
+          {#if id}<Verwijderen wat="Stroom" {verwijder} />{/if}
+        </div>
+      </form>
+      {#if stroom}
+        <dl aria-label="Afgeleid">
+          <dt>Extern</dt>
+          <dd>{stroom.extern ? 'Ja: eisen op deze stroom worden buiten het bericht uitgevoerd.' : 'Nee: eisen op deze stroom worden met het bericht uitgevoerd.'}</dd>
+          <dt>Eisen op deze stroom</dt>
+          <dd><Verwijzingen lijst={stroom.eisen} /></dd>
+        </dl>
+      {/if}
+    </div>
+  </section>
+{/if}
+
+<style>
+  .stromen li {
+    margin-bottom: 0.4em;
+  }
+  .keuze {
+    display: block;
+  }
+  .uitleg-inline {
+    color: #444;
+  }
+  dt {
+    font-weight: 600;
+  }
+  dd {
+    margin: 0 0 0.6em;
+  }
+</style>
