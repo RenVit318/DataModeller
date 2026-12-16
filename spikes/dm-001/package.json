@@ -1,0 +1,27 @@
+{
+  "name": "dm-001-technische-test",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DM-001: N3.js, Comunica en shacl-engine voeren het voorbeeld Diertransport uit",
+  "scripts": {
+    "test:node": "tsx src/node.ts",
+    "build:browser": "node scripts/build-browser.mjs",
+    "test:browser": "npm run build:browser && node scripts/browser.mjs",
+    "test": "npm run test:node && npm run test:browser",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@comunica/query-sparql-rdfjs-lite": "5.6.0",
+    "@comunica/utils-bindings-factory": "5.6.0",
+    "n3": "2.13.12",
+    "shacl-engine": "1.1.6"
+  },
+  "devDependencies": {
+    "@types/n3": "1.26.6",
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2"
+  }
+}
