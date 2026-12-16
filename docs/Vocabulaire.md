@@ -27,7 +27,7 @@ Dit document beschrijft hoe een specificatie van de DataModeller in RDF wordt va
 | `iop` | `https://w3id.org/iadopt/ont/` (I-ADOPT, voor de Aquo-kenmerken) |
 | `math` | `http://www.w3.org/2005/xpath-functions/math#` |
 | `stroom` | `https://w3id.org/datamodeller/stroomtype#` (waardelijst, zie `waardelijsten/stroomtype.ttl`) |
-| `dm` | `https://w3id.org/datamodeller#` (alleen in het werkbestand van de app) |
+| `dm` | `https://w3id.org/datamodeller#` (alleen in het werkbestand en de configuratie van de app, paragraaf 6) |
 
 In de voorbeelden staat `nora:` voor de NORA-dimensies; de echte IRI's zijn die van NORA zelf (PSA B32, open punt O1). `ex:` is een voorbeeldnamespace.
 
@@ -202,16 +202,39 @@ ex:verwacht-gemiddeld-gewicht-300 a sh:NodeShape ;
         sh:maxInclusive 300 ] .
 ```
 
-## 6. Werkbestand
+## 6. Werkbestand en configuratie
 
-Het werkbestand houdt bij wat alleen de app nodig heeft om te bewerken. Het gaat niet mee in het pakket.
+`dm:`-termen staan alleen op twee plekken in de app. Geen van beide gaat mee in het pakket (PSA B26).
+
+### 6.1 Werkbestand
+
+Het werkbestand houdt bij wat alleen de app nodig heeft om te bewerken.
 
 | Term | Op | Betekenis |
 | --- | --- | --- |
 | `dm:formule` | afleidingsregel | Formule in rekenmachine-notatie |
 | `dm:voorwaarde` | kwaliteitseis | Voorwaarde in rekenmachine-notatie |
 
-Een nieuwe term in het werkbestand vraagt een besluit van de architect. Een nieuwe term in het pakket vraagt een besluit van de producteigenaar, met de afweging waarom geen standaardterm volstaat (PSA B26).
+### 6.2 Configuratie van de app
+
+De configuratie in `app/configuratie/` beschrijft de soorten controle, de metashapes en de sjablonen (ADR 0004). Waar een standaardterm past, gebruikt ze die (SKOS, SHACL, `rdf:value`). Deze zes termen zijn eigen; waarom geen standaardterm volstaat, staat per term in ADR 0004.
+
+| Term | Op | Betekenis |
+| --- | --- | --- |
+| `dm:constraintComponent` | soort controle | De SHACL constraint component die de soort in het pakket maakt |
+| `dm:standaardDimensie` | soort controle | De NORA-dimensie die de app voorstelt |
+| `dm:stroomtype` | soort controle | Bij welk soort stroom de soort hoort, en dus in welk shapesbestand de eis komt |
+| `dm:sjabloon` | soort controle | Het SPARQL-sjabloon waarmee de app de eis maakt |
+| `dm:leest` | eis of afleidingsregel | Analysefeit: gebruikt het attribuut. De app leidt het af uit de SPARQL; alleen voor de metashapes |
+| `dm:berekent` | afleidingsregel | Analysefeit: berekent het attribuut. Afgeleid en gebruikt zoals `dm:leest` |
+
+In de configuratie mag ook `dm:voorwaarde` voorkomen, als `sh:path` van een parameter (het veld voor de voorwaarde).
+
+Deze termen zijn voorlopig toegestaan (besluit van de producteigenaar, 16-12-2026, DM-026). De producteigenaar bekijkt ze later; vervallen ze, dan gaan ze naar een andere namespace of verdwijnen ze uit de configuratie.
+
+### 6.3 Nieuwe termen
+
+Een nieuwe term in het werkbestand of de configuratie vraagt een ADR van de architect. Een nieuwe term in het pakket vraagt een besluit van de producteigenaar, met de afweging waarom geen standaardterm volstaat (PSA B26).
 
 ## 7. Waardelijst Stroomtype
 
