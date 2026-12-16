@@ -255,11 +255,13 @@ Het Raamwerk Gegevenskwaliteit beschrijft hoe de kwaliteit van een attribuut wor
 | Begrip | Vastgelegd met |
 | --- | --- |
 | Hoofddimensie (NORA kwaliteitsdimensie) | `dqv:Category` |
-| NORA-kwaliteitsattribuut | `dqv:Dimension`, met `dqv:inCategory` |
+| NORA-kwaliteitsattribuut | `dqv:Dimension`, met `dqv:inCategory` (en `skos:broader`, zoals NORA) |
 | Kwaliteitseis | `sh:PropertyShape` en `dqv:Metric` (paragraaf 4.3) |
 | Kwaliteitsmeting | `dqv:QualityMeasurement` |
 
-NORA noemt het niveau onder de kwaliteitsdimensies "kwaliteitsattributen". In de app heten die voluit "NORA-kwaliteitsattribuut", om verwarring met de attributen van een dataproduct te voorkomen. De IRI's zijn die van NORA zelf; de app maakt er geen eigen IRI's voor (B32). Welke IRI's dat precies zijn en hoeveel kwaliteitsattributen er zijn, staat nog open (O1).
+NORA noemt het niveau onder de kwaliteitsdimensies "kwaliteitsattributen". In de app heten die voluit "NORA-kwaliteitsattribuut", om verwarring met de attributen van een dataproduct te voorkomen. De IRI's zijn die van NORA zelf; de app maakt er geen eigen IRI's voor (B32). Het raamwerk heeft negen kwaliteitsdimensies en 32 kwaliteitsattributen, in de namespace `http://www.noraonline.nl/wiki/` die NORA in zijn RDF-export gebruikt (ADR 0009). Een eis verwijst altijd naar een kwaliteitsattribuut, nooit naar een kwaliteitsdimensie (B25).
+
+NORA exporteert beide niveaus als `dqv:Dimension`, met `skos:broader` naar de kwaliteitsdimensie. De app volgt DQV: de groepering is een `dqv:Category`. `skos:broader` neemt de configuratie over, zodat de relatie uit de bron ook in de app staat.
 
 **Soort controle.** Een soort controle is een invulhulp in de app: een formulier met parameters, een advies voor de dimensie, en een vertaling naar een SHACL-constraint. De catalogus is configuratie van de app en gaat niet mee in het pakket; in het pakket is de soort zichtbaar als de SHACL constraint component in het validatieresultaat.
 
@@ -614,7 +616,7 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 | B22 | Bedrag en Hoeveelheid staan in een bericht als getal zonder eenheid; valuta en eenheid staan bij het attribuut | Eenvoudige berichten, tegenover geen eenheid in het bericht zelf | |
 | B23 | Het dataproduct is een `dcat:Dataset` volgens DCAT-AP-NL 3.0, los van de klassen van de knopen; DPROD wordt verkend | Geen IRI met meer betekenissen | Dataset-IRI en klasse-IRI's verschillen |
 | B24 | Eisen op referentiedata horen bij hun externe stroom in `shapes-extern.ttl`, worden met handinvoer getest en op andere systemen uitgevoerd *(gewijzigd)* | Referentiedata hoort in de GDO, maar opvragen hoort niet in de specificatie | Extern uitgevoerde eisen staan niet in `shapes.ttl` |
-| B25 | NORA-hoofddimensies als `dqv:Category`, NORA-kwaliteitsattributen als `dqv:Dimension` | Sluit aan op de structuur van DQV en van NORA | Elke `dqv:inDimension` verwijst naar een `dqv:Dimension` met een `dqv:inCategory` |
+| B25 | NORA-hoofddimensies als `dqv:Category`, NORA-kwaliteitsattributen als `dqv:Dimension`; de app neemt `skos:broader` uit de NORA-export over *(gewijzigd)* | Sluit aan op de structuur van DQV, tegenover een afwijking van de NORA-export, die beide niveaus `dqv:Dimension` noemt | Elke `dqv:inDimension` verwijst naar een `dqv:Dimension` met een `dqv:inCategory` |
 | B26 | Het pakket bevat geen eigen vocabulaire; `dm:` alleen in het werkbestand en de configuratie van de app *(gewijzigd)* | Wij en anderen kunnen het pakket zonder aanpassing gebruiken | Het pakket bevat geen IRI's in `https://w3id.org/datamodeller#` |
 | B27 | De testgevallen in het pakket zijn de conformiteitssuite voor de productie-engine; pySHACL is de referentie-engine *(gewijzigd)* | Zekerheid dat productie doet wat getest is, tegenover extra werk bij de ingebruikname | `tools/conformiteit.py` slaagt op het pakket |
 | B28 | Input, output en kanaal volgen uit stromen: elke stroom is een `dcat:Dataset` met eigen shapes; het dataproduct is van de inputstromen afgeleid met `prov:wasDerivedFrom` *(nieuw)* | Volledig standaard en procesvalidatie op het niveau van stromen, tegenover een minder directe invoer per attribuut | `tools/input-output.rq` geeft voor het voorbeeld de juiste combinatie per attribuut |
@@ -641,7 +643,7 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 
 | Nr | Open punt | Eigenaar |
 | --- | --- | --- |
-| O1 | IRI's en aantallen van de NORA-dimensies en -kwaliteitsattributen vaststellen bij NORA zelf (B32). Bekend: negen hoofddimensies. NORA Online weert geautomatiseerde verzoeken, dus dit vraagt een handmatige download of een contact bij NORA | Architect |
+| O1 | *Gesloten met ADR 0009.* Negen kwaliteitsdimensies en 32 kwaliteitsattributen, met de IRI's uit de RDF-export van NORA Online (`http://www.noraonline.nl/wiki/`). Opnieuw ophalen als NORA het raamwerk wijzigt | Architect |
 | O2 | *Gesloten met ADR 0001 en B3.* De SPARQL-module van shacl-engine gebruikt een eigen Comunica-engine zonder `math:`; de app vervangt die module door een eigen `sh:sparql`-validatie | Kernontwikkelaar (DM-001) |
 | O3 | *Gesloten met B33.* Heroverwegen als DPROD formeel is vastgesteld | Architect |
 | O4 | Uitwerking van de GDO volgens ODRL-AP-NL, inclusief hoe de kwaliteitsafspraken in de overeenkomst zelf worden genoemd | Producteigenaar |
