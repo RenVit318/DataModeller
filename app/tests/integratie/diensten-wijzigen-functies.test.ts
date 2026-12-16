@@ -32,7 +32,7 @@ const consistentie = (voorwaarde: string): EisInvoer => ({
   soort: SOORT + 'Consistentiecontrole',
   parameters: { voorwaarde },
   oordeel: 'Waarschuwing',
-  dimensie: 'https://example.org/nora-placeholder#Plausibiliteit',
+  dimensie: 'http://www.noraonline.nl/wiki/Waarschijnlijkheid',
   naam: 'Proef',
   doel: 'Doel.',
   melding: 'Melding.',

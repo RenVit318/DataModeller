@@ -250,15 +250,15 @@ test('het voorbeeld Diertransport is volledig via de UI in te voeren (DM-012)', 
 
   // Eisen, with the fields from the catalogue.
   await eis(page, {
-    attribuut: 'Aantal dieren', soort: 'Bereikcontrole', parameters: { 'Ondergrens (telt mee)': '1', 'Bovengrens (telt mee)': '500' }, oordeel: 'Blokkade', dimensie: 'Juistheid',
+    attribuut: 'Aantal dieren', soort: 'Bereikcontrole', parameters: { 'Ondergrens (telt mee)': '1', 'Bovengrens (telt mee)': '500' }, oordeel: 'Blokkade', dimensie: 'Domeinvaliditeit',
     naam: 'Aantal dieren binnen bereik', doel: 'Een transport heeft 1 tot en met 500 dieren. Berichten met een onmogelijk aantal worden niet verwerkt.', melding: 'Het aantal dieren ligt niet tussen 1 en 500.',
   });
   await eis(page, {
-    attribuut: 'Totaalgewicht', soort: 'Consistentiecontrole', parameters: { Voorwaarde: 'gemiddeld_gewicht_per_dier <= 1000' }, oordeel: 'Waarschuwing', dimensie: 'Plausibiliteit',
+    attribuut: 'Totaalgewicht', soort: 'Consistentiecontrole', parameters: { Voorwaarde: 'gemiddeld_gewicht_per_dier <= 1000' }, oordeel: 'Waarschuwing', dimensie: 'Waarschijnlijkheid',
     naam: 'Gewicht per dier plausibel', doel: 'Een gemiddeld gewicht boven 1000 kg per dier wijst op een invoerfout.', melding: 'Het gemiddeld gewicht per dier is hoger dan 1000 kg.',
   });
   await eis(page, {
-    attribuut: 'Diernummer', soort: 'Referentiecontrole', parameters: {}, keuzes: { 'Opgevraagd attribuut': 'Dier bestaat in register' }, oordeel: 'Blokkade', dimensie: 'Juistheid van classificatie',
+    attribuut: 'Diernummer', soort: 'Referentiecontrole', parameters: {}, keuzes: { 'Opgevraagd attribuut': 'Dier bestaat in register' }, oordeel: 'Blokkade', dimensie: 'Referentiële integriteit',
     naam: 'Diernummer bestaat in het register', doel: 'Een bericht over een onbekend dier mag niet worden verwerkt.', melding: 'Het diernummer komt niet voor in het I&R-register.',
   });
 
