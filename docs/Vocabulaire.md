@@ -124,8 +124,9 @@ term          = factor { ( "*" | "×" | "/" | "÷" ) factor } ;
 factor        = [ "-" ] macht ;
 macht         = basis [ "^" factor ] ;
 basis         = getal | constante | functie | variabele | "(" expressie ")" ;
-functie       = functienaam "(" expressie { ";" expressie } ")" ;
-functienaam   = "sqrt" | "sin" | "cos" | "tan" | "ln" | "log" | "exp"
+functie       = functienaam "(" expressie ")"
+              | "log" "(" expressie [ ";" expressie ] ")" ;
+functienaam   = "sqrt" | "sin" | "cos" | "tan" | "ln" | "exp"
               | "abs" | "round" | "floor" | "ceil" ;
 constante     = "pi" ;
 getal         = cijfer { cijfer } [ "," cijfer { cijfer } ] ;
@@ -133,9 +134,11 @@ variabele     = kleineletter { kleineletter | cijfer | "_" } ;
 ```
 
 - `^` is rechts-associatief: `2^3^2` is `2^(3^2)`. Een min-teken voor een macht geldt voor de hele macht: `-2^2` is `-4`.
-- De functienamen, `pi`, `and`, `or` en `not` zijn gereserveerd en geen geldige variabelenaam.
+- De functienamen, `log`, `pi`, `and`, `or` en `not` zijn gereserveerd en geen geldige variabelenaam.
 - Een variabele is de lokale naam van een attribuut-IRI.
 - Een afleidingsregel heeft een formule op het niveau `som` (een getal). Een consistentiecontrole heeft een voorwaarde op het niveau `expressie` (waar of onwaar).
+- Elke functie heeft precies één argument, behalve `log`, dat er één of twee heeft (`log(x; b)` is de logaritme met grondtal `b`).
+- Het decimaalteken is de komma en het scheidingsteken tussen argumenten de puntkomma. Een punt is geen decimaalteken: de app weigert `2.5` met een melding die naar de komma verwijst.
 
 ### 4.2 Vertaling naar SPARQL
 
@@ -157,6 +160,23 @@ variabele     = kleineletter { kleineletter | cijfer | "_" } ;
 | variabelenaam | `?variabelenaam`, gebonden aan het attribuut van `$this` |
 
 Getalsemantiek is die van SPARQL 1.1: delen van twee gehele getallen geeft `xsd:decimal`; de `math:`-functies geven `xsd:double`. `ROUND` rondt .5 af naar boven. In de app registreert de kern de `math:`-functies als extensiefuncties in Comunica; in de referentie-engine doet `tools/conformiteit.py` dat in rdflib.
+
+### 4.3 Typen
+
+Naast de grammatica uit 4.1 geldt een typecontrole. Elk deel van een formule of voorwaarde is een **getal** of een **waarheidswaarde** (waar of onwaar).
+
+| Deel | Type | Eis aan de delen |
+| --- | --- | --- |
+| `getal`, `pi` | getal | |
+| variabele | getal als het attribuut een numeriek XSD-datatype heeft; waarheidswaarde bij `xsd:boolean` | Een attribuut met een ander datatype mag niet in een formule |
+| `+`, `-`, `*`, `×`, `/`, `÷`, `^`, min-teken, functie | getal | Alle delen zijn getallen |
+| vergelijking met een `vergelijker` | waarheidswaarde | Beide kanten zijn getallen |
+| `and`, `or`, `not` | waarheidswaarde | Alle delen zijn waarheidswaarden |
+| `( ... )` | het type van wat erin staat | |
+
+- Een formule (afleidingsregel) is een getal, een voorwaarde (consistentiecontrole) een waarheidswaarde. `a + 1` is dus geen geldige voorwaarde en `(a < b) * 2` geen geldige formule, al past de grammatica.
+- De controle hoort bij de invoer, niet bij de vertaling: de SPARQL uit 4.2 blijft gelijk. Zonder de controle zou SPARQL `a + 1` als voorwaarde stil als "waar als niet nul" lezen.
+- De datatypen komen uit de attribuutdefinities (`sh:datatype`). Is het type van een variabele nog niet bekend, dan meldt de app dat en geldt de formule als onvolledig.
 
 ## 5. Testgevallen
 
