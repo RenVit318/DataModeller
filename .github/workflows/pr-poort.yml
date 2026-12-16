@@ -2,6 +2,9 @@ name: pr-poort
 
 # Decides per pull request whether it may merge automatically or needs Rens.
 # Rules: tools/pr_poort.py and docs/adr/0002-mergeregels.md.
+# The job fails only when a working agreement is broken. A PR that needs Rens
+# gets the commit status 'akkoord' on pending: that blocks the merge without
+# sending a "checks failed" mail.
 
 on:
   pull_request:
@@ -15,6 +18,7 @@ permissions:
   contents: read
   pull-requests: write
   issues: write
+  statuses: write
 
 jobs:
   pr-poort:
@@ -50,6 +54,22 @@ jobs:
           elif [ "$UITKOMST" != "review" ] && [ "$heeft" != "0" ]; then
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/review-rens" > /dev/null
           fi
+      - name: Status akkoord zetten
+        if: always() && steps.poort.outputs.uitkomst != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          UITKOMST: ${{ steps.poort.outputs.uitkomst }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          case "$UITKOMST" in
+            routine) state=success; tekst="Routine: geen review nodig" ;;
+            akkoord) state=success; tekst="Akkoord van Rens (label akkoord-rens)" ;;
+            review)  state=pending; tekst="Wacht op Rens: label akkoord-rens of zelf mergen" ;;
+            *)       state=pending; tekst="Eerst de pull request herstellen (zie pr-poort)" ;;
+          esac
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$SHA" -f state="$state" \
+            -f context=akkoord -f description="$tekst" -f target_url="$RUN_URL" > /dev/null
       - name: Uitkomst
         if: steps.poort.outcome != 'success'
         run: |

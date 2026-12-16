@@ -29,6 +29,7 @@ Beheer: procesmanager · Stand: 16 december 2026 · Doel: PoC (PSA hoofdstuk 1)
 | DM-017 | Meting N4 en N1 | Tester | 4 | DM-014 | Gemeten tijden bij de omvang uit N4 en een leeg netwerklog | Open |
 | DM-019 | `requirements.txt` vastzetten op exacte versies voor de referentie-engine (bevinding DM-002, open punt DM-018) | Kernontwikkelaar | 3 | | `conformiteit` draait in CI met vastgezette versies en slaagt; Dependabot houdt ze bij | Open |
 | DM-020 | Beoordelen of PSA hoofdstuk 6 de eigen `sh:sparql`-validatie met `math:` moet noemen (antwoord O2 uit DM-001, ADR 0001) | Architect | 2 | | Voorstel-PR aan Rens, of korte notitie in ADR 0001 dat de PSA niet hoeft te veranderen | Open |
+| DM-021 | PR-poort minder streng: geen rode check voor review, status `akkoord` op wachten, `app` verplicht, ruimere grenzen | Architect | 1 | | Review-PR's geven geen mislukte check meer; unittests groen; ruleset opnieuw ingelezen | Open |
 
 ## Na de PoC
 

@@ -41,14 +41,23 @@ class Format(unittest.TestCase):
         b = body().replace("DM-005", "DM-005, DM-006")
         self.assertEqual(evaluate("t", b, [], "x", [f("a.ts")]).outcome, "fout")
 
-    def test_status_deels_needs_review(self):
-        self.assertEqual(evaluate("t", body("deels"), [], "x", [f("a.ts")]).outcome, "review")
+    def test_status_deels_is_routine(self):
+        self.assertEqual(evaluate("t", body("deels"), [], "x", [f("a.ts")]).outcome, "routine")
+
+    def test_status_geblokkeerd_needs_review(self):
+        self.assertEqual(evaluate("t", body("geblokkeerd"), [], "x", [f("a.ts")]).outcome,
+                         "review")
 
     def test_unknown_status(self):
         self.assertEqual(evaluate("t", body("bijna"), [], "x", [f("a.ts")]).outcome, "fout")
 
     def test_bot_needs_no_overdracht(self):
         r = evaluate("Bump x", "", [], "dependabot[bot]", [f("app/src/a.ts")])
+        self.assertEqual(r.outcome, "routine")
+
+    def test_bot_version_bumps_are_routine(self):
+        r = evaluate("Bump actions", "", [], "dependabot[bot]",
+                     [f(".github/workflows/app.yml"), f("requirements.txt")])
         self.assertEqual(r.outcome, "routine")
 
 
@@ -75,7 +84,7 @@ class Risk(unittest.TestCase):
     def test_sensitive_paths(self):
         for p in [".github/workflows/x.yml", "CLAUDE.md", ".claude/agents/tester.md",
                   "tools/conformiteit.py", "voorbeelden/diertransport/shapes.ttl",
-                  "waardelijsten/x.ttl", "requirements.txt", "app/package.json"]:
+                  "waardelijsten/x.ttl", "requirements.txt"]:
             with self.subTest(p):
                 self.assertEqual(evaluate("t", body(), [], "x", [f(p)]).outcome, "review")
 
@@ -83,12 +92,17 @@ class Risk(unittest.TestCase):
         r = evaluate("t", body(), [], "x", [f("docs/adr/0003-x.md"), f("docs/BACKLOG.md")])
         self.assertEqual(r.outcome, "routine")
 
-    def test_deletion_needs_review(self):
-        r = evaluate("t", body(), [], "x", [f("app/src/old.ts", "D", 0, 5)])
-        self.assertEqual(r.outcome, "review")
+    def test_app_dependencies_and_deletions_are_routine(self):
+        r = evaluate("t", body(), [], "x",
+                     [f("app/package.json"), f("app/src/old.ts", "D", 0, 5)])
+        self.assertEqual(r.outcome, "routine")
 
     def test_size_limit(self):
-        r = evaluate("t", body(), [], "x", [f("app/src/a.ts", added=1001)])
+        r = evaluate("t", body(), [], "x", [f("app/src/a.ts", added=3001)])
+        self.assertEqual(r.outcome, "review")
+        r = evaluate("t", body(), [], "x", [f("app/src/a.ts", added=2000)])
+        self.assertEqual(r.outcome, "routine")
+        r = evaluate("t", body(), [], "x", [f("app/src/a.ts", added=3001)])
         self.assertEqual(r.outcome, "review")
 
     def test_lockfile_not_counted(self):
