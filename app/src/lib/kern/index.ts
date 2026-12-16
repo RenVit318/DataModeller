@@ -35,3 +35,25 @@ export {
   type Kringloop,
   type RegelInvoer,
 } from './afhankelijkheden';
+export {
+  genereer,
+  testbestandenVan,
+  MANIFEST,
+  PAKKETBESTANDEN,
+  WERKBESTAND,
+  type BlokkadeSoort,
+  type Generatie,
+  type GeneratorBlokkade,
+  type GeneratorInvoer,
+  type GeneratorOpties,
+  type Pakketbestand,
+} from './generator';
+export {
+  consistentieSelect,
+  leesSjablonen,
+  referentieSelect,
+  regelConstruct,
+  vulSjabloon,
+  type SjabloonAttribuut,
+} from './sjablonen';
+export { schrijfTurtle, type TurtleOpties } from './turtle';
