@@ -21,6 +21,7 @@ Dit document beschrijft hoe een specificatie van de DataModeller in RDF wordt va
 | `dcat` | `http://www.w3.org/ns/dcat#` |
 | `dct` | `http://purl.org/dc/terms/` |
 | `prov` | `http://www.w3.org/ns/prov#` |
+| `foaf` | `http://xmlns.com/foaf/0.1/` |
 | `qudt` | `http://qudt.org/schema/qudt/` |
 | `unit` | `http://qudt.org/vocab/unit/` |
 | `quantitykind` | `http://qudt.org/vocab/quantitykind/` |
@@ -39,6 +40,7 @@ Niet gebruiken: `http://qudt.org/vocab/currency/` (`cur:`), dat QUDT heeft verva
 | --- | --- | --- |
 | Specificatiepakket | `dct:Standard` met `dcat:version`, `dct:issued`, `dct:creator`, `dct:hasPart` | `pakket.ttl` |
 | GDO | `odrl:Agreement` met `odrl:uid`, `odrl:assigner`, `odrl:assignee`, `odrl:permission` (`odrl:target`, `odrl:action`) | `pakket.ttl` |
+| Partij | `foaf:Agent` met `foaf:name`; als `dct:creator`, `dct:publisher`, `odrl:assigner` of `odrl:assignee` | `pakket.ttl` |
 | Dataproduct (output) | `dcat:Dataset` met `dct:title`, `dct:description`, `dct:publisher`, `dct:conformsTo` (pakket en outputshapes), `prov:wasDerivedFrom` (inputstromen) | `pakket.ttl` |
 | Inputstroom | `dcat:Dataset` met `dct:type` (Stroomtype), `dct:title`, `dct:description`, `dct:publisher`, `dct:conformsTo` (shapes van de stroom) | `pakket.ttl` |
 | Gegevensverzameling | `rdfs:Class` met `skos:prefLabel`, `skos:definition` | `model.ttl` |
@@ -230,6 +232,11 @@ Het werkbestand houdt bij wat alleen de app nodig heeft om te bewerken.
 | --- | --- | --- |
 | `dm:formule` | afleidingsregel | Formule in rekenmachine-notatie |
 | `dm:voorwaarde` | kwaliteitseis | Voorwaarde in rekenmachine-notatie |
+| `dct:type` | kwaliteitseis | De gekozen soort controle: een begrip uit de catalogus van de app. Een standaardterm, maar alleen in het werkbestand, omdat de catalogus niet mee gaat in het pakket |
+| `dm:gegevensverzameling` | attribuut | De gegevensverzameling van een attribuut dat nog in geen shape van een stroom staat. Staat het in een shape, dan volgt de gegevensverzameling daaruit en ontbreekt de term |
+| `dm:bevestigdeZin` | kwaliteitseis, afleidingsregel | De teruggelezen zin die de gebruiker bevestigde ("Deze zin en het doel zeggen hetzelfde", PSA 8.5). Het vinkje staat aan zolang de huidige zin gelijk is |
+
+Waarom deze termen en waarom niet in het pakket: ADR 0006.
 
 ### 6.2 Configuratie van de app
 
