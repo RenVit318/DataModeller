@@ -5,6 +5,7 @@
 import { controleerType, ontleedFormule, ontleedVoorwaarde, type Ontleding } from '../kern/formule';
 import type { Specificatie } from './specificatie';
 import { t } from './termen';
+import { variabelenVoorZin, zinFormule } from './teruglezen';
 import type { FormuleAnalyse, FormuleFout, FormuleSoort, Id } from './typen';
 
 const lokaal = (iri: string): string => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
@@ -67,7 +68,7 @@ export function controleerFormule(s: Specificatie, tekst: string, soort: Formule
         const a = opNaam.get(v);
         return a ? [s.verwijzing(a)] : [];
       }),
-      zin: '',
+      zin: fouten.length === 0 ? zinFormule(ontleding.boom, soort, variabelenVoorZin(s)) : '',
       alleenSparql: null,
     },
   };

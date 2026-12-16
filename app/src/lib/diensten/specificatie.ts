@@ -2,8 +2,9 @@
 // the types of docs/API.md. The RDF stays in the store (one source, API 1 point 8);
 // this module only builds an index of the parts and answers the read functions.
 //
-// Not in this package (DM-022 reads only): sentences (`zin`, DM-013 templates; empty
-// here), messages (metashapes, the change package; empty here), and the change functions.
+// Not in this package (DM-022 reads only): messages (metashapes, the change package;
+// empty here) and the change functions. Sentences come from teruglezen.ts (DM-013);
+// those of streams, the agreement and test cases are still empty.
 import type * as RDF from '@rdfjs/types';
 import { DataFactory, Parser, Store, Writer } from 'n3';
 import { analyseer, type Analyse } from '../kern/analyse';
@@ -13,7 +14,8 @@ import { type CatalogusSoort, herkenSoort, kanaalVan, leesCatalogus } from './ca
 import { dienstFout } from './fout';
 import { controleerFormule } from './formules';
 import { NS, t } from './termen';
-import { waaromKanaal, waaromRol } from './teksten';
+import { samenvattingRollen, waaromKanaal, waaromRol } from './teksten';
+import { zinAfleidingsregel, zinAttribuut, zinEis } from './teruglezen';
 import type {
   Afgeleid,
   Afleidingsregel,
@@ -679,7 +681,7 @@ export class Specificatie {
         consistentie: [],
       };
     });
-    return { rijen, samenvatting: '' };
+    return { rijen, samenvatting: samenvattingRollen(rijen.map((r) => ({ rol: r.rol.waarde, kanaal: r.kanaal, consistentie: r.consistentie.length }))) };
   }
 
   /** Attributes with output first (PSA 4.2: "De app begint bij de attributen met output"), then the rest, each in model order. */
@@ -792,7 +794,7 @@ export class Specificatie {
       afleidingsregel: regel ? this.verwijzing(regel) : null,
       gelezenDoor: this.gelezenDoor(id).map((x) => this.verwijzing(x)),
       testgevallen: this.testgevalRegels([...this.eisenDieToetsen(id), ...this.regelsVoor(id)]),
-      zin: '',
+      zin: zinAttribuut(this, id),
       meldingen: this.meldingenVan(id),
     };
   }
@@ -897,7 +899,7 @@ export class Specificatie {
           waarom: info.stroom ? `De eis staat bij de stroom ${stroomNaam ?? ''}.` : 'De eis staat bij geen enkele stroom.',
         },
       },
-      zin: '',
+      zin: zinEis(this, id),
       meldingen: this.meldingenVan(id),
       zinBevestigd: this.geheugen.zinBevestigd.get(id) ?? false,
       testgevallen: this.testgevalRegels([id]),
@@ -958,7 +960,7 @@ export class Specificatie {
         },
         volgorde: { waarde: volgorde, waarom: `De regel is nummer ${volgorde} in de volgorde van uitvoering.` },
       },
-      zin: '',
+      zin: zinAfleidingsregel(this, id),
       meldingen: this.meldingenVan(id),
       testgevallen: this.testgevalRegels([id]),
     };

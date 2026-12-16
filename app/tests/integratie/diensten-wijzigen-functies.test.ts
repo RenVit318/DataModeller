@@ -1,7 +1,7 @@
 // Tests per change function of DM-023 (docs/API.md 1 and 3), on the example Diertransport.
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { type Bestanden, type Dienstenlaag, type EisInvoer, isDienstFout, maakDiensten, specificatieVan, type Wijziging } from '../../src/lib/diensten';
+import { type Bestanden, type Dienstenlaag, type EisInvoer, geheugenOpslag, isDienstFout, maakDiensten, specificatieVan, type Wijziging } from '../../src/lib/diensten';
 import { leesMap } from '../bestanden';
 
 const alles = leesMap(fileURLToPath(new URL('../../../voorbeelden/diertransport/', import.meta.url)));
@@ -65,6 +65,26 @@ describe('wijzigen en opWijziging (API 1 punt 4, 5, 8)', () => {
     await d.wijzigEis(ex('eis-aantal-dieren'), { ...(await d.leesEis(ex('eis-aantal-dieren'))).invoer, parameters: { minInclusive: '1', maxInclusive: '20' } });
     const run = await d.draaiTestgevallen();
     expect(run.uitkomsten.filter((u) => u.uitkomst === 'Mislukt').map((u) => u.testgeval.id)).toContain('file:///pakket/tests/manifest.ttl#aantal-slaagt');
+  });
+
+  it('bewaart elke wijziging lokaal voordat ze afloopt (API 1 punt 9, DM-009)', async () => {
+    const opslag = geheugenOpslag();
+    const a = maakDiensten({ opslag });
+    await a.openPakket(pakket, werkbestand);
+    await a.wijzigGegevensverzameling(ex('Dier'), { naam: 'Dier', definitie: 'Een levend dier.' });
+    const [recent] = await a.recenteSpecificaties();
+    const b = maakDiensten({ opslag });
+    await b.openRecent(recent?.id ?? '');
+    expect((await b.leesGegevensverzameling(ex('Dier'))).invoer.definitie).toBe('Een levend dier.');
+    expect((await b.draaiTestgevallen()).geslaagd).toBe(9);
+    expect((await b.controleer()).meldingen).toEqual([]);
+  });
+
+  it('bewaart een nieuwe specificatie lokaal', async () => {
+    const opslag = geheugenOpslag();
+    const a = maakDiensten({ opslag });
+    await a.nieuweSpecificatie({ naam: 'Proef' });
+    expect((await a.recenteSpecificaties()).map((r) => r.naam)).toEqual(['Proef']);
   });
 
   it('weigert zonder geopende specificatie', async () => {
