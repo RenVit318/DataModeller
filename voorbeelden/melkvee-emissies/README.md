@@ -1,6 +1,6 @@
 # Voorbeeld Melkvee-emissies (KPI-berekening)
 
-Tweede referentievoorbeeld, naast Diertransport. Werkpakket DM-061. Het voorbeeld is een KPI-berekening: uit de jaaropgave van een melkveebedrijf en opgevraagde emissiefactoren berekent het dataproduct twee KPI's, de **ammoniakemissie per hectare** en de **methaanvoetafdruk per kg melk**.
+Tweede referentievoorbeeld, naast Diertransport. Werkpakket DM-063. Het voorbeeld is een KPI-berekening: uit de jaaropgave van een melkveebedrijf en opgevraagde emissiefactoren berekent het dataproduct twee KPI's, de **ammoniakemissie per hectare** en de **methaanvoetafdruk per kg melk**.
 
 Alle bestanden zijn de export van de app (versie 1.0.0), volledig via de gebruikersinterface ingevoerd door `app/e2e/melkvee-invoeren.spec.ts`. Er is niets met de hand aan veranderd. Daardoor laat het voorbeeld ook zien wat de app nu niet kan uitdrukken (zie Beperkingen).
 

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { Parser } from 'n3';
 import { describe, expect, it } from 'vitest';
-import { controleerType, ontleedFormule, ontleedVoorwaarde, type Datatypen, type Knoop, type Ontleding, type Typecontrole } from './formule';
+import { castVoor, controleerType, ontleedFormule, ontleedVoorwaarde, type Datatypen, type Knoop, type Ontleding, type Typecontrole } from './formule';
 
 const XSD = 'http://www.w3.org/2001/XMLSchema#';
 
@@ -222,5 +222,62 @@ describe('referentievoorbeeld Diertransport', () => {
 
   it('het diernummer (xsd:string) mag niet in een formule', () => {
     expect(fouten(formule('diernummer + 1', tabel))[0]?.variabele).toBe('diernummer');
+  });
+});
+
+// ADR 0012 and Vocabulaire 4.3: the datatype of the computed attribute.
+describe('uitkomst van een afleidingsregel (ADR 0012)', () => {
+  const naar = (tekst: string, datatype: string | undefined): Typecontrole =>
+    controleerType(boom(ontleedFormule(tekst)), TABEL, 'getal', { naam: 'uit', datatype });
+  const AFRONDEN = 'Rond de uitkomst af met round, floor of ceil';
+
+  it('a / b op een geheel attribuut geeft de melding, round(a / b) niet', () => {
+    const f = fouten(naar('a / a', `${XSD}integer`));
+    expect(f).toHaveLength(1);
+    expect(f[0]?.melding).toContain(AFRONDEN);
+    expect(f[0]?.positie).toBeUndefined();
+    expect(naar('round(a / b)', `${XSD}integer`).ok).toBe(true);
+    expect(naar('floor(c)', 'xsd:integer').ok).toBe(true);
+    expect(naar('(ceil(a / 3))', `${XSD}nonNegativeInteger`).ok).toBe(true);
+  });
+
+  it('gehele getallen en gehele attributen met +, - en * blijven geheel', () => {
+    expect(naar('a * 2 - (3 + a) + -a', `${XSD}integer`).ok).toBe(true);
+    expect(naar('a * 2,5', `${XSD}integer`).ok).toBe(false);
+    expect(naar('a + b', `${XSD}integer`).ok).toBe(false);
+    expect(naar('a ^ 2', `${XSD}integer`).ok).toBe(false);
+    expect(naar('abs(a)', `${XSD}integer`).ok).toBe(false);
+    // round only as outermost operation (Vocabulaire 4.3).
+    expect(naar('round(b) + 1', `${XSD}integer`).ok).toBe(false);
+  });
+
+  it('een decimaal, double of float attribuut neemt elke formule', () => {
+    for (const d of ['decimal', 'double', 'float']) expect(naar('a / b ^ 2', XSD + d).ok).toBe(true);
+  });
+
+  it('zonder datatype is de formule onvolledig, met een ander datatype fout', () => {
+    const o = naar('a + 1', undefined);
+    expect(o.ok).toBe(false);
+    expect(!o.ok && o.onvolledig).toBe(true);
+    expect(fouten(o)[0]?.melding).toContain('Het datatype van uit is nog niet bekend');
+    const s = naar('a + 1', `${XSD}string`);
+    expect(!s.ok && s.onvolledig).toBe(false);
+    expect(fouten(s)[0]?.melding).toContain('kan alleen een attribuut met een getal berekenen');
+  });
+
+  it('geldt niet voor een voorwaarde', () => {
+    expect(controleerType(boom(ontleedVoorwaarde('a / b > 1')), TABEL, 'waarheidswaarde', { naam: 'uit', datatype: `${XSD}integer` }).ok).toBe(true);
+  });
+});
+
+describe('castVoor (ADR 0012)', () => {
+  it('geeft de cast naar het datatype, xsd:integer voor elk geheel type', () => {
+    expect(castVoor(`${XSD}decimal`)).toBe('xsd:decimal');
+    expect(castVoor('xsd:double')).toBe('xsd:double');
+    expect(castVoor(`${XSD}float`)).toBe('xsd:float');
+    expect(castVoor(`${XSD}integer`)).toBe('xsd:integer');
+    expect(castVoor(`${XSD}positiveInteger`)).toBe('xsd:integer');
+    expect(castVoor(`${XSD}string`)).toBeUndefined();
+    expect(castVoor('https://example.org/x#decimal')).toBeUndefined();
   });
 });

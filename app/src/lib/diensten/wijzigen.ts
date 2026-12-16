@@ -9,9 +9,9 @@
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { leesAfhankelijkheidsinvoer, leidAfhankelijkhedenAf, pasAfhankelijkhedenToe } from '../kern/afhankelijkheden';
-import { GERESERVEERD, ontleedFormule, ontleedVoorwaarde, SJABLOONNAMEN } from '../kern/formule';
+import { castVoor, GERESERVEERD, ontleedFormule, ontleedVoorwaarde, SJABLOONNAMEN } from '../kern/formule';
 import { voerRegelsUit } from '../kern/regels';
-import { metFunctienamen, schrijverVoor, type Schrijver } from '../kern/prefixen';
+import { metFunctienamen, schrijverVoor, XSD, type Schrijver } from '../kern/prefixen';
 import { prefixen as prefixRegels } from '../kern/sparql';
 import { valideer } from '../kern/valideren';
 import type { CatalogusParameter } from './catalogus';
@@ -719,11 +719,17 @@ function schrijfRegel(s: Specificatie, id: string, invoer: AfleidingsregelInvoer
   }
   ruimVerwerkingOp(s);
 
-  // sh:construct from the template (Vocabulaire 3.2), when the formula is complete.
+  // sh:construct from the template (Vocabulaire 3.2), when the formula is complete: the
+  // computed attribute has a numeric datatype, which gives the cast (ADR 0012). A formula
+  // without an integer result on an integer attribute still gets its rule, with the message
+  // of Vocabulaire 4.3 (Blokkade), so the choice of attribute is kept.
   if (!invoer.berekendAttribuut || !formule) return;
   const o = ontleedFormule(formule);
   const opNaam = new Map([...s.attributen.keys()].map((a) => [lokaleNaam(a), a]));
   if (!o.ok || o.variabelen.some((v) => !opNaam.has(v))) return;
+  const doeltype = datatypeVan(s, invoer.berekendAttribuut);
+  const cast = doeltype === undefined ? undefined : castVoor(doeltype);
+  if (cast === undefined) return;
   const w = schrijver(s, knoop);
   const gelezen = o.variabelen.map((v) => ({ iri: w.naam(opNaam.get(v) ?? ''), variabele: v }));
   const tekst = vulIn(sjabloon('afleidingsregel'), {
@@ -731,6 +737,7 @@ function schrijfRegel(s: Specificatie, id: string, invoer: AfleidingsregelInvoer
     berekend_variabele: lokaleNaam(invoer.berekendAttribuut),
     gelezen: lijst(gelezen),
     formule: metFunctienamen(o.sparql, w.naam),
+    cast: w.naam(XSD + cast.slice('xsd:'.length)),
   });
   w.bevestig();
   voegToe(s.spec, id, t('sh', 'construct'), getypt(tekst, 'string'));

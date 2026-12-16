@@ -210,13 +210,15 @@ describe.each(VARIANTEN)('variant %s (ADR 0011)', (_naam, maak) => {
       expect(construct).toContain('dt:kwadraat_gewicht');
       expect(construct).toContain('dt:totaal_gewicht');
       expect(construct).toContain('math:pow(');
+      // The cast of ADR 0012 uses xsd, declared like math (DM-061).
+      expect(construct).toMatch(/BIND \(xsd:(decimal|double|float|integer)\(/);
       expect(construct).not.toMatch(/\bex:/);
       const select = sparqlTeksten(store).filter((x) => x.onderwerp !== regel).map((x) => x.query).join('\n');
       expect(select).toContain('math:sqrt(');
       expect(select).not.toMatch(/\bex:/);
-      // math is declared once on the node of the specification, never twice.
+      // math and xsd (the cast of ADR 0012) are declared once on the node of the specification, never twice.
       const declaraties = store.getObjects(NS + 'prefixen', SH + 'declare', null).map((x) => store.getObjects(x, SH + 'prefix', null)[0]?.value);
-      expect(declaraties.sort()).toEqual(['dt', 'math']);
+      expect(declaraties.sort()).toEqual(['dt', 'math', 'xsd']);
     });
 
     it('een herschreven eis houdt zijn sh:prefixes (punt 4)', () => {

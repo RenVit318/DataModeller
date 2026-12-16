@@ -192,7 +192,7 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
     if (!mag(regel)) continue;
     const tekst = s.werkbestand.getObjects(regel, t('dm', 'formule'), null)[0]?.value;
     if (tekst === undefined && (s.zonderWerkbestand || s.spec.getObjects(regel, t('sh', 'construct'), null).length > 0)) continue;
-    controleerFormule(s, tekst ?? '', 'formule').analyse.fouten.forEach((f, i) =>
+    controleerFormule(s, tekst ?? '', 'formule', s.analyse.berekent.get(regel)?.[0]).analyse.fouten.forEach((f, i) =>
       uit.push({ sleutel: sleutelVan('formule', lokaleNaam(regel), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: regel, veld: 'formule', blokkeertExport: f.oordeel === 'Blokkade' }),
     );
     if ((s.analyse.berekent.get(regel) ?? []).length === 0 && s.spec.getQuads(null, t('sh', 'rule'), regel, null).length === 0) {

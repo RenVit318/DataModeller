@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { leesMap } from '../tests/bestanden';
 
-// DM-061: a second reference example, the KPI calculation of dairy emissions, typed into the
+// DM-063: a second reference example, the KPI calculation of dairy emissions, typed into the
 // real app with keyboard and mouse only, in the order of the work (PSA 8.1). The test times
 // each part, runs all test cases from the header, exports through the export screen and keeps
 // the exported files (OPFS stands in for the folder the user picks). With DM_MELKVEE_UIT=<map>
@@ -145,7 +145,7 @@ async function testgeval(page: Page, t: TestgevalInvoer) {
 
 const bedrijf = (naam: string, sleutel: string, anders: Bedrijf) => ({ naam, sleutel, waarden: { ...GEMIDDELD, ...anders } });
 
-test('het voorbeeld Melkvee-emissies is via de UI in te voeren, te testen en te exporteren (DM-061)', async ({ page, baseURL }) => {
+test('het voorbeeld Melkvee-emissies is via de UI in te voeren, te testen en te exporteren (DM-063)', async ({ page, baseURL }) => {
   test.setTimeout(900_000);
   const extern: string[] = [];
   const fouten: string[] = [];

@@ -49,16 +49,17 @@ export function referentieSelect(sjablonen: Map<string, string>, opgevraagd: str
   return vulSjabloon(vereist(sjablonen, 'referentiecontrole'), { opgevraagd });
 }
 
-/** sh:construct of a derivation rule (Vocabulaire 3.2). */
+/** sh:construct of a derivation rule (Vocabulaire 3.2), with `cast` around the formula (ADR 0012), e.g. xsd:decimal. */
 export function regelConstruct(
   sjablonen: Map<string, string>,
-  w: { berekend: SjabloonAttribuut; gelezen: SjabloonAttribuut[]; formule: string },
+  w: { berekend: SjabloonAttribuut; gelezen: SjabloonAttribuut[]; formule: string; cast: string },
 ): string {
   return vulSjabloon(vereist(sjablonen, 'afleidingsregel'), {
     berekend_iri: w.berekend.iri,
     berekend_variabele: w.berekend.variabele,
     gelezen: w.gelezen.map((a, i) => ({ ...a, eerste: i === 0, laatste: i === w.gelezen.length - 1 })),
     formule: w.formule,
+    cast: w.cast,
   });
 }
 
