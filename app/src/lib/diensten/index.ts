@@ -13,7 +13,7 @@ import { dienstFout } from './fout';
 import { genereerPakket } from './genereren';
 import * as kl from './keuzelijsten';
 import { controleerFormule } from './formules';
-import { bepaalMeldingen, eigenMeldingen, telTekst } from './meldingen';
+import { bepaalMeldingen, eigenMeldingen, parameterMeldingen, telTekst } from './meldingen';
 import { momentopname } from './momentopname';
 import { type Opslag, standaardOpslag } from './opslag';
 import { bewaarOpSchijf, leesBestanden } from './schijf';
@@ -207,14 +207,15 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
         return opgeslagen(oud.meldingen, k.meldingen, g);
       });
 
-  // `bekijk*` (API 1 point 10): on a copy, no listeners, no SHACL; the newest call wins.
+  // `bekijk*` (API 1 point 10): on a copy, no listeners, no SHACL (bekijkEis: only the small
+  // parameter metashapes of DM-047); the newest call wins.
   const vragen = new Map<string, number>();
-  const bekijk = async <R>(sleutel: string, f: (k: Specificatie) => R): Promise<R> => {
+  const bekijk = async <R>(sleutel: string, f: (k: Specificatie) => R | Promise<R>): Promise<R> => {
     const n = (vragen.get(sleutel) ?? 0) + 1;
     vragen.set(sleutel, n);
     await Promise.resolve();
     if (vragen.get(sleutel) !== n) throw dienstFout('vervangen', 'Er is een nieuwere vraag voor dit formulier.');
-    const r = f(huidig().kopie());
+    const r = await f(huidig().kopie());
     if (vragen.get(sleutel) !== n) throw dienstFout('vervangen', 'Er is een nieuwere vraag voor dit formulier.');
     return r;
   };
@@ -383,9 +384,10 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
     lijstEisen: lees((s) => s.lijstEisen()),
     leesEis: lees((s, id: string) => s.leesEis(id)),
     bekijkEis: (invoer, id) =>
-      bekijk(`eis ${id ?? ''}`, (k) => {
+      bekijk(`eis ${id ?? ''}`, async (k) => {
         const g = id ? w.wijzigEis(k, id, invoer) : w.maakEis(k, invoer);
-        const meldingen = opKopie(k, g);
+        // DM-047: wrong bounds show at their field while typing, not only after saving.
+        const meldingen = [...opKopie(k, g), ...(await parameterMeldingen(k, g.id))];
         const eis = k.leesEis(g.id);
         return { zin: eis.zin, meldingen, afgeleid: eis.afgeleid, ...(eis.voorwaarde ? { voorwaarde: eis.voorwaarde } : {}) };
       }),

@@ -76,7 +76,11 @@
     () => invoer,
     (v) => d.bekijkEis(v, id),
   );
-  const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, opgeslagen));
+  // The preview checks every parameter field (DM-047), so for those fields it replaces the stored
+  // messages: a corrected bound loses its message while typing, not only after saving.
+  const meldingen = $derived(
+    samen(voorbeeld.waarde?.meldingen, voorbeeld.waarde ? opgeslagen.filter((m) => !m.plek.veld?.startsWith('parameters.')) : opgeslagen),
+  );
   // Until the preview of the form is there, the stored derived data.
   const bron = $derived(voorbeeld.waarde ?? eis);
   const soort = $derived(soorten.find((s) => s.id === invoer.soort) ?? null);

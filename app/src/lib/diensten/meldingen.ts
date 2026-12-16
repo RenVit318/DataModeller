@@ -55,6 +55,10 @@ const VELD: Partial<Record<Onderdeel, Record<string, string>>> = {
     [NS.sh + 'name']: 'naam',
     [NS.dct + 'description']: 'doel',
     [NS.sh + 'message']: 'melding',
+    // Parameters of a kind of check (DM-047): the key is the local name, as in the catalogue.
+    ...Object.fromEntries(
+      ['minInclusive', 'maxInclusive', 'minExclusive', 'maxExclusive', 'minLength', 'maxLength'].map((p) => [NS.sh + p, `parameters.${p}`]),
+    ),
   },
   afleidingsregel: { [NS.rdfs + 'label']: 'naam' },
   stroom: {
@@ -110,15 +114,39 @@ export async function draaiMetashapes(data: Store): Promise<Store> {
   return valideer(data, leesMetashapes());
 }
 
-async function metashapeMeldingen(s: Specificatie): Promise<Melding[]> {
+const META = 'https://w3id.org/datamodeller/metashape#';
+/** The metashapes about the parameters of a kind of check (DM-047). */
+const PARAMETERSHAPES = ['eis-grens-geen-getal', 'eis-grens-datatype', 'eis-grenzen-volgorde', 'eis-lengte-geen-geheel-getal'];
+
+let parametershapes: Store | null = null;
+/** Only the parameter metashapes, with everything they point to (blank nodes, prefixes). */
+function leesParametershapes(): Store {
+  if (parametershapes) return parametershapes;
   const meta = leesMetashapes();
-  const rapport = await draaiMetashapes(metagraaf(s));
+  const deel = new Store();
+  const neem = (x: RDF.Term) => {
+    for (const q of meta.getQuads(x, null, null, null)) {
+      if (deel.has(q)) continue;
+      deel.addQuad(q);
+      if (q.object.termType === 'BlankNode' || q.predicate.value === NS.sh + 'prefixes') neem(q.object);
+    }
+  };
+  for (const naam of PARAMETERSHAPES) neem(namedNode(META + naam));
+  parametershapes = deel;
+  return deel;
+}
+
+
+async function metashapeMeldingen(s: Specificatie, shapes: Store = leesMetashapes(), alleen?: string): Promise<Melding[]> {
+  const meta = leesMetashapes();
+  const rapport = await valideer(metagraaf(s), shapes);
   const uit: Melding[] = [];
   for (const r of rapport.getSubjects(t('rdf', 'type'), t('sh', 'ValidationResult'), null)) {
     const o = (p: string): RDF.Term | undefined => rapport.getObjects(r, t('sh', p), null)[0];
     const focus = o('focusNode');
     const shape = o('sourceShape');
     if (!focus || !shape) continue;
+    if (alleen !== undefined && focus.value !== alleen) continue;
     const waarde = o('value');
     const pad = o('resultPath')?.value;
     const oordeel = OORDEEL[o('resultSeverity')?.value ?? ''] ?? 'Waarschuwing';
@@ -134,6 +162,14 @@ async function metashapeMeldingen(s: Specificatie): Promise<Melding[]> {
     uit.push(alsMelding(s, b));
   }
   return uit;
+}
+
+/**
+ * The messages about the parameters of one requirement, for the form while typing (DM-047):
+ * the same metashapes and keys as after saving, so the form shows each message once.
+ */
+export async function parameterMeldingen(s: Specificatie, eis: string): Promise<Melding[]> {
+  return metashapeMeldingen(s, leesParametershapes(), eis);
 }
 
 /** What the metashapes do not check; synchronous, so `bekijk*` can use the formula part. */

@@ -41,6 +41,7 @@
 meta:prefixen sh:declare
     [ sh:prefix "rdf" ;  sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] ,
     [ sh:prefix "sh" ;   sh:namespace "http://www.w3.org/ns/shacl#"^^xsd:anyURI ] ,
+    [ sh:prefix "xsd" ;  sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] ,
     [ sh:prefix "dct" ;  sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] ,
     [ sh:prefix "dqv" ;  sh:namespace "http://www.w3.org/ns/dqv#"^^xsd:anyURI ] ,
     [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] ,
@@ -255,6 +256,107 @@ meta:eis-testgeval-faalt a sh:NodeShape ;
                     ?test a sht:Validate ;
                           dct:subject $this ;
                           mf:result/sh:result/sh:sourceShape $this . }
+            }""" ] .
+
+# ---------------------------------------------------------------------------------------------
+# Parameters van een soort controle (soorten-controle.ttl; DM-047)
+#
+# De app slaat elke invoer op en meldt een grens die SHACL niet kan gebruiken (PSA 8.1, melden niet
+# tegenhouden). Oordeel sh:Warning: PSA 8.1 laat alleen de fouten uit 4.2, 4.6 en 4.7 de export
+# tegenhouden. ?path is de parameter: de app toont de melding bij dat veld.
+# Een geldige grens is een getal (een numeriek datatype met een getal als tekst), een datum
+# (xsd:date) of een datum met tijd (xsd:dateTime). De reguliere expressies gebruiken [.] in
+# plaats van een backslash, zodat de tekst in Turtle en in SPARQL gelijk is.
+
+meta:eis-grens-geen-getal a sh:NodeShape ;
+    rdfs:comment "Een grens van een bereik die geen getal en geen datum is, zoals de tekst abc. sh:resultPath is de parameter, sh:value de grens."@nl ;
+    sh:targetClass dqv:Metric ;
+    sh:severity sh:Warning ;
+    sh:message "Deze grens is geen getal en geen datum. Vul een getal in, zoals 500 of 2,5, of een datum, zoals 16-12-2026."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT $this ?path ?value WHERE {
+                $this ?path ?value .
+                FILTER (?path IN (sh:minInclusive, sh:maxInclusive, sh:minExclusive, sh:maxExclusive))
+                BIND (IF(isLiteral(?value) && DATATYPE(?value) IN (xsd:integer, xsd:decimal, xsd:double, xsd:float, xsd:int, xsd:long, xsd:short, xsd:byte,
+                    xsd:nonNegativeInteger, xsd:positiveInteger, xsd:nonPositiveInteger, xsd:negativeInteger,
+                    xsd:unsignedLong, xsd:unsignedInt, xsd:unsignedShort, xsd:unsignedByte) &&
+                        REGEX(STR(?value), "^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$"), "getal",
+                     IF(isLiteral(?value) && DATATYPE(?value) = xsd:date &&
+                        REGEX(STR(?value), "^-?[0-9]{4,}-[0-9]{2}-[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})?$"), "datum",
+                     IF(isLiteral(?value) && DATATYPE(?value) = xsd:dateTime &&
+                        REGEX(STR(?value), "^-?[0-9]{4,}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?$"), "datumtijd",
+                        "geen"))) AS ?soortWaarde)
+                FILTER (?soortWaarde = "geen")
+            }""" ] .
+
+meta:eis-grens-datatype a sh:NodeShape ;
+    rdfs:comment "Een geldige grens die niet past bij het datatype van het getoetste attribuut, zoals een getal bij een datum of een grens bij een tekst. Alleen als de definitie van het attribuut een sh:datatype heeft. sh:resultPath is de parameter, sh:value de grens."@nl ;
+    sh:targetClass dqv:Metric ;
+    sh:severity sh:Warning ;
+    sh:message "Deze grens past niet bij het datatype van het attribuut. Bij een getal hoort een getal als grens, bij een datum een datum; een tekst of ja/nee heeft geen grenzen."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT DISTINCT $this ?path ?value WHERE {
+                $this ?path ?value ;
+                      sh:path ?attribuut .
+                FILTER (?path IN (sh:minInclusive, sh:maxInclusive, sh:minExclusive, sh:maxExclusive))
+                ?def sh:path ?attribuut ;
+                     sh:datatype ?datatype .
+                FILTER NOT EXISTS { ?def a dqv:Metric }
+                BIND (IF(isLiteral(?value) && DATATYPE(?value) IN (xsd:integer, xsd:decimal, xsd:double, xsd:float, xsd:int, xsd:long, xsd:short, xsd:byte,
+                    xsd:nonNegativeInteger, xsd:positiveInteger, xsd:nonPositiveInteger, xsd:negativeInteger,
+                    xsd:unsignedLong, xsd:unsignedInt, xsd:unsignedShort, xsd:unsignedByte) &&
+                        REGEX(STR(?value), "^[+-]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][+-]?[0-9]+)?$"), "getal",
+                     IF(isLiteral(?value) && DATATYPE(?value) = xsd:date &&
+                        REGEX(STR(?value), "^-?[0-9]{4,}-[0-9]{2}-[0-9]{2}(Z|[+-][0-9]{2}:[0-9]{2})?$"), "datum",
+                     IF(isLiteral(?value) && DATATYPE(?value) = xsd:dateTime &&
+                        REGEX(STR(?value), "^-?[0-9]{4,}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?$"), "datumtijd",
+                        "geen"))) AS ?soortWaarde)
+                BIND (IF(?datatype IN (xsd:integer, xsd:decimal, xsd:double, xsd:float, xsd:int, xsd:long, xsd:short, xsd:byte,
+                    xsd:nonNegativeInteger, xsd:positiveInteger, xsd:nonPositiveInteger, xsd:negativeInteger,
+                    xsd:unsignedLong, xsd:unsignedInt, xsd:unsignedShort, xsd:unsignedByte), "getal",
+                      IF(?datatype = xsd:date, "datum",
+                      IF(?datatype = xsd:dateTime, "datumtijd", "anders"))) AS ?soortAttribuut)
+                FILTER (?soortWaarde != "geen" && ?soortWaarde != ?soortAttribuut)
+            }""" ] .
+
+meta:eis-grenzen-volgorde a sh:NodeShape ;
+    rdfs:comment "Een ondergrens die niet onder de bovengrens ligt, zodat geen enkele waarde voldoet; gelijk mag alleen als beide grenzen meetellen. Ook voor het aantal tekens. Alleen voor grenzen die te vergelijken zijn. sh:resultPath is de ondergrens, sh:value haar waarde."@nl ;
+    sh:targetClass dqv:Metric ;
+    sh:severity sh:Warning ;
+    sh:message "De ondergrens ligt niet onder de bovengrens, dus geen enkele waarde voldoet aan de eis. Verwissel de grenzen of pas er een aan."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT DISTINCT $this ?path ?value WHERE {
+                $this ?path ?value ;
+                      ?bovenpad ?boven .
+                FILTER ((?path IN (sh:minInclusive, sh:minExclusive) && ?bovenpad IN (sh:maxInclusive, sh:maxExclusive)) ||
+                        (?path = sh:minLength && ?bovenpad = sh:maxLength))
+                BIND ((?path = sh:minInclusive && ?bovenpad = sh:maxInclusive) || ?path = sh:minLength AS ?gelijkMag)
+                FILTER ((isNumeric(?value) && isNumeric(?boven)) ||
+                        (isLiteral(?value) && isLiteral(?boven) && DATATYPE(?value) = DATATYPE(?boven) &&
+                         DATATYPE(?value) IN (xsd:date, xsd:dateTime)))
+                FILTER (?value > ?boven || (!?gelijkMag && ?value = ?boven))
+            }""" ] .
+
+meta:eis-lengte-geen-geheel-getal a sh:NodeShape ;
+    rdfs:comment "Een minimaal of maximaal aantal tekens dat geen geheel getal van 0 of meer is. sh:resultPath is de parameter, sh:value de waarde."@nl ;
+    sh:targetClass dqv:Metric ;
+    sh:severity sh:Warning ;
+    sh:message "Het aantal tekens is geen geheel getal van 0 of meer. Vul een getal in zoals 4."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT $this ?path ?value WHERE {
+                $this ?path ?value .
+                FILTER (?path IN (sh:minLength, sh:maxLength))
+                FILTER (!(isLiteral(?value) && DATATYPE(?value) IN (xsd:integer, xsd:decimal, xsd:double, xsd:float, xsd:int, xsd:long, xsd:short, xsd:byte,
+                    xsd:nonNegativeInteger, xsd:positiveInteger, xsd:nonPositiveInteger, xsd:negativeInteger,
+                    xsd:unsignedLong, xsd:unsignedInt, xsd:unsignedShort, xsd:unsignedByte) && REGEX(STR(?value), "^[+]?[0-9]+$")))
             }""" ] .
 
 # ---------------------------------------------------------------------------------------------
