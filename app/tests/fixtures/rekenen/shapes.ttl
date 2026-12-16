@@ -1,0 +1,58 @@
+# Extra checks for DM-001 (not part of the reference example):
+# math: functions in rules and in sh:sparql, sh:order with chained rules,
+# and sh:condition evaluated per focus node.
+
+@prefix ex:   <https://example.org/dm001#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Rekenen met math:-functies"@nl .
+
+ex:prefixen sh:declare
+    [ sh:prefix "ex" ; sh:namespace "https://example.org/dm001#"^^xsd:anyURI ] ,
+    [ sh:prefix "math" ; sh:namespace "http://www.w3.org/2005/xpath-functions/math#"^^xsd:anyURI ] .
+
+ex:def-a a sh:PropertyShape ;
+    sh:path ex:a ;
+    sh:datatype xsd:integer ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:minInclusive 0 ;
+    sh:severity sh:Violation .
+
+ex:Herkomst-Meting a sh:NodeShape ;
+    sh:targetClass ex:Meting ;
+    sh:property ex:def-a , ex:eis-wortel-b .
+
+ex:eis-wortel-b a sh:PropertyShape ;
+    sh:path ex:b ;
+    sh:severity sh:Warning ;
+    sh:sparql [
+        sh:prefixes ex:prefixen ;
+        sh:select """
+            SELECT $this (math:sqrt(?b) AS ?value) WHERE {
+                $this $PATH ?b .
+                FILTER (math:log10(?b) > 3)
+            }""" ] .
+
+# Rule 2 is declared first on purpose: sh:order decides, not the file.
+ex:Verwerking-Meting a sh:NodeShape ;
+    sh:targetClass ex:Meting ;
+    sh:rule ex:afl-wortel , ex:afl-kwadraat .
+
+ex:afl-wortel a sh:SPARQLRule ;
+    sh:order 2 ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:wortel ?wortel }
+        WHERE { $this ex:kwadraat ?k . BIND (math:sqrt(?k) AS ?wortel) }""" .
+
+ex:afl-kwadraat a sh:SPARQLRule ;
+    sh:order 1 ;
+    sh:condition ex:def-a ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:kwadraat ?k }
+        WHERE { $this ex:a ?a . BIND (math:pow(?a, 2) AS ?k) }""" .

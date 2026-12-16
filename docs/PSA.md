@@ -122,7 +122,7 @@ De DataModeller beschrijft de gegevens die in een dataproduct worden uitgewissel
 | Attribuut | Een gegeven van een gegevensverzameling | `rdf:Property` met `skos:prefLabel`, `skos:definition`, eventueel eenheid, en een definitie als SHACL property shape |
 | Shape van een stroom | Welke attributen van een gegevensverzameling in die stroom zitten | `sh:NodeShape` met `sh:targetClass` en `sh:property` naar de definities |
 
-Het dataproduct kan later ook als `dprod:DataProduct` (DPROD) worden beschreven, met de stromen als input- en outputports. Dat is een open punt.
+Het dataproduct wordt in de PoC en versie 1 niet als `dprod:DataProduct` (DPROD) beschreven (B33). DPROD is nog een bèta, en zijn ports zijn toegangsdiensten (`dcat:DataService`), geen stromen. Is DPROD formeel vastgesteld, dan kan een `dprod:DataProduct` naast de `dcat:Dataset` komen, met een eigen IRI.
 
 **Metadata van het dataproduct.** De app vraagt de velden die DCAT-AP-NL 3.0 verplicht stelt, onder meer titel (`dct:title`), beschrijving (`dct:description`) en uitgever (`dct:publisher`). Een distributie, zoals een berichtformaat of een API, is een `dcat:Distribution`. De toets van de export tegen de validatieregels van DCAT-AP-NL volgt later.
 
@@ -154,7 +154,7 @@ De definitie is één property shape per attribuut (`ex:def-aantal_dieren`). Elk
 | Geheel getal | `sh:datatype xsd:integer` |
 | Decimaal getal (exact) | `sh:datatype xsd:decimal` |
 | Hoeveelheid | `sh:datatype xsd:decimal` of `xsd:double`, met `qudt:unit` en `qudt:hasQuantityKind` op het attribuut |
-| Bedrag | `sh:datatype xsd:decimal`, met de valuta als `qudt:unit` op het attribuut |
+| Bedrag | `sh:datatype xsd:decimal`, met de valuta als `qudt:unit` (`unit:CCY_EUR`) en `qudt:hasQuantityKind quantitykind:Currency` op het attribuut (B30) |
 | Tekst | `sh:datatype xsd:string`; een teken is tekst met `sh:maxLength 1` |
 | Datum | `sh:datatype xsd:date` |
 | Datum en tijd | `sh:datatype xsd:dateTime` |
@@ -165,18 +165,18 @@ De definitie is één property shape per attribuut (`ex:def-aantal_dieren`). Elk
 
 **Meetwaarden volgens Aquo.** Een hoeveelheid die een meetwaarde is, kan de kenmerken van de Aquo-standaard krijgen. Deze kenmerken zijn optioneel.
 
-| Kenmerk | Betekenis | Voorbeeld |
-| --- | --- | --- |
-| Grootheid | Wat gemeten wordt, als QUDT quantity kind | Concentratie |
-| Parameter | De stof of het kenmerk dat gemeten wordt | Ammoniak |
-| Eenheid | Als QUDT unit | `unit:PPM` |
-| Hoedanigheid | Vorm of fractie van de parameter | |
-| Compartiment | Het milieudeel | Lucht |
-| Waardebepalingsmethode | Hoe de waarde is bepaald | |
-| Waardebewerkingsmethode | Bewerking van de waarde | Gemiddelde |
-| Meetperiode | Verwijzing naar een begin- en een eindtijdattribuut | |
+| Kenmerk | Betekenis | Voorbeeld | Vastgelegd met |
+| --- | --- | --- | --- |
+| Grootheid | Wat gemeten wordt | Concentratie | `qudt:hasQuantityKind` (QUDT), en `iop:hasProperty` naar het Aquo-begrip |
+| Parameter | De stof of het kenmerk dat gemeten wordt | Ammoniak | `iop:hasObjectOfInterest` |
+| Eenheid | Als QUDT unit | `unit:PPM` | `qudt:unit` |
+| Hoedanigheid | Vorm of fractie van de parameter | | `iop:hasConstraint` |
+| Compartiment | Het milieudeel | Lucht | `iop:hasMatrix` |
+| Waardebepalingsmethode | Hoe de waarde is bepaald | | `dct:conformsTo` |
+| Waardebewerkingsmethode | Bewerking van de waarde | Gemiddelde | `iop:hasStatisticalModifier` |
+| Meetperiode | Verwijzing naar een begin- en een eindtijdattribuut | | Nog niet in het pakket (O7) |
 
-Hoe de Aquo-kenmerken in RDF worden vastgelegd, is een open punt. Een tijdseenheid in de eenheid, zoals "per maand", is geen meetperiode. De app meldt gelijke namen met een andere grootheid (homoniemen).
+De Aquo-kenmerken staan op de `rdf:Property` van het attribuut, dat daarvoor ook een `iop:Variable` is volgens het I-ADOPT-raamwerk (B31). De waarden zijn begrippen uit de Aquo-domeintabellen, met de IRI's van Aquo; de app maakt er geen eigen IRI's voor. Een tijdseenheid in de eenheid, zoals "per maand", is geen meetperiode. De app meldt gelijke namen met een andere grootheid (homoniemen).
 
 ### 4.2 Stromen, input, output en kanaal
 
@@ -259,7 +259,7 @@ Het Raamwerk Gegevenskwaliteit beschrijft hoe de kwaliteit van een attribuut wor
 | Kwaliteitseis | `sh:PropertyShape` en `dqv:Metric` (paragraaf 4.3) |
 | Kwaliteitsmeting | `dqv:QualityMeasurement` |
 
-NORA noemt het niveau onder de kwaliteitsdimensies "kwaliteitsattributen". In de app heten die voluit "NORA-kwaliteitsattribuut", om verwarring met de attributen van een dataproduct te voorkomen. De IRI's komen uit de Linked Data-export van NORA (open punt).
+NORA noemt het niveau onder de kwaliteitsdimensies "kwaliteitsattributen". In de app heten die voluit "NORA-kwaliteitsattribuut", om verwarring met de attributen van een dataproduct te voorkomen. De IRI's zijn die van NORA zelf; de app maakt er geen eigen IRI's voor (B32). Welke IRI's dat precies zijn en hoeveel kwaliteitsattributen er zijn, staat nog open (O1).
 
 **Soort controle.** Een soort controle is een invulhulp in de app: een formulier met parameters, een advies voor de dimensie, en een vertaling naar een SHACL-constraint. De catalogus is configuratie van de app en gaat niet mee in het pakket; in het pakket is de soort zichtbaar als de SHACL constraint component in het validatieresultaat.
 
@@ -370,8 +370,9 @@ Het pakket gebruikt alleen deze standaarden.
 | DCAT 3 en DCAT-AP-NL 3.0 | Dataproduct en stromen als `dcat:Dataset`; versie van het pakket |
 | DCMI Terms | Beschrijvingen, `dct:conformsTo`, `dct:type`, `dct:requires`, `dct:subject`, metadata van het pakket |
 | PROV-O | Afleiding van het dataproduct uit de stromen; herkomst van metingen en wijzigingen |
-| QUDT | Grootheden en eenheden |
-| Aquo | Opbouw van meetwaarde-attributen |
+| QUDT | Grootheden, eenheden en valuta (`unit:CCY_...`) |
+| Aquo | Opbouw van meetwaarde-attributen; begrippen uit de domeintabellen |
+| I-ADOPT (RDA) | Vastleggen van de Aquo-kenmerken op een attribuut |
 | NORA Raamwerk Gegevenskwaliteit | Kwaliteitsdimensies en -kwaliteitsattributen |
 
 Twee waardelijsten publiceert het project zelf als SKOS: Stroomtype (`https://w3id.org/datamodeller/stroomtype#`) en later eventueel andere. Dat zijn gewone waardelijsten, geen uitbreidingen van een standaard.
@@ -474,7 +475,112 @@ Elke visualisatie heeft ook een tabelweergave en een korte tekstuele samenvattin
 
 ## 8. GUI
 
-*Volgt; eerste schets door de ontwerper in de PoC.*
+Dit is de eerste schets van de GUI voor de PoC. Een uitgewerkte schets van de schermen met het voorbeeld Diertransport staat in de [GUI-schets](https://claude.ai/artifact/DzG67z1kUgQgPjmPUpTZgG). De schermen zijn in Svelte gebouwd (B20) en gebruiken alleen functies van de dienstenlaag (hoofdstuk 5).
+
+### 8.1 Uitgangspunten
+
+- **Begrippen uit de PSA, geen RDF.** De app toont namen als Gegevensverzameling, Attribuut, Kwaliteitseis, Oordeel en Blokkade. IRI's, prefixen en SHACL-termen verschijnen niet. De variabelenaam is het enige technische dat de gebruiker ziet, omdat hij die in formules gebruikt.
+- **Begin bij de output.** Het werk volgt de volgorde van paragraaf 4.2: eerst de afspraak (GDO en dataproduct), dan wat de afnemer ontvangt, dan de stromen die het leveren, en pas daarna de eisen, afleidingsregels en testgevallen.
+- **Het attribuut is het middelpunt.** Op het scherm van een attribuut staat alles wat erover gaat: de definitie, de stroom waarlangs het binnenkomt, de eisen die het toetsen of gebruiken, de afleidingsregel en de testgevallen. Van daaruit voegt de gebruiker een eis of afleidingsregel toe. Zo legt een nieuwe gebruiker een attribuut met kwaliteitseis vast zonder van scherm te wisselen (N3).
+- **Formulier, zin en tabel op één scherm.** Onder elk formulier staat de teruggelezen zin (hoofdstuk 7), die meeverandert bij elke invoer. Wat de app afleidt, zoals de rol van een attribuut, de gebruikte attributen en de voorliggende eisen, staat ernaast als vast gegeven met een korte uitleg waarom.
+- **Melden, niet tegenhouden.** Opslaan lukt altijd. Meldingen over de specificatie (F3, F14) staan bij het onderdeel waar ze over gaan en in het controle-overzicht. Alleen de export wordt tegengehouden, door de fouten uit paragraaf 4.2, 4.6 en 4.7.
+- **Formulieren uit de catalogus.** De velden van een soort controle komen uit de catalogus in de configuratie (paragraaf 5), niet uit vaste schermcode.
+
+### 8.2 Indeling van het scherm
+
+| Vlak | Inhoud |
+| --- | --- |
+| Kopbalk | Naam en versie van de specificatie; de knoppen Testen en Exporteren; per oordeel het aantal meldingen (Blokkade, Waarschuwing, Informatie), als knop naar het controle-overzicht |
+| Navigatie (links) | De onderdelen in de volgorde van het werk, met per onderdeel het aantal meldingen |
+| Werkvlak | Lijst of formulier van het gekozen onderdeel, met de teruggelezen zin en de afgeleide gegevens |
+| Meldingenregel (onder) | De uitkomst van de laatste actie, zoals "9 van 9 testgevallen geslaagd", ook voor schermlezers |
+
+Op een smal scherm klapt de navigatie in tot een menuknop.
+
+### 8.3 Navigatie en hoofdschermen
+
+| Onderdeel in de navigatie | Scherm | Wat de gebruiker er doet |
+| --- | --- | --- |
+| Overzicht | Startscherm van de specificatie | Ziet de GDO, het dataproduct, de stromen in één regel per stroom, en de meldingen per oordeel; gaat van daar naar het werk |
+| Afspraak | GDO en dataproduct | Legt leverancier, afnemer en de metadata van het dataproduct vast (DCAT-AP-NL: titel, beschrijving, uitgever) |
+| Stromen | Lijst van inputstromen en de tabel stromen en attributen | Legt per stroom het type (Bericht, Opvraging, Deskundigenbeoordeling), uitgever, beschrijving en attributen vast; ziet per attribuut de rol (8.4) |
+| Gegevens | Boom van gegevensverzamelingen met hun attributen; scherm per attribuut | Legt de definitie vast volgens het Raamwerk Attribuutdefinitie; voegt vanaf het attribuut eisen en een afleidingsregel toe |
+| Eisen | Lijst van alle kwaliteitseisen, gegroepeerd per stroom | Zoekt een eis op; opent het formulier (8.5) |
+| Afleidingsregels | Lijst van afleidingsregels in volgorde van uitvoering | Opent het formulier (8.5) |
+| Testgevallen | Lijst per eis en per afleidingsregel, met uitkomst | Legt testgevallen vast (8.6) en draait ze |
+| Controle | Controle-overzicht, afhankelijkheden, testuitkomsten | Ziet wat opgelost moet worden (8.7) |
+| Exporteren | Exportscherm | Ziet wat de export tegenhoudt, kiest het versienummer, exporteert (8.8) |
+
+Vóór een specificatie geopend is, toont de app een beginscherm met Nieuwe specificatie, Specificatie openen (een pakket met of zonder werkbestand) en de laatst geopende specificaties.
+
+### 8.4 Stromen en de rol van een attribuut
+
+De gebruiker kiest bij een stroom welke attributen erin zitten, en bij het dataproduct welke attributen de afnemer ontvangt. De rol van elk attribuut leidt de app daaruit af (paragraaf 4.2). De tabel stromen en attributen heeft per attribuut een rij:
+
+| Kolom | Inhoud in het voorbeeld (Gemiddeld gewicht per dier) |
+| --- | --- |
+| Attribuut en gegevensverzameling | Gemiddeld gewicht per dier, bij Diertransport |
+| Komt binnen via | Geen stroom |
+| Gaat naar de afnemer | Ja |
+| Rol | Berekend |
+| Waarom | "Komt via geen enkele stroom binnen en staat in het dataproduct. Wordt berekend met de afleidingsregel Gemiddeld gewicht per dier." |
+| Consistentie | In orde, of de melding uit paragraaf 4.2 |
+
+De rol staat ook als label op het scherm van het attribuut, met dezelfde uitleg. De rol is niet met de hand te wijzigen: wie hem anders wil, past de stromen aan. Een kanaal anders dan Bericht krijgt een eigen markering, zodat Doorgeleverd via een externe stroom opvalt. De rollen zijn ook zonder kleur te onderscheiden: elke rol heeft een eigen woord en pictogram.
+
+### 8.5 Formulieren voor eisen en afleidingsregels
+
+**Kwaliteitseis.** Het formulier volgt paragraaf 4.3:
+
+1. **Getoetst attribuut.** Ingevuld als de eis vanaf een attribuut wordt toegevoegd. De keuzelijst toont alleen attributen met input.
+2. **Soort controle.** Uit de catalogus; daarna verschijnen de parameters van die soort, zoals Minimum en Maximum bij een bereikcontrole, of een voorwaarde in rekenmachine-notatie bij een consistentiecontrole.
+3. **Oordeel** en **dimensie**, vooraf ingevuld met het advies uit de catalogus en met de reden van het advies erbij. De dimensie is een keuzelijst van NORA-kwaliteitsattributen, gegroepeerd per hoofddimensie (F2).
+4. **Naam, doel en melding** in eigen woorden.
+5. **In gewone taal.** De teruggelezen zin naast het doel, met een vinkje "Deze zin en het doel zeggen hetzelfde".
+6. **Afgeleid** (alleen te lezen): gebruikte attributen, voorliggende eisen, en of de eis met het bericht of extern wordt uitgevoerd, elk met de reden.
+7. **Testgevallen** van deze eis, met de knop Testgeval toevoegen en een waarschuwing zolang een geslaagd of gefaald testgeval ontbreekt.
+
+**Afleidingsregel.** Het berekende attribuut, de formule in rekenmachine-notatie en de teruggelezen zin. Tijdens het typen vult de app variabelenamen aan en meldt hij direct onbekende namen, syntaxfouten en verschillen in eenheid (F15). De voorwaarden waaronder de regel draait en de volgorde staan als afgeleide gegevens onder het formulier.
+
+**Voorbeeld van een teruggelezen zin** (Gewicht per dier plausibel): "Als het gemiddeld gewicht per dier hoger is dan 1000 kg, krijgt het diertransport een waarschuwing: Het gemiddeld gewicht per dier is hoger dan 1000 kg. Deze eis wordt alleen vastgesteld als aantal dieren en totaalgewicht geen blokkade hebben." De sjablonen zelf zijn werk van DM-013.
+
+### 8.6 Testgevallen
+
+Een testgeval heeft een naam, wat het test (een eis of afleidingsregel), de verwachting en de testgegevens.
+
+- **Verwachting.** Een keuze uit Slaagt, Faalt of Niet vastgesteld. Bij Faalt kiest de gebruiker welke eisen een melding moeten geven en bij welke knoop. Bij een afleidingsregel geeft de gebruiker de verwachte uitkomst met een tolerantie.
+- **Testgegevens.** Een formulier per knoop, met voor elk attribuut met input een invulveld van het juiste soort (getal, datum, ja/nee, keuze uit de waardelijst). Knopen die bij een andere knoop horen, zoals een Dier bij een Diertransport, voegt de gebruiker onder die knoop toe. Berekende attributen staan grijs met de tekst "wordt berekend". Een waarde uit een externe stroom heeft de markering "alsof opgevraagd bij" en de naam van de stroom.
+- **Uitkomst.** Na Testen staat per testgeval Geslaagd of Mislukt, met bij Mislukt het verschil tussen verwachting en uitkomst in gewone taal.
+
+### 8.7 Controle-overzicht
+
+Het controle-overzicht beantwoordt de vraag "Wat moet ik nu oplossen?" (hoofdstuk 7). Bovenaan staat een korte samenvatting in tekst, zoals "2 blokkades en 1 waarschuwing; de export is geblokkeerd". Daaronder drie tabbladen:
+
+| Tabblad | Inhoud | Weergave in de PoC |
+| --- | --- | --- |
+| Meldingen | Meldingen over de specificatie zelf (F3, F14, 4.6, 4.7), per oordeel, elk met de plek en een knop Ga naar | Lijst, te sorteren op oordeel en onderdeel |
+| Afhankelijkheden | Per regel en eis waarop hij steunt en wat op hem steunt; een ontbrekende voorliggende regel als waarschuwing (F6) | Lijst |
+| Testuitkomsten | Per eis en afleidingsregel de testgevallen met uitkomst | Lijst |
+
+Een melding zegt in gewone taal wat er mis is, waar, en wat de gebruiker kan doen, zoals: "De eis Aantal dieren binnen bereik heeft geen testgeval dat moet falen. Voeg er een toe, bijvoorbeeld met 0 dieren."
+
+### 8.8 Exporteren
+
+Het exportscherm toont eerst wat de export tegenhoudt, met een knop Ga naar per punt. Daarna het versienummer: in de PoC vult de gebruiker het in, met de uitleg uit paragraaf 5.4 erbij. Dan de lijst van bestanden uit paragraaf 5.1. Exporteren levert het pakket en, apart, het werkbestand. Voor de export draaien alle testgevallen.
+
+### 8.9 Toegankelijkheid
+
+Het ontwerp volgt WCAG 2.1 AA (N6):
+
+- Alles is met het toetsenbord te bedienen, in een logische volgorde, met een zichtbare focus en een link "Naar de inhoud".
+- Elk invulveld heeft een zichtbaar label; een fout staat bij het veld en is eraan gekoppeld.
+- Oordelen en rollen zijn te onderscheiden aan woord en pictogram, niet alleen aan kleur; tekst heeft een contrast van minstens 4,5:1.
+- Testuitkomsten en de meldingenregel worden aan schermlezers doorgegeven zonder de focus te verplaatsen.
+- Het scherm werkt bij 200% zoom en op een breedte van 320 pixels zonder horizontaal te scrollen, behalve in brede tabellen.
+
+### 8.10 Niet in de PoC
+
+Zoeken en filteren (F8), de dekkingsmatrix, de stromen als schema en de afhankelijkheden als graaf (hoofdstuk 7), eigen schermen voor dataleverancier en data-afnemer (hoofdstuk 2), en testen bij elke invoer (F7). De indeling laat daar plaats voor: zoeken komt in de kopbalk, de andere weergaven als extra tabblad.
 
 ## 9. Besluiten
 
@@ -511,6 +617,10 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 | B27 | De testgevallen in het pakket zijn de conformiteitssuite voor de productie-engine; pySHACL is de referentie-engine *(gewijzigd)* | Zekerheid dat productie doet wat getest is, tegenover extra werk bij de ingebruikname | `tools/conformiteit.py` slaagt op het pakket |
 | B28 | Input, output en kanaal volgen uit stromen: elke stroom is een `dcat:Dataset` met eigen shapes; het dataproduct is van de inputstromen afgeleid met `prov:wasDerivedFrom` *(nieuw)* | Volledig standaard en procesvalidatie op het niveau van stromen, tegenover een minder directe invoer per attribuut | `tools/input-output.rq` geeft voor het voorbeeld de juiste combinatie per attribuut |
 | B29 | Afleidingsregels als `sh:SPARQLRule` met `sh:condition` en `sh:order` (SHACL-AF, W3C Note) *(nieuw)* | Bestaande vocabulaire met een vervolg in SHACL 1.2, tegenover de status van Note en beperkte ondersteuning (niet in Jena en shacl-engine) | Minimumeis 2 in paragraaf 5.2; testgeval voor de afleiding slaagt in de referentie-engine |
+| B30 | Valuta als QUDT-eenheid `unit:CCY_` plus ISO 4217-code (zoals `unit:CCY_EUR`), met `qudt:hasQuantityKind quantitykind:Currency`; niet de vervallen `cur:`-namespace *(nieuw)* | Eén manier voor eenheid en valuta, zodat de eenheidscontrole ook bedragen dekt, tegenover alleen de valuta's en samengestelde eenheden die QUDT kent | Elk attribuut van het type Bedrag heeft een `qudt:unit` die in QUDT een `qudt:CurrencyUnit` is, en `qudt:hasQuantityKind quantitykind:Currency`; het pakket bevat geen IRI's in `http://qudt.org/vocab/currency/` |
+| B31 | Aquo-kenmerken van een meetwaarde-attribuut met I-ADOPT op de `rdf:Property` (die daarmee ook een `iop:Variable` is), met Aquo-begrippen als waarden; waardebepalingsmethode met `dct:conformsTo`; meetperiode nog niet in het pakket *(nieuw)* | Een bestaand, gepubliceerd model voor precies deze opbouw (wat, waarin, welke bewerking), tegenover een extra standaard naast QUDT en een tweede type op de `rdf:Property` | Elk attribuut met een Aquo-kenmerk is een `iop:Variable`; elke waarde van een `iop:`-eigenschap is een IRI van een Aquo-begrip; het pakket bevat geen `dm:`-termen |
+| B32 | De NORA-dimensies en -kwaliteitsattributen hebben de IRI's die NORA zelf publiceert; de app levert ze als configuratie met `dqv:Category` en `dqv:Dimension` *(nieuw)* | Wie het pakket leest, komt bij de bron uit, tegenover afhankelijkheid van de manier waarop NORA publiceert | Elke `dqv:inDimension` in het pakket verwijst naar een IRI uit de NORA-configuratie van de app |
+| B33 | Geen `dprod:DataProduct` in de PoC en versie 1; het dataproduct blijft een `dcat:Dataset` (B23) *(nieuw)* | DPROD is in bèta en zijn ports zijn toegangsdiensten, geen stromen; later toevoegen breekt niets, tegenover geen aansluiting op catalogi die DPROD verwachten | Het pakket bevat geen IRI's in `https://ekgf.github.io/dprod/` |
 
 ## 10. Risico's
 
@@ -528,12 +638,12 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 
 | Nr | Open punt | Eigenaar |
 | --- | --- | --- |
-| O1 | IRI's en aantallen van de NORA-dimensies en -kwaliteitsattributen uit de Linked Data-export van NORA | Architect |
+| O1 | IRI's en aantallen van de NORA-dimensies en -kwaliteitsattributen vaststellen bij NORA zelf (B32). Bekend: negen hoofddimensies. NORA Online weert geautomatiseerde verzoeken, dus dit vraagt een handmatige download of een contact bij NORA | Architect |
 | O2 | Welke SPARQL-engine de SPARQL-module van shacl-engine gebruikt, en hoe Comunica daarop aansluit | Kernontwikkelaar (DM-001) |
-| O3 | Of het dataproduct ook als `dprod:DataProduct` wordt beschreven, met de stromen als ports | Architect |
+| O3 | *Gesloten met B33.* Heroverwegen als DPROD formeel is vastgesteld | Architect |
 | O4 | Uitwerking van de GDO volgens ODRL-AP-NL, inclusief hoe de kwaliteitsafspraken in de overeenkomst zelf worden genoemd | Producteigenaar |
-| O5 | QUDT-IRI's voor valuta | Architect |
+| O5 | *Gesloten met B30* | Architect |
 | O6 | De omvang in N4 toetsen in de PoC | Tester |
-| O7 | Hoe de Aquo-kenmerken in RDF worden vastgelegd | Architect |
+| O7 | Grotendeels gesloten met B31. Nog open: hoe de meetperiode (begin- en eindtijdattribuut) in het pakket komt, en de vaste basis-IRI van de Aquo-begrippen | Architect |
 | O8 | Of een eis die ook `dqv:Metric` is, aansluit bij hoe anderen DQV gebruiken, of dat de koppeling aan een dimensie beter via een aparte metriek loopt | Architect |
 | O9 | Volgen van SHACL 1.2 Inference Rules en Node Expressions; mogelijk vervangen die later de SPARQL in regels en voorwaarden | Architect |

@@ -1,5 +1,6 @@
-# Keeps the GitHub Actions used in CI up to date, in one grouped PR per month.
-# The app (npm) is added once DM-003 has set up app/package.json.
+# Keeps the GitHub Actions used in CI, the pinned Python packages of the
+# reference engine (requirements.txt) and the app's npm packages up to date,
+# one grouped PR per month each.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,3 +10,22 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /app
+    schedule:
+      interval: monthly
+    groups:
+      app:
+        patterns: ["*"]
+    # Pinned on purpose: the own sh:sparql validation imports internal files of
+    # shacl-engine and must use the same Comunica (ADR 0001). Update by hand.
+    ignore:
+      - dependency-name: "shacl-engine"
+      - dependency-name: "@comunica/*"
