@@ -1,0 +1,43 @@
+{
+  "name": "datamodeller",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DataModeller: attributen en kwaliteitseisen specificeren, testen en exporteren als specificatiepakket",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "ci": "npm run lint && npm run check && npm run test && npm run build && npm run test:e2e"
+  },
+  "dependencies": {
+    "@comunica/query-sparql-rdfjs-lite": "5.6.0",
+    "@comunica/utils-bindings-factory": "5.6.0",
+    "n3": "2.13.12",
+    "shacl-engine": "1.1.6"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.0",
+    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@tsconfig/svelte": "5.0.9",
+    "@types/n3": "1.26.6",
+    "@types/node": "26.6.12",
+    "eslint": "10.17.0",
+    "eslint-plugin-svelte": "3.24.1",
+    "globals": "17.15.0",
+    "svelte": "5.61.1",
+    "svelte-check": "4.8.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}
