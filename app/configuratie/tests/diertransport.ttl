@@ -1,0 +1,14 @@
+# De specificatie van het referentievoorbeeld als één datagraaf voor de metashapes:
+# alle bestanden van het pakket, zonder testgegevens en zonder werkbestand.
+
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Specificatie Diertransport (referentievoorbeeld)"@nl ;
+    owl:imports <../../../voorbeelden/diertransport/pakket.ttl> ,
+                <../../../voorbeelden/diertransport/model.ttl> ,
+                <../../../voorbeelden/diertransport/shapes.ttl> ,
+                <../../../voorbeelden/diertransport/shapes-extern.ttl> ,
+                <../../../voorbeelden/diertransport/shapes-output.ttl> ,
+                <../../../voorbeelden/diertransport/tests/manifest.ttl> .

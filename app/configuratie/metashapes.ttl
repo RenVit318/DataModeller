@@ -1,0 +1,330 @@
+# Metashapes: controles op de specificatie zelf (PSA 3 F3 en F14, 4.2, 4.5, 4.6, B6, B11).
+# Configuratie van de app (ADR 0004); gaat NIET mee in het specificatiepakket.
+#
+# Datagraaf: de specificatie (pakket.ttl, model.ttl, shapes*.ttl, tests/manifest.ttl) plus de
+# analysefeiten die de kern uit de SPARQL van eisen en regels afleidt (PSA B7):
+#   ?eis   dm:leest    ?attribuut   de eis gebruikt het attribuut (niet het getoetste, $PATH)
+#   ?regel dm:leest    ?attribuut   de afleidingsregel leest het attribuut (WHERE)
+#   ?regel dm:berekent ?attribuut   de afleidingsregel berekent het attribuut (CONSTRUCT)
+#
+# Oordeel:
+#   sh:Violation  blokkeert de export (een toetsing uit PSA 9 of een exportregel uit de PSA);
+#                 tijdens het invoeren toont de app het als waarschuwing
+#   sh:Warning    afwijking; houdt opslaan en export niet tegen (PSA 4.2)
+#
+# Elke controle is een eigen shape, zodat sh:sourceShape de controle aanwijst; de app kiest
+# daarmee de zin (zinssjablonen, DM-013). sh:message is de terugvaltekst.
+#
+# Hulpbegrippen in de SPARQL hieronder (PSA 4.2, tools/input-output.rq):
+#   input   een definitie (geen dqv:Metric) van het attribuut staat in de shape van een stroom
+#           waarvan het dataproduct is afgeleid (prov:wasDerivedFrom)
+#   output  een definitie van het attribuut staat in een shape van het dataproduct (dct:conformsTo)
+
+@prefix meta:   <https://w3id.org/datamodeller/metashape#> .
+@prefix dm:     <https://w3id.org/datamodeller#> .
+@prefix stroom: <https://w3id.org/datamodeller/stroomtype#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix dqv:    <http://www.w3.org/ns/dqv#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix mf:     <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sht:    <http://www.w3.org/ns/shacl-test#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Metashapes DataModeller"@nl .
+
+meta:prefixen sh:declare
+    [ sh:prefix "rdf" ;  sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] ,
+    [ sh:prefix "sh" ;   sh:namespace "http://www.w3.org/ns/shacl#"^^xsd:anyURI ] ,
+    [ sh:prefix "dct" ;  sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] ,
+    [ sh:prefix "dqv" ;  sh:namespace "http://www.w3.org/ns/dqv#"^^xsd:anyURI ] ,
+    [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] ,
+    [ sh:prefix "mf" ;   sh:namespace "http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#"^^xsd:anyURI ] ,
+    [ sh:prefix "sht" ;  sh:namespace "http://www.w3.org/ns/shacl-test#"^^xsd:anyURI ] ,
+    [ sh:prefix "dm" ;   sh:namespace "https://w3id.org/datamodeller#"^^xsd:anyURI ] ,
+    [ sh:prefix "stroom" ; sh:namespace "https://w3id.org/datamodeller/stroomtype#"^^xsd:anyURI ] .
+
+# ---------------------------------------------------------------------------------------------
+# Volledigheid: gegevensverzamelingen en attributen (PSA 4.1)
+
+meta:gegevensverzameling-naam a sh:PropertyShape ;
+    sh:targetClass rdfs:Class ;
+    sh:path skos:prefLabel ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "De gegevensverzameling heeft geen naam."@nl .
+
+meta:gegevensverzameling-definitie a sh:PropertyShape ;
+    sh:targetClass rdfs:Class ;
+    sh:path skos:definition ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "De gegevensverzameling heeft geen definitie."@nl .
+
+meta:attribuut-naam a sh:PropertyShape ;
+    sh:targetClass rdf:Property ;
+    sh:path skos:prefLabel ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "Het attribuut heeft geen naam."@nl .
+
+meta:attribuut-definitie a sh:PropertyShape ;
+    sh:targetClass rdf:Property ;
+    sh:path skos:definition ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "Het attribuut heeft geen definitie."@nl .
+
+# ---------------------------------------------------------------------------------------------
+# Consistentiecheck per attribuut (PSA 4.2)
+
+meta:input-wordt-berekend a sh:NodeShape ;
+    rdfs:comment "Doorgeleverd en Alleen input: heeft geen afleidingsregel. sh:value is de regel."@nl ;
+    sh:targetClass rdf:Property ;
+    sh:severity sh:Warning ;
+    sh:message "Het attribuut komt binnen via een stroom, maar wordt ook berekend door een afleidingsregel."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                ?value dm:berekent $this .
+                FILTER EXISTS {
+                    ?dp prov:wasDerivedFrom ?stroom .
+                    ?stroom dct:conformsTo/sh:property ?def .
+                    ?def sh:path $this .
+                    FILTER NOT EXISTS { ?def a dqv:Metric } }
+            }""" ] .
+
+meta:berekend-zonder-regel a sh:NodeShape ;
+    rdfs:comment "Intern berekend en Berekend: heeft precies één afleidingsregel (hier: geen)."@nl ;
+    sh:targetClass rdf:Property ;
+    sh:severity sh:Warning ;
+    sh:message "Het attribuut komt via geen enkele stroom binnen en wordt door geen afleidingsregel berekend."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS {
+                    ?dp prov:wasDerivedFrom ?stroom .
+                    ?stroom dct:conformsTo/sh:property ?def .
+                    ?def sh:path $this .
+                    FILTER NOT EXISTS { ?def a dqv:Metric } }
+                FILTER NOT EXISTS { ?regel dm:berekent $this }
+            }""" ] .
+
+meta:berekend-meer-regels a sh:NodeShape ;
+    rdfs:comment "Intern berekend en Berekend: heeft precies één afleidingsregel (hier: meer). Eén resultaat per regel; sh:value is de regel."@nl ;
+    sh:targetClass rdf:Property ;
+    sh:severity sh:Warning ;
+    sh:message "Het attribuut wordt door meer dan één afleidingsregel berekend."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                ?value dm:berekent $this .
+                ?andere dm:berekent $this .
+                FILTER (?andere != ?value)
+                FILTER NOT EXISTS {
+                    ?dp prov:wasDerivedFrom ?stroom .
+                    ?stroom dct:conformsTo/sh:property ?def .
+                    ?def sh:path $this .
+                    FILTER NOT EXISTS { ?def a dqv:Metric } }
+            }""" ] .
+
+meta:overbodig a sh:NodeShape ;
+    rdfs:comment "Alleen input en Intern berekend: wordt gelezen door minstens één eis of (andere) afleidingsregel. Lezen is gebruiken (dm:leest), niet toetsen."@nl ;
+    sh:targetClass rdf:Property ;
+    sh:severity sh:Warning ;
+    sh:message "Het attribuut is overbodig: het zit niet in de output en geen eis of afleidingsregel gebruikt het."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS {
+                    ?dp prov:wasDerivedFrom ?stroom ;
+                        dct:conformsTo/sh:property ?def .
+                    ?def sh:path $this .
+                    FILTER NOT EXISTS { ?def a dqv:Metric } }
+                FILTER NOT EXISTS { ?lezer dm:leest $this }
+            }""" ] .
+
+meta:doorgeleverd-extern a sh:NodeShape ;
+    rdfs:comment "Doorgeleverd via een externe stroom. sh:value is de externe stroom."@nl ;
+    sh:targetClass rdf:Property ;
+    sh:severity sh:Warning ;
+    sh:message "De afnemer krijgt een waarde die niet met het bericht is meegekomen, maar via een externe stroom."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+                ?dp prov:wasDerivedFrom ?value .
+                ?value dct:type ?type ;
+                       dct:conformsTo/sh:property ?def .
+                FILTER (?type != stroom:Bericht)
+                ?def sh:path $this .
+                FILTER NOT EXISTS { ?def a dqv:Metric }
+                FILTER EXISTS {
+                    ?dp dct:conformsTo/sh:property ?uit .
+                    ?uit sh:path $this .
+                    FILTER NOT EXISTS { ?uit a dqv:Metric } }
+            }""" ] .
+
+# ---------------------------------------------------------------------------------------------
+# Kwaliteitseisen (PSA 4.2, 4.3, 4.5, 4.6, B6)
+
+meta:eis-toetst-zonder-input a sh:NodeShape ;
+    rdfs:comment "Een eis die een attribuut zonder input toetst: waarschuwing bij invoer, blokkeert de export (PSA 4.2). sh:value is het getoetste attribuut."@nl ;
+    sh:targetClass dqv:Metric ;
+    sh:severity sh:Violation ;
+    sh:message "De eis toetst een attribuut dat via geen enkele stroom binnenkomt. Toets het attribuut waaruit het berekend wordt."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this sh:path ?value .
+                FILTER NOT EXISTS {
+                    ?dp prov:wasDerivedFrom ?stroom .
+                    ?stroom dct:conformsTo/sh:property ?def .
+                    ?def sh:path ?value .
+                    FILTER NOT EXISTS { ?def a dqv:Metric } }
+            }""" ] .
+
+meta:eis-getoetst-attribuut a sh:PropertyShape ;
+    sh:targetClass dqv:Metric ;
+    sh:path sh:path ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:severity sh:Violation ;
+    sh:message "De eis toetst niet precies één attribuut."@nl .
+
+meta:eis-oordeel a sh:PropertyShape ;
+    sh:targetClass dqv:Metric ;
+    sh:path sh:severity ; sh:minCount 1 ;
+    sh:severity sh:Violation ;
+    sh:message "De eis heeft geen oordeel."@nl .
+
+meta:eis-dimensie a sh:PropertyShape ;
+    sh:targetClass dqv:Metric ;
+    sh:path dqv:inDimension ; sh:minCount 1 ;
+    sh:severity sh:Violation ;
+    sh:message "De eis heeft geen dimensie."@nl .
+
+meta:eis-naam a sh:PropertyShape ;
+    sh:targetClass dqv:Metric ;
+    sh:path sh:name ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "De eis heeft geen naam."@nl .
+
+meta:eis-doel a sh:PropertyShape ;
+    sh:targetClass dqv:Metric ;
+    sh:path dct:description ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "De eis heeft geen doel."@nl .
+
+meta:eis-melding a sh:PropertyShape ;
+    sh:targetClass dqv:Metric ;
+    sh:path sh:message ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "De eis heeft geen melding bij falen."@nl .
+
+meta:eis-testgeval-slaagt a sh:NodeShape ;
+    rdfs:comment "PSA 4.6 en B17: minstens één testgeval (dct:subject) waarin de eis geen resultaat geeft."@nl ;
+    sh:targetClass dqv:Metric ;
+    sh:severity sh:Violation ;
+    sh:message "De eis heeft geen testgeval dat moet slagen."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS {
+                    ?test a sht:Validate ;
+                          dct:subject $this ;
+                          mf:result ?rapport .
+                    FILTER NOT EXISTS { ?rapport sh:result/sh:sourceShape $this } }
+            }""" ] .
+
+meta:eis-testgeval-faalt a sh:NodeShape ;
+    rdfs:comment "PSA 4.6 en B17: minstens één testgeval (dct:subject) waarin de eis een resultaat geeft."@nl ;
+    sh:targetClass dqv:Metric ;
+    sh:severity sh:Violation ;
+    sh:message "De eis heeft geen testgeval dat moet falen."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS {
+                    ?test a sht:Validate ;
+                          dct:subject $this ;
+                          mf:result/sh:result/sh:sourceShape $this . }
+            }""" ] .
+
+# ---------------------------------------------------------------------------------------------
+# Afleidingsregels (PSA 4.4, F4)
+
+meta:regel-naam a sh:PropertyShape ;
+    sh:targetClass sh:SPARQLRule ;
+    sh:path rdfs:label ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "De afleidingsregel heeft geen naam."@nl .
+
+meta:regel-testgeval a sh:NodeShape ;
+    sh:targetClass sh:SPARQLRule ;
+    sh:severity sh:Warning ;
+    sh:message "De afleidingsregel heeft geen testgeval."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT $this WHERE {
+                FILTER NOT EXISTS { ?test a sht:Validate ; dct:subject $this }
+            }""" ] .
+
+# ---------------------------------------------------------------------------------------------
+# Stromen en dataproduct (PSA 4, 4.2, B11; DCAT-AP-NL)
+
+meta:stroom-type a sh:PropertyShape ;
+    sh:targetObjectsOf prov:wasDerivedFrom ;
+    sh:path dct:type ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:in ( stroom:Bericht stroom:Opvraging stroom:Deskundigenbeoordeling ) ;
+    sh:severity sh:Violation ;
+    sh:message "De stroom heeft niet precies één type uit de waardelijst Stroomtype."@nl .
+
+meta:stroom-uitgever a sh:PropertyShape ;
+    sh:targetObjectsOf prov:wasDerivedFrom ;
+    sh:path dct:publisher ; sh:minCount 1 ;
+    sh:severity sh:Violation ;
+    sh:message "De stroom heeft geen uitgever."@nl .
+
+meta:stroom-beschrijving a sh:PropertyShape ;
+    sh:targetObjectsOf prov:wasDerivedFrom ;
+    sh:path dct:description ; sh:minCount 1 ;
+    sh:severity sh:Violation ;
+    sh:message "De stroom heeft geen beschrijving van herkomst en ontvangst."@nl .
+
+meta:stroom-titel a sh:PropertyShape ;
+    sh:targetObjectsOf prov:wasDerivedFrom ;
+    sh:path dct:title ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "De stroom heeft geen titel."@nl .
+
+meta:stroom-shapes a sh:PropertyShape ;
+    sh:targetObjectsOf prov:wasDerivedFrom ;
+    sh:path dct:conformsTo ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "De stroom heeft geen shapes: er komt geen enkel attribuut langs deze weg binnen."@nl .
+
+meta:dataproduct-titel a sh:PropertyShape ;
+    sh:targetSubjectsOf prov:wasDerivedFrom ;
+    sh:path dct:title ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "Het dataproduct heeft geen titel."@nl .
+
+meta:dataproduct-beschrijving a sh:PropertyShape ;
+    sh:targetSubjectsOf prov:wasDerivedFrom ;
+    sh:path dct:description ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "Het dataproduct heeft geen beschrijving."@nl .
+
+meta:dataproduct-uitgever a sh:PropertyShape ;
+    sh:targetSubjectsOf prov:wasDerivedFrom ;
+    sh:path dct:publisher ; sh:minCount 1 ;
+    sh:severity sh:Warning ;
+    sh:message "Het dataproduct heeft geen uitgever."@nl .
