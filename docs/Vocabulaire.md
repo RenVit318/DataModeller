@@ -27,7 +27,7 @@ Dit document beschrijft hoe een specificatie van de DataModeller in RDF wordt va
 | `iop` | `https://w3id.org/iadopt/ont/` (I-ADOPT, voor de Aquo-kenmerken) |
 | `math` | `http://www.w3.org/2005/xpath-functions/math#` |
 | `stroom` | `https://w3id.org/datamodeller/stroomtype#` (waardelijst, zie `waardelijsten/stroomtype.ttl`) |
-| `dm` | `https://w3id.org/datamodeller#` (alleen in het werkbestand van de app) |
+| `dm` | `https://w3id.org/datamodeller#` (alleen in het werkbestand en de configuratie van de app, paragraaf 6) |
 
 In de voorbeelden staat `nora:` voor de NORA-dimensies; de echte IRI's zijn die van NORA zelf (PSA B32, open punt O1). `ex:` is een voorbeeldnamespace.
 
@@ -68,15 +68,17 @@ Niet gebruiken: `http://qudt.org/vocab/currency/` (`cur:`), dat QUDT heeft verva
 | Referentiecontrole | `sh:sparql` dat faalt als de opgevraagde waarde ontbreekt of onwaar is | Het attribuut uit de externe stroom |
 | Externe beoordeling | Een constraint op het attribuut uit de externe stroom (bijvoorbeeld `sh:in`) | Het attribuut uit de externe stroom |
 
-**Sjabloon Consistentiecontrole.** De app bindt elk gebruikt attribuut aan een variabele met de variabelenaam, en zet de vertaalde voorwaarde in een `FILTER (!( ... ))`:
+**Sjabloon Consistentiecontrole.** De app bindt elk gebruikt attribuut aan een variabele met de variabelenaam, en zet de vertaalde voorwaarde in een `FILTER (!COALESCE( ... , false))`:
 
 ```sparql
 SELECT $this ?value WHERE {
     $this $PATH ?value .
     $this ex:gemiddeld_gewicht_per_dier ?gemiddeld_gewicht_per_dier .
-    FILTER (!(?gemiddeld_gewicht_per_dier <= 1000))
+    FILTER (!COALESCE(?gemiddeld_gewicht_per_dier <= 1000, false))
 }
 ```
+
+Is de voorwaarde niet uit te rekenen, dan geldt ze als niet voldaan en geeft de eis een melding. Dat gebeurt bij delen door nul, bij een functie buiten haar domein (zoals `sqrt` of `ln` van een negatief getal) en bij een waarde die geen getal is. Zonder `COALESCE` telt SPARQL zo'n fout in `FILTER` als onwaar, en zou de eis stil slagen. De melding heeft de ernst en de tekst van de eis.
 
 Ontbreekt een gebruikt attribuut, dan geeft de eis geen resultaat. Dat is gewenst: steunt de eis op een gefaalde eis, dan is hij niet vastgesteld (PSA 4.7); ontbreekt het attribuut om een andere reden, dan meldt de definitie van dat attribuut het als het verplicht is.
 
@@ -124,8 +126,9 @@ term          = factor { ( "*" | "×" | "/" | "÷" ) factor } ;
 factor        = [ "-" ] macht ;
 macht         = basis [ "^" factor ] ;
 basis         = getal | constante | functie | variabele | "(" expressie ")" ;
-functie       = functienaam "(" expressie { ";" expressie } ")" ;
-functienaam   = "sqrt" | "sin" | "cos" | "tan" | "ln" | "log" | "exp"
+functie       = functienaam "(" expressie ")"
+              | "log" "(" expressie [ ";" expressie ] ")" ;
+functienaam   = "sqrt" | "sin" | "cos" | "tan" | "ln" | "exp"
               | "abs" | "round" | "floor" | "ceil" ;
 constante     = "pi" ;
 getal         = cijfer { cijfer } [ "," cijfer { cijfer } ] ;
@@ -133,9 +136,11 @@ variabele     = kleineletter { kleineletter | cijfer | "_" } ;
 ```
 
 - `^` is rechts-associatief: `2^3^2` is `2^(3^2)`. Een min-teken voor een macht geldt voor de hele macht: `-2^2` is `-4`.
-- De functienamen, `pi`, `and`, `or` en `not` zijn gereserveerd en geen geldige variabelenaam.
+- De functienamen, `log`, `pi`, `and`, `or` en `not` zijn gereserveerd en geen geldige variabelenaam.
 - Een variabele is de lokale naam van een attribuut-IRI.
 - Een afleidingsregel heeft een formule op het niveau `som` (een getal). Een consistentiecontrole heeft een voorwaarde op het niveau `expressie` (waar of onwaar).
+- Elke functie heeft precies één argument, behalve `log`, dat er één of twee heeft (`log(x; b)` is de logaritme met grondtal `b`).
+- Het decimaalteken is de komma en het scheidingsteken tussen argumenten de puntkomma. Een punt is geen decimaalteken: de app weigert `2.5` met een melding die naar de komma verwijst.
 
 ### 4.2 Vertaling naar SPARQL
 
@@ -157,6 +162,23 @@ variabele     = kleineletter { kleineletter | cijfer | "_" } ;
 | variabelenaam | `?variabelenaam`, gebonden aan het attribuut van `$this` |
 
 Getalsemantiek is die van SPARQL 1.1: delen van twee gehele getallen geeft `xsd:decimal`; de `math:`-functies geven `xsd:double`. `ROUND` rondt .5 af naar boven. In de app registreert de kern de `math:`-functies als extensiefuncties in Comunica; in de referentie-engine doet `tools/conformiteit.py` dat in rdflib.
+
+### 4.3 Typen
+
+Naast de grammatica uit 4.1 geldt een typecontrole. Elk deel van een formule of voorwaarde is een **getal** of een **waarheidswaarde** (waar of onwaar).
+
+| Deel | Type | Eis aan de delen |
+| --- | --- | --- |
+| `getal`, `pi` | getal | |
+| variabele | getal als het attribuut een numeriek XSD-datatype heeft; waarheidswaarde bij `xsd:boolean` | Een attribuut met een ander datatype mag niet in een formule |
+| `+`, `-`, `*`, `×`, `/`, `÷`, `^`, min-teken, functie | getal | Alle delen zijn getallen |
+| vergelijking met een `vergelijker` | waarheidswaarde | Beide kanten zijn getallen |
+| `and`, `or`, `not` | waarheidswaarde | Alle delen zijn waarheidswaarden |
+| `( ... )` | het type van wat erin staat | |
+
+- Een formule (afleidingsregel) is een getal, een voorwaarde (consistentiecontrole) een waarheidswaarde. `a + 1` is dus geen geldige voorwaarde en `(a < b) * 2` geen geldige formule, al past de grammatica.
+- De controle hoort bij de invoer, niet bij de vertaling: de SPARQL uit 4.2 blijft gelijk. Zonder de controle zou SPARQL `a + 1` als voorwaarde stil als "waar als niet nul" lezen.
+- De datatypen komen uit de attribuutdefinities (`sh:datatype`). Is het type van een variabele nog niet bekend, dan meldt de app dat en geldt de formule als onvolledig.
 
 ## 5. Testgevallen
 
@@ -182,16 +204,39 @@ ex:verwacht-gemiddeld-gewicht-300 a sh:NodeShape ;
         sh:maxInclusive 300 ] .
 ```
 
-## 6. Werkbestand
+## 6. Werkbestand en configuratie
 
-Het werkbestand houdt bij wat alleen de app nodig heeft om te bewerken. Het gaat niet mee in het pakket.
+`dm:`-termen staan alleen op twee plekken in de app. Geen van beide gaat mee in het pakket (PSA B26).
+
+### 6.1 Werkbestand
+
+Het werkbestand houdt bij wat alleen de app nodig heeft om te bewerken.
 
 | Term | Op | Betekenis |
 | --- | --- | --- |
 | `dm:formule` | afleidingsregel | Formule in rekenmachine-notatie |
 | `dm:voorwaarde` | kwaliteitseis | Voorwaarde in rekenmachine-notatie |
 
-Een nieuwe term in het werkbestand vraagt een besluit van de architect. Een nieuwe term in het pakket vraagt een besluit van de producteigenaar, met de afweging waarom geen standaardterm volstaat (PSA B26).
+### 6.2 Configuratie van de app
+
+De configuratie in `app/configuratie/` beschrijft de soorten controle, de metashapes en de sjablonen (ADR 0004). Waar een standaardterm past, gebruikt ze die (SKOS, SHACL, `rdf:value`). Deze zes termen zijn eigen; waarom geen standaardterm volstaat, staat per term in ADR 0004.
+
+| Term | Op | Betekenis |
+| --- | --- | --- |
+| `dm:constraintComponent` | soort controle | De SHACL constraint component die de soort in het pakket maakt |
+| `dm:standaardDimensie` | soort controle | De NORA-dimensie die de app voorstelt |
+| `dm:stroomtype` | soort controle | Bij welk soort stroom de soort hoort, en dus in welk shapesbestand de eis komt |
+| `dm:sjabloon` | soort controle | Het SPARQL-sjabloon waarmee de app de eis maakt |
+| `dm:leest` | eis of afleidingsregel | Analysefeit: gebruikt het attribuut. De app leidt het af uit de SPARQL; alleen voor de metashapes |
+| `dm:berekent` | afleidingsregel | Analysefeit: berekent het attribuut. Afgeleid en gebruikt zoals `dm:leest` |
+
+In de configuratie mag ook `dm:voorwaarde` voorkomen, als `sh:path` van een parameter (het veld voor de voorwaarde).
+
+Deze termen zijn voorlopig toegestaan (besluit van de producteigenaar, 16-12-2026, DM-026). De producteigenaar bekijkt ze later; vervallen ze, dan gaan ze naar een andere namespace of verdwijnen ze uit de configuratie.
+
+### 6.3 Nieuwe termen
+
+Een nieuwe term in het werkbestand of de configuratie vraagt een ADR van de architect. Een nieuwe term in het pakket vraagt een besluit van de producteigenaar, met de afweging waarom geen standaardterm volstaat (PSA B26).
 
 ## 7. Waardelijst Stroomtype
 

@@ -1,0 +1,76 @@
+# Shapes van de externe stromen van de testsuite Soorten controle (DM-015):
+# een opvraging bij het bedrijvenregister (Referentiecontrole) en een beoordeling door de
+# dierenarts (Externe beoordeling). Het bericht is verrijkt met de opgevraagde of beoordeelde
+# waarden; in testgevallen vult de gebruiker die met de hand in (PSA 4.6).
+
+@prefix ex:   <https://example.org/soorten-controle#> .
+@prefix nora: <https://example.org/nora-placeholder#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix dqv:  <http://www.w3.org/ns/dqv#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Shapes externe stromen testsuite Soorten controle"@nl ;
+    owl:imports <model.ttl> .
+
+ex:prefixen-extern sh:declare [
+    sh:prefix "ex" ;
+    sh:namespace "https://example.org/soorten-controle#"^^xsd:anyURI ] .
+
+ex:Extern-Bedrijf a sh:NodeShape ;
+    rdfs:label "Bedrijf na opvraging en keuring"@nl ;
+    sh:targetClass ex:Bedrijf ;
+    sh:property ex:def-ubn , ex:def-ubn_bestaat_in_register , ex:def-oordeel_dierenarts ,
+                ex:def-keuring_afgerond , ex:def-welzijnsscore ,
+                ex:eis-ubn-bestaat , ex:eis-oordeel-geschikt , ex:eis-keuring-afgerond ,
+                ex:eis-welzijnsscore-bereik .
+
+# Referentiecontrole (sh:sparql, sjabloon referentiecontrole)
+
+ex:eis-ubn-bestaat a sh:PropertyShape , dqv:Metric ;
+    sh:name "UBN bestaat in het bedrijvenregister"@nl ;
+    sh:path ex:ubn ;
+    sh:severity sh:Violation ;
+    sh:message "Het UBN komt niet voor in het bedrijvenregister."@nl ;
+    dct:description "Een transport vanaf een onbekend bedrijf mag niet worden verwerkt."@nl ;
+    dqv:inDimension nora:Juistheid ;
+    sh:sparql [
+        sh:prefixes ex:prefixen-extern ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this $PATH ?value .
+                FILTER NOT EXISTS { $this ex:ubn_bestaat_in_register true }
+            }""" ] .
+
+# Externe beoordeling (SHACL Core op het attribuut van de externe stroom)
+
+ex:eis-oordeel-geschikt a sh:PropertyShape , dqv:Metric ;
+    sh:name "Dierenarts vindt de dieren geschikt voor transport"@nl ;
+    sh:path ex:oordeel_dierenarts ;
+    sh:in ( ex:Geschikt ex:GeschiktMetVoorwaarden ) ;
+    sh:severity sh:Violation ;
+    sh:message "De dierenarts heeft de dieren niet geschikt bevonden voor transport."@nl ;
+    dct:description "Alleen dieren die de dierenarts geschikt vindt, al dan niet met voorwaarden, mogen mee."@nl ;
+    dqv:inDimension nora:Plausibiliteit .
+
+ex:eis-keuring-afgerond a sh:PropertyShape , dqv:Metric ;
+    sh:name "Keuring is afgerond"@nl ;
+    sh:path ex:keuring_afgerond ;
+    sh:hasValue true ;
+    sh:severity sh:Violation ;
+    sh:message "De keuring door de dierenarts is niet afgerond."@nl ;
+    dct:description "Zonder afgeronde keuring geen transport."@nl ;
+    dqv:inDimension nora:Plausibiliteit .
+
+ex:eis-welzijnsscore-bereik a sh:PropertyShape , dqv:Metric ;
+    sh:name "Welzijnsscore 6 tot en met 10"@nl ;
+    sh:path ex:welzijnsscore ;
+    sh:minInclusive 6 ;
+    sh:maxInclusive 10 ;
+    sh:severity sh:Warning ;
+    sh:message "De welzijnsscore van de dierenarts ligt niet tussen 6 en 10."@nl ;
+    dct:description "Bij een score onder de 6 moet de vervoerder het transport heroverwegen."@nl ;
+    dqv:inDimension nora:Plausibiliteit .

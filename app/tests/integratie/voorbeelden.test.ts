@@ -28,6 +28,14 @@ describe('voorbeeld Diertransport', () => {
   });
 });
 
+describe('testsuite Soorten controle (DM-015)', () => {
+  it('alle testgevallen geven de verwachte uitkomst', async () => {
+    const uitkomst = await draaiManifest(voorbeelden, 'soorten-controle/tests/manifest.ttl');
+    expect(uitkomst).toHaveLength(47);
+    expect(verslag(uitkomst)).toEqual([]);
+  });
+});
+
 describe('rekensuite uit DM-001 (math: in regels en sh:sparql, sh:order)', () => {
   it('alle testgevallen geven de verwachte uitkomst', async () => {
     const uitkomst = await draaiManifest(fixtures, 'rekenen/tests/manifest.ttl');

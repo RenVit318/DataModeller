@@ -8,7 +8,7 @@ De PSA beschrijft de architectuur: wat de app doet, welke keuzes daarvoor gemaak
 
 **Wat is veranderd ten opzichte van 0.7**
 
-- **Geen eigen vocabulaire in het pakket.** Het specificatiepakket gebruikt alleen bestaande standaarden. Eigen termen (`dm:`) staan alleen in het werkbestand van de app, voor de formules in rekenmachine-notatie.
+- **Geen eigen vocabulaire in het pakket.** Het specificatiepakket gebruikt alleen bestaande standaarden. Eigen termen (`dm:`) staan alleen in de app: in het werkbestand, voor de formules in rekenmachine-notatie, en in de configuratie van de app (paragraaf 5.1).
 - **Input, output en kanaal** volgen uit stromen. Elke stroom is een `dcat:Dataset` met eigen shapes, en het dataproduct is van de inputstromen afgeleid (`prov:wasDerivedFrom`).
 - **Een kwaliteitseis is een SHACL property shape.** De soort controle is de SHACL constraint component.
 - **Afleidingsregels zijn SHACL-regels** (`sh:SPARQLRule`), met `sh:condition` voor de voorliggende Blokkade-eisen.
@@ -403,7 +403,9 @@ Het pakket is een map met deze bestanden. `voorbeelden/diertransport/` is het ui
 | `shapes-output.ttl` | Shapes van wat de afnemer ontvangt |
 | `tests/manifest.ttl` | De testgevallen, met de testgegevens in `tests/data/` en eventuele verwachtingsshapes in `tests/verwacht/` |
 
-Naast het pakket houdt de app een **werkbestand** bij met wat alleen de app nodig heeft om te bewerken: de formules en voorwaarden in rekenmachine-notatie. Dat is de enige plek waar eigen termen (`dm:formule`, `dm:voorwaarde`) voorkomen. Het werkbestand gaat niet mee in het pakket. Zonder werkbestand kan de app een pakket nog steeds inlezen; de formules zijn dan alleen als SPARQL te zien.
+Naast het pakket houdt de app een **werkbestand** bij met wat alleen de app nodig heeft om te bewerken: de formules en voorwaarden in rekenmachine-notatie. Daarin staan de eigen termen `dm:formule` en `dm:voorwaarde`. Het werkbestand gaat niet mee in het pakket. Zonder werkbestand kan de app een pakket nog steeds inlezen; de formules zijn dan alleen als SPARQL te zien.
+
+De enige andere plek met eigen termen is de **configuratie** van de app (`app/configuratie/`: catalogus van soorten controle, metashapes, sjablonen). Die beschrijft hoe de app werkt, niet een specificatie, en gaat ook niet mee in het pakket. De termen staan in het Vocabulaire, paragraaf 6.
 
 ### 5.2 Minimumeisen aan de productiecontrole
 
@@ -613,7 +615,7 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 | B23 | Het dataproduct is een `dcat:Dataset` volgens DCAT-AP-NL 3.0, los van de klassen van de knopen; DPROD wordt verkend | Geen IRI met meer betekenissen | Dataset-IRI en klasse-IRI's verschillen |
 | B24 | Eisen op referentiedata horen bij hun externe stroom in `shapes-extern.ttl`, worden met handinvoer getest en op andere systemen uitgevoerd *(gewijzigd)* | Referentiedata hoort in de GDO, maar opvragen hoort niet in de specificatie | Extern uitgevoerde eisen staan niet in `shapes.ttl` |
 | B25 | NORA-hoofddimensies als `dqv:Category`, NORA-kwaliteitsattributen als `dqv:Dimension` | Sluit aan op de structuur van DQV en van NORA | Elke `dqv:inDimension` verwijst naar een `dqv:Dimension` met een `dqv:inCategory` |
-| B26 | Het pakket bevat geen eigen vocabulaire; `dm:` alleen in het werkbestand *(gewijzigd)* | Wij en anderen kunnen het pakket zonder aanpassing gebruiken | Het pakket bevat geen IRI's in `https://w3id.org/datamodeller#` |
+| B26 | Het pakket bevat geen eigen vocabulaire; `dm:` alleen in het werkbestand en de configuratie van de app *(gewijzigd)* | Wij en anderen kunnen het pakket zonder aanpassing gebruiken | Het pakket bevat geen IRI's in `https://w3id.org/datamodeller#` |
 | B27 | De testgevallen in het pakket zijn de conformiteitssuite voor de productie-engine; pySHACL is de referentie-engine *(gewijzigd)* | Zekerheid dat productie doet wat getest is, tegenover extra werk bij de ingebruikname | `tools/conformiteit.py` slaagt op het pakket |
 | B28 | Input, output en kanaal volgen uit stromen: elke stroom is een `dcat:Dataset` met eigen shapes; het dataproduct is van de inputstromen afgeleid met `prov:wasDerivedFrom` *(nieuw)* | Volledig standaard en procesvalidatie op het niveau van stromen, tegenover een minder directe invoer per attribuut | `tools/input-output.rq` geeft voor het voorbeeld de juiste combinatie per attribuut |
 | B29 | Afleidingsregels als `sh:SPARQLRule` met `sh:condition` en `sh:order` (SHACL-AF, W3C Note) *(nieuw)* | Bestaande vocabulaire met een vervolg in SHACL 1.2, tegenover de status van Note en beperkte ondersteuning (niet in Jena en shacl-engine) | Minimumeis 2 in paragraaf 5.2; testgeval voor de afleiding slaagt in de referentie-engine |

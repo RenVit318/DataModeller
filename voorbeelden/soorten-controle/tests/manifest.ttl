@@ -1,0 +1,632 @@
+# Testgevallen van de testsuite Soorten controle (DM-015), in het manifestformaat van de
+# W3C SHACL-testsuite (PSA 4.6). Per soort controle in de PoC (PSA 4.5) testgevallen die
+# slagen en falen, met randgevallen: grenzen, ontbrekende waarden, waarden van een ander
+# datatype, tekens buiten het Basic Multilingual Plane, een tolerantie en delen door nul.
+# De vergelijking is die van tools/conformiteit.py (zie de kop van tests/manifest.ttl in
+# voorbeelden/diertransport).
+
+@prefix ex:   <https://example.org/soorten-controle#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix mf:   <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sht:  <http://www.w3.org/ns/shacl-test#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<> a mf:Manifest ;
+    rdfs:label "Testgevallen Soorten controle"@nl ;
+    mf:entries (
+        <#postcode-slaagt> <#postcode-met-spatie> <#postcode-kleine-letters>
+        <#postcode-begint-met-nul> <#postcode-twee-waarden> <#postcode-ontbreekt>
+        <#postcode-geen-tekst> <#kenteken-kleine-letters> <#kenteken-zonder-streepjes>
+        <#omschrijving-twee-tekens> <#omschrijving-tien-tekens> <#omschrijving-een-teken>
+        <#omschrijving-elf-tekens> <#omschrijving-leeg> <#omschrijving-accenten>
+        <#omschrijving-buiten-bmp> <#omschrijving-ontbreekt> <#temperatuur-binnen>
+        <#temperatuur-net-binnen> <#temperatuur-op-ondergrens> <#temperatuur-op-bovengrens>
+        <#temperatuur-geen-getal> <#temperatuur-ontbreekt> <#laadduur-op-grenzen>
+        <#laadduur-buiten-grenzen> <#aantallen-sluiten> <#aantallen-sluiten-niet>
+        <#aantallen-ziek-ontbreekt> <#gewicht-binnen-tolerantie> <#gewicht-op-tolerantie>
+        <#gewicht-buiten-tolerantie> <#gewicht-per-dier-slaagt> <#gewicht-per-dier-faalt>
+        <#gewicht-per-dier-delen-door-nul> <#ubn-bestaat> <#ubn-onbekend>
+        <#ubn-niet-opgevraagd> <#ubn-uitkomst-als-tekst> <#oordeel-geschikt>
+        <#oordeel-ongeschikt> <#oordeel-als-tekst> <#oordeel-ontbreekt>
+        <#keuring-afgerond> <#keuring-niet-afgerond> <#keuring-ontbreekt>
+        <#welzijnsscore-op-grenzen> <#welzijnsscore-buiten-grenzen>
+    ) .
+
+<#postcode-slaagt> a sht:Validate ;
+    rdfs:label "Postcode 1234AB heeft het goede formaat"@nl ;
+    dct:subject ex:eis-postcode-formaat ;
+    mf:action [ sht:dataGraph <data/postcode-slaagt.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#postcode-met-spatie> a sht:Validate ;
+    rdfs:label "Postcode met spatie (1234 AB) faalt"@nl ;
+    dct:subject ex:eis-postcode-formaat ;
+    mf:action [ sht:dataGraph <data/postcode-met-spatie.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:postcode ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-postcode-formaat ;
+            sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+            sh:value "1234 AB" ] ] ;
+    mf:status sht:approved .
+
+<#postcode-kleine-letters> a sht:Validate ;
+    rdfs:label "Postcode met kleine letters faalt zonder optie i"@nl ;
+    dct:subject ex:eis-postcode-formaat ;
+    mf:action [ sht:dataGraph <data/postcode-kleine-letters.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:postcode ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-postcode-formaat ;
+            sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+            sh:value "1234ab" ] ] ;
+    mf:status sht:approved .
+
+<#postcode-begint-met-nul> a sht:Validate ;
+    rdfs:label "Postcode die met 0 begint faalt"@nl ;
+    dct:subject ex:eis-postcode-formaat ;
+    mf:action [ sht:dataGraph <data/postcode-begint-met-nul.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:postcode ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-postcode-formaat ;
+            sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+            sh:value "0123AB" ] ] ;
+    mf:status sht:approved .
+
+<#postcode-twee-waarden> a sht:Validate ;
+    rdfs:label "Van twee postcodes faalt alleen de foute"@nl ;
+    rdfs:comment "Een eis geeft per waarde een resultaat; de goede waarde geeft er geen."@nl ;
+    dct:subject ex:eis-postcode-formaat ;
+    mf:action [ sht:dataGraph <data/postcode-twee-waarden.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:postcode ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-postcode-formaat ;
+            sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+            sh:value "12345" ] ] ;
+    mf:status sht:approved .
+
+<#postcode-ontbreekt> a sht:Validate ;
+    rdfs:label "Zonder postcode meldt alleen de definitie"@nl ;
+    rdfs:comment "Een formaatcontrole toetst alleen aanwezige waarden. Dat de postcode verplicht is, staat in de definitie."@nl ;
+    dct:subject ex:eis-postcode-formaat ;
+    mf:action [ sht:dataGraph <data/postcode-ontbreekt.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:postcode ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:def-postcode ;
+            sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ] ;
+    mf:status sht:approved .
+
+<#postcode-geen-tekst> a sht:Validate ;
+    rdfs:label "Een getal als postcode faalt op formaat en datatype"@nl ;
+    rdfs:comment "sh:pattern toetst de tekst van een literal van elk datatype; 1234 past niet op het patroon."@nl ;
+    dct:subject ex:eis-postcode-formaat ;
+    mf:action [ sht:dataGraph <data/postcode-geen-tekst.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:postcode ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:def-postcode ;
+            sh:sourceConstraintComponent sh:DatatypeConstraintComponent ;
+            sh:value 1234 ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:postcode ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-postcode-formaat ;
+            sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+            sh:value 1234 ] ] ;
+    mf:status sht:approved .
+
+<#kenteken-kleine-letters> a sht:Validate ;
+    rdfs:label "Kenteken ab-123-c slaagt met optie i"@nl ;
+    dct:subject ex:eis-kenteken-formaat ;
+    mf:action [ sht:dataGraph <data/kenteken-kleine-letters.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#kenteken-zonder-streepjes> a sht:Validate ;
+    rdfs:label "Kenteken zonder streepjes faalt"@nl ;
+    dct:subject ex:eis-kenteken-formaat ;
+    mf:action [ sht:dataGraph <data/kenteken-zonder-streepjes.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:kenteken ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-kenteken-formaat ;
+            sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+            sh:value "AB123C" ] ] ;
+    mf:status sht:approved .
+
+<#omschrijving-twee-tekens> a sht:Validate ;
+    rdfs:label "Omschrijving van 2 tekens slaagt (ondergrens)"@nl ;
+    dct:subject ex:eis-omschrijving-lengte ;
+    mf:action [ sht:dataGraph <data/omschrijving-twee-tekens.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#omschrijving-tien-tekens> a sht:Validate ;
+    rdfs:label "Omschrijving van 10 tekens slaagt (bovengrens)"@nl ;
+    dct:subject ex:eis-omschrijving-lengte ;
+    mf:action [ sht:dataGraph <data/omschrijving-tien-tekens.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#omschrijving-een-teken> a sht:Validate ;
+    rdfs:label "Omschrijving van 1 teken faalt"@nl ;
+    dct:subject ex:eis-omschrijving-lengte ;
+    mf:action [ sht:dataGraph <data/omschrijving-een-teken.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:omschrijving ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-omschrijving-lengte ;
+            sh:sourceConstraintComponent sh:MinLengthConstraintComponent ;
+            sh:value "K" ] ] ;
+    mf:status sht:approved .
+
+<#omschrijving-elf-tekens> a sht:Validate ;
+    rdfs:label "Omschrijving van 11 tekens faalt"@nl ;
+    dct:subject ex:eis-omschrijving-lengte ;
+    mf:action [ sht:dataGraph <data/omschrijving-elf-tekens.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:omschrijving ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-omschrijving-lengte ;
+            sh:sourceConstraintComponent sh:MaxLengthConstraintComponent ;
+            sh:value "Melkkoeien!" ] ] ;
+    mf:status sht:approved .
+
+<#omschrijving-leeg> a sht:Validate ;
+    rdfs:label "Lege omschrijving faalt"@nl ;
+    dct:subject ex:eis-omschrijving-lengte ;
+    mf:action [ sht:dataGraph <data/omschrijving-leeg.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:omschrijving ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-omschrijving-lengte ;
+            sh:sourceConstraintComponent sh:MinLengthConstraintComponent ;
+            sh:value "" ] ] ;
+    mf:status sht:approved .
+
+<#omschrijving-accenten> a sht:Validate ;
+    rdfs:label "Omschrijving van 10 tekens met accenten slaagt"@nl ;
+    rdfs:comment "Een teken met accent telt als één teken."@nl ;
+    dct:subject ex:eis-omschrijving-lengte ;
+    mf:action [ sht:dataGraph <data/omschrijving-accenten.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#omschrijving-buiten-bmp> a sht:Validate ;
+    rdfs:label "Zes emoji tellen als zes tekens"@nl ;
+    rdfs:comment "sh:maxLength telt tekens zoals STRLEN in SPARQL: elk Unicode-teken één. In UTF-16 (JavaScript) is elk van deze tekens twee code-eenheden; een runner die die telt, ziet ten onrechte 12 tekens."@nl ;
+    dct:subject ex:eis-omschrijving-lengte ;
+    mf:action [ sht:dataGraph <data/omschrijving-buiten-bmp.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#omschrijving-ontbreekt> a sht:Validate ;
+    rdfs:label "Zonder omschrijving geen melding"@nl ;
+    rdfs:comment "De omschrijving is niet verplicht; een lengtecontrole toetst alleen aanwezige waarden."@nl ;
+    dct:subject ex:eis-omschrijving-lengte ;
+    mf:action [ sht:dataGraph <data/omschrijving-ontbreekt.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#temperatuur-binnen> a sht:Validate ;
+    rdfs:label "12,5 graden ligt binnen het bereik"@nl ;
+    dct:subject ex:eis-temperatuur-bereik ;
+    mf:action [ sht:dataGraph <data/temperatuur-binnen.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#temperatuur-net-binnen> a sht:Validate ;
+    rdfs:label "-4,9 en 39,9 graden liggen net binnen het bereik"@nl ;
+    dct:subject ex:eis-temperatuur-bereik ;
+    mf:action [ sht:dataGraph <data/temperatuur-net-binnen.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#temperatuur-op-ondergrens> a sht:Validate ;
+    rdfs:label "-5 graden faalt: de ondergrens telt niet mee"@nl ;
+    dct:subject ex:eis-temperatuur-bereik ;
+    mf:action [ sht:dataGraph <data/temperatuur-op-ondergrens.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:temperatuur ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-temperatuur-bereik ;
+            sh:sourceConstraintComponent sh:MinExclusiveConstraintComponent ;
+            sh:value -5.0 ] ] ;
+    mf:status sht:approved .
+
+<#temperatuur-op-bovengrens> a sht:Validate ;
+    rdfs:label "40 graden faalt: de bovengrens telt niet mee"@nl ;
+    dct:subject ex:eis-temperatuur-bereik ;
+    mf:action [ sht:dataGraph <data/temperatuur-op-bovengrens.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:temperatuur ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-temperatuur-bereik ;
+            sh:sourceConstraintComponent sh:MaxExclusiveConstraintComponent ;
+            sh:value 40.0 ] ] ;
+    mf:status sht:approved .
+
+<#temperatuur-geen-getal> a sht:Validate ;
+    rdfs:label "Tekst als temperatuur faalt op datatype en op beide grenzen"@nl ;
+    rdfs:comment "Een waarde die niet met de grens te vergelijken is, voldoet niet (SHACL 4.3: de vergelijking geeft geen true)."@nl ;
+    dct:subject ex:eis-temperatuur-bereik ;
+    mf:action [ sht:dataGraph <data/temperatuur-geen-getal.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:temperatuur ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:def-temperatuur ;
+            sh:sourceConstraintComponent sh:DatatypeConstraintComponent ;
+            sh:value "warm" ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:temperatuur ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-temperatuur-bereik ;
+            sh:sourceConstraintComponent sh:MinExclusiveConstraintComponent ;
+            sh:value "warm" ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:temperatuur ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-temperatuur-bereik ;
+            sh:sourceConstraintComponent sh:MaxExclusiveConstraintComponent ;
+            sh:value "warm" ] ] ;
+    mf:status sht:approved .
+
+<#temperatuur-ontbreekt> a sht:Validate ;
+    rdfs:label "Zonder temperatuur meldt alleen de definitie"@nl ;
+    dct:subject ex:eis-temperatuur-bereik ;
+    mf:action [ sht:dataGraph <data/temperatuur-ontbreekt.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:temperatuur ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:def-temperatuur ;
+            sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ] ;
+    mf:status sht:approved .
+
+<#laadduur-op-grenzen> a sht:Validate ;
+    rdfs:label "0 en 24 uur slagen: de grenzen tellen mee"@nl ;
+    dct:subject ex:eis-laadduur-bereik ;
+    mf:action [ sht:dataGraph <data/laadduur-op-grenzen.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#laadduur-buiten-grenzen> a sht:Validate ;
+    rdfs:label "-1 en 25 uur falen"@nl ;
+    dct:subject ex:eis-laadduur-bereik ;
+    mf:action [ sht:dataGraph <data/laadduur-buiten-grenzen.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:laadduur ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-laadduur-bereik ;
+            sh:sourceConstraintComponent sh:MinInclusiveConstraintComponent ;
+            sh:value -1 ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m2 ;
+            sh:resultPath ex:laadduur ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-laadduur-bereik ;
+            sh:sourceConstraintComponent sh:MaxInclusiveConstraintComponent ;
+            sh:value 25 ] ] ;
+    mf:status sht:approved .
+
+<#aantallen-sluiten> a sht:Validate ;
+    rdfs:label "9 gezond en 1 ziek bij 10 dieren slaagt"@nl ;
+    dct:subject ex:eis-aantallen-sluiten ;
+    mf:action [ sht:dataGraph <data/aantallen-sluiten.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#aantallen-sluiten-niet> a sht:Validate ;
+    rdfs:label "9 gezond en 2 ziek bij 10 dieren faalt"@nl ;
+    dct:subject ex:eis-aantallen-sluiten ;
+    mf:action [ sht:dataGraph <data/aantallen-sluiten-niet.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:aantal_dieren ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-aantallen-sluiten ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 10 ] ] ;
+    mf:status sht:approved .
+
+<#aantallen-ziek-ontbreekt> a sht:Validate ;
+    rdfs:label "Zonder aantal zieke dieren geen resultaat"@nl ;
+    rdfs:comment "Ontbreekt een gebruikt attribuut, dan geeft de eis geen resultaat (Vocabulaire 3.1)."@nl ;
+    dct:subject ex:eis-aantallen-sluiten ;
+    mf:action [ sht:dataGraph <data/aantallen-ziek-ontbreekt.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#gewicht-binnen-tolerantie> a sht:Validate ;
+    rdfs:label "0,4 kg verschil valt binnen de tolerantie"@nl ;
+    rdfs:comment "10 x 100,3 = 1003; het verschil met 1003,4 is 0,4."@nl ;
+    dct:subject ex:eis-gewicht-binnen-tolerantie ;
+    mf:action [ sht:dataGraph <data/gewicht-binnen-tolerantie.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#gewicht-op-tolerantie> a sht:Validate ;
+    rdfs:label "Precies 0,5 kg verschil valt binnen de tolerantie"@nl ;
+    rdfs:comment "Met xsd:decimal rekent SPARQL exact: 1003,5 - 10 x 100,3 = 0,5. Een runner die met binaire kommagetallen rekent, kan hier net boven of onder 0,5 uitkomen."@nl ;
+    dct:subject ex:eis-gewicht-binnen-tolerantie ;
+    mf:action [ sht:dataGraph <data/gewicht-op-tolerantie.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#gewicht-buiten-tolerantie> a sht:Validate ;
+    rdfs:label "0,7 kg verschil valt buiten de tolerantie"@nl ;
+    dct:subject ex:eis-gewicht-binnen-tolerantie ;
+    mf:action [ sht:dataGraph <data/gewicht-buiten-tolerantie.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:totaalgewicht ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-gewicht-binnen-tolerantie ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 1003.7 ] ] ;
+    mf:status sht:approved .
+
+<#gewicht-per-dier-slaagt> a sht:Validate ;
+    rdfs:label "1000 kg voor 10 dieren is plausibel"@nl ;
+    dct:subject ex:eis-gewicht-per-dier ;
+    mf:action [ sht:dataGraph <data/gewicht-per-dier-slaagt.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#gewicht-per-dier-faalt> a sht:Validate ;
+    rdfs:label "20000 kg voor 10 dieren faalt"@nl ;
+    dct:subject ex:eis-gewicht-per-dier ;
+    mf:action [ sht:dataGraph <data/gewicht-per-dier-faalt.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:totaalgewicht ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-gewicht-per-dier ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 20000.0 ] ] ;
+    mf:status sht:approved .
+
+<#gewicht-per-dier-delen-door-nul> a sht:Validate ;
+    rdfs:label "Delen door nul dieren geeft een melding"@nl ;
+    rdfs:comment "1000,0 / 0 is in SPARQL een fout (xsd:decimal). De voorwaarde staat in COALESCE( ... , false) (Vocabulaire 3.1), dus een voorwaarde die niet uit te rekenen is, geldt als niet voldaan en de eis meldt het (besluit 5, DM-029)."@nl ;
+    dct:subject ex:eis-gewicht-per-dier ;
+    mf:action [ sht:dataGraph <data/gewicht-per-dier-delen-door-nul.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m1 ;
+            sh:resultPath ex:totaalgewicht ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-gewicht-per-dier ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value 1000.0 ] ] ;
+    mf:status sht:approved .
+
+<#ubn-bestaat> a sht:Validate ;
+    rdfs:label "Een UBN dat in het register staat"@nl ;
+    dct:subject ex:eis-ubn-bestaat ;
+    mf:action [ sht:dataGraph <data/ubn-bestaat.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#ubn-onbekend> a sht:Validate ;
+    rdfs:label "Een UBN dat niet in het register staat"@nl ;
+    dct:subject ex:eis-ubn-bestaat ;
+    mf:action [ sht:dataGraph <data/ubn-onbekend.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:b1 ;
+            sh:resultPath ex:ubn ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-ubn-bestaat ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value "123456" ] ] ;
+    mf:status sht:approved .
+
+<#ubn-niet-opgevraagd> a sht:Validate ;
+    rdfs:label "Zonder uitkomst van de opvraging faalt de eis"@nl ;
+    rdfs:comment "De eis faalt als de opgevraagde uitkomst ontbreekt of onwaar is (catalogus, soort Referentiecontrole)."@nl ;
+    dct:subject ex:eis-ubn-bestaat ;
+    mf:action [ sht:dataGraph <data/ubn-niet-opgevraagd.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:b1 ;
+            sh:resultPath ex:ubn ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-ubn-bestaat ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value "123456" ] ] ;
+    mf:status sht:approved .
+
+<#ubn-uitkomst-als-tekst> a sht:Validate ;
+    rdfs:label "De uitkomst \"true\" als tekst telt niet als ja"@nl ;
+    dct:subject ex:eis-ubn-bestaat ;
+    mf:action [ sht:dataGraph <data/ubn-uitkomst-als-tekst.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:b1 ;
+            sh:resultPath ex:ubn_bestaat_in_register ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:def-ubn_bestaat_in_register ;
+            sh:sourceConstraintComponent sh:DatatypeConstraintComponent ;
+            sh:value "true" ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:b1 ;
+            sh:resultPath ex:ubn ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-ubn-bestaat ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value "123456" ] ] ;
+    mf:status sht:approved .
+
+<#oordeel-geschikt> a sht:Validate ;
+    rdfs:label "Geschikt en Geschikt met voorwaarden slagen"@nl ;
+    dct:subject ex:eis-oordeel-geschikt ;
+    mf:action [ sht:dataGraph <data/oordeel-geschikt.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#oordeel-ongeschikt> a sht:Validate ;
+    rdfs:label "Ongeschikt faalt"@nl ;
+    dct:subject ex:eis-oordeel-geschikt ;
+    mf:action [ sht:dataGraph <data/oordeel-ongeschikt.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:b1 ;
+            sh:resultPath ex:oordeel_dierenarts ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-oordeel-geschikt ;
+            sh:sourceConstraintComponent sh:InConstraintComponent ;
+            sh:value ex:Ongeschikt ] ] ;
+    mf:status sht:approved .
+
+<#oordeel-als-tekst> a sht:Validate ;
+    rdfs:label "Het oordeel als tekst in plaats van begrip faalt"@nl ;
+    dct:subject ex:eis-oordeel-geschikt ;
+    mf:action [ sht:dataGraph <data/oordeel-als-tekst.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:b1 ;
+            sh:resultPath ex:oordeel_dierenarts ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-oordeel-geschikt ;
+            sh:sourceConstraintComponent sh:InConstraintComponent ;
+            sh:value "Geschikt" ] ] ;
+    mf:status sht:approved .
+
+<#oordeel-ontbreekt> a sht:Validate ;
+    rdfs:label "Zonder oordeel geen melding van sh:in"@nl ;
+    rdfs:comment "sh:in toetst alleen aanwezige waarden; wie een oordeel verplicht wil, zet sh:minCount in de definitie."@nl ;
+    dct:subject ex:eis-oordeel-geschikt ;
+    mf:action [ sht:dataGraph <data/oordeel-ontbreekt.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#keuring-afgerond> a sht:Validate ;
+    rdfs:label "Afgeronde keuring slaagt"@nl ;
+    dct:subject ex:eis-keuring-afgerond ;
+    mf:action [ sht:dataGraph <data/keuring-afgerond.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#keuring-niet-afgerond> a sht:Validate ;
+    rdfs:label "Niet afgeronde keuring faalt"@nl ;
+    rdfs:comment "Een resultaat van sh:hasValue heeft geen sh:value: het gaat om een waarde die ontbreekt."@nl ;
+    dct:subject ex:eis-keuring-afgerond ;
+    mf:action [ sht:dataGraph <data/keuring-niet-afgerond.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:b1 ;
+            sh:resultPath ex:keuring_afgerond ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-keuring-afgerond ;
+            sh:sourceConstraintComponent sh:HasValueConstraintComponent ] ] ;
+    mf:status sht:approved .
+
+<#keuring-ontbreekt> a sht:Validate ;
+    rdfs:label "Zonder keuring faalt sh:hasValue"@nl ;
+    dct:subject ex:eis-keuring-afgerond ;
+    mf:action [ sht:dataGraph <data/keuring-ontbreekt.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:b1 ;
+            sh:resultPath ex:keuring_afgerond ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:eis-keuring-afgerond ;
+            sh:sourceConstraintComponent sh:HasValueConstraintComponent ] ] ;
+    mf:status sht:approved .
+
+<#welzijnsscore-op-grenzen> a sht:Validate ;
+    rdfs:label "Scores 6 en 10 slagen"@nl ;
+    dct:subject ex:eis-welzijnsscore-bereik ;
+    mf:action [ sht:dataGraph <data/welzijnsscore-op-grenzen.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] ;
+    mf:status sht:approved .
+
+<#welzijnsscore-buiten-grenzen> a sht:Validate ;
+    rdfs:label "Scores 5 en 11 falen"@nl ;
+    dct:subject ex:eis-welzijnsscore-bereik ;
+    mf:action [ sht:dataGraph <data/welzijnsscore-buiten-grenzen.ttl> ; sht:shapesGraph <../shapes-extern.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:b1 ;
+            sh:resultPath ex:welzijnsscore ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-welzijnsscore-bereik ;
+            sh:sourceConstraintComponent sh:MinInclusiveConstraintComponent ;
+            sh:value 5 ] ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:b2 ;
+            sh:resultPath ex:welzijnsscore ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-welzijnsscore-bereik ;
+            sh:sourceConstraintComponent sh:MaxInclusiveConstraintComponent ;
+            sh:value 11 ] ] ;
+    mf:status sht:approved .
