@@ -1,0 +1,40 @@
+@prefix ex:   <https://example.org/dm001#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix mf:   <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sht:  <http://www.w3.org/ns/shacl-test#> .
+
+<> a mf:Manifest ;
+    rdfs:label "Extra toetsen DM-001: rekenfuncties, volgorde en conditie per knoop"@nl ;
+    mf:entries ( <#afleidingen> <#afleiding-geeft-melding-m2> <#sparql-met-math> ) .
+
+<#afleidingen> a sht:Validate ;
+    rdfs:label "math:pow en math:sqrt in regels, sh:order, en sh:condition per knoop"@nl ;
+    mf:action [ sht:dataGraph <data/twee-metingen.ttl> ; sht:shapesGraph <verwacht/afleidingen.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m2 ; sh:resultPath ex:a ; sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:def-a ; sh:sourceConstraintComponent sh:MinInclusiveConstraintComponent ;
+            sh:value -1 ] ] .
+
+<#afleiding-geeft-melding-m2> a sht:Validate ;
+    rdfs:label "Alleen de melding op m2; m1 conform"@nl ;
+    mf:action [ sht:dataGraph <data/twee-metingen.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m2 ; sh:resultPath ex:a ; sh:resultSeverity sh:Violation ;
+            sh:sourceShape ex:def-a ; sh:sourceConstraintComponent sh:MinInclusiveConstraintComponent ;
+            sh:value -1 ] ] .
+
+<#sparql-met-math> a sht:Validate ;
+    rdfs:label "math:log10 en math:sqrt in sh:sparql; waarde exact gelijk aan de referentie"@nl ;
+    mf:action [ sht:dataGraph <data/grote-b.ttl> ; sht:shapesGraph <../shapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [ a sh:ValidationResult ;
+            sh:focusNode ex:m3 ; sh:resultPath ex:b ; sh:resultSeverity sh:Warning ;
+            sh:sourceShape ex:eis-wortel-b ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:value "70.71067811865476"^^xsd:double ] ] .
