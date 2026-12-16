@@ -129,6 +129,16 @@ function lees(tekst: string): Token[] {
 
 // --------------------------------------------------------------- parser
 
+// Position in the input of each node the parser made: the operator for an
+// operation, otherwise the first token. Kept outside the tree so that trees
+// stay plain data; the type check uses it for the position of a message.
+const POSITIES = new WeakMap<Knoop, number>();
+
+function plaats<K extends Knoop>(knoop: K, positie: number): K {
+  POSITIES.set(knoop, positie);
+  return knoop;
+}
+
 const VERGELIJKERS: readonly string[] = ['=', '<>', '<', '<=', '>', '>='];
 
 class Parser {
@@ -183,8 +193,8 @@ class Parser {
   private of(): Knoop {
     let links = this.en();
     while (this.is('naam', 'or')) {
-      this.i++;
-      links = { soort: 'bewerking', operator: 'or', links, rechts: this.en() };
+      const p = this.neem().positie;
+      links = plaats({ soort: 'bewerking', operator: 'or', links, rechts: this.en() }, p);
     }
     return links;
   }
@@ -193,8 +203,8 @@ class Parser {
   private en(): Knoop {
     let links = this.niet();
     while (this.is('naam', 'and')) {
-      this.i++;
-      links = { soort: 'bewerking', operator: 'and', links, rechts: this.niet() };
+      const p = this.neem().positie;
+      links = plaats({ soort: 'bewerking', operator: 'and', links, rechts: this.niet() }, p);
     }
     return links;
   }
@@ -202,8 +212,8 @@ class Parser {
   // niet = [ "not" ] vergelijking ;
   private niet(): Knoop {
     if (this.is('naam', 'not')) {
-      this.i++;
-      return { soort: 'niet', operand: this.vergelijking() };
+      const p = this.neem().positie;
+      return plaats({ soort: 'niet', operand: this.vergelijking() }, p);
     }
     return this.vergelijking();
   }
@@ -219,7 +229,7 @@ class Parser {
       if (volgend?.soort === 'teken' && VERGELIJKERS.includes(volgend.tekst)) {
         throw new FormuleFout('Twee vergelijkingen achter elkaar kan niet; verbind ze met and, zoals 0 < a and a < 10.', volgend.positie);
       }
-      return { soort: 'bewerking', operator: t.tekst as Vergelijker, links, rechts };
+      return plaats({ soort: 'bewerking', operator: t.tekst as Vergelijker, links, rechts }, t.positie);
     }
     return links;
   }
@@ -228,8 +238,9 @@ class Parser {
   som(): Knoop {
     let links = this.term();
     while (this.is('teken', '+') || this.is('teken', '-')) {
-      const operator = this.neem().tekst as '+' | '-';
-      links = { soort: 'bewerking', operator, links, rechts: this.term() };
+      const t = this.neem();
+      const operator = t.tekst as '+' | '-';
+      links = plaats({ soort: 'bewerking', operator, links, rechts: this.term() }, t.positie);
     }
     return links;
   }
@@ -238,9 +249,9 @@ class Parser {
   private term(): Knoop {
     let links = this.factor();
     while (['*', '×', '/', '÷'].some((o) => this.is('teken', o))) {
-      const o = this.neem().tekst;
-      const operator = o === '*' || o === '×' ? '*' : '/';
-      links = { soort: 'bewerking', operator, links, rechts: this.factor() };
+      const t = this.neem();
+      const operator = t.tekst === '*' || t.tekst === '×' ? '*' : '/';
+      links = plaats({ soort: 'bewerking', operator, links, rechts: this.factor() }, t.positie);
     }
     return links;
   }
@@ -248,9 +259,9 @@ class Parser {
   // factor = [ "-" ] macht ;
   private factor(): Knoop {
     if (this.is('teken', '-')) {
-      this.i++;
+      const p = this.neem().positie;
       if (this.is('teken', '-')) throw new FormuleFout('Twee mintekens achter elkaar kan niet; gebruik haakjes, zoals -(-a).', this.positie());
-      return { soort: 'min', operand: this.macht() };
+      return plaats({ soort: 'min', operand: this.macht() }, p);
     }
     return this.macht();
   }
@@ -259,8 +270,8 @@ class Parser {
   private macht(): Knoop {
     const basis = this.basis();
     if (this.is('teken', '^')) {
-      this.i++;
-      return { soort: 'bewerking', operator: '^', links: basis, rechts: this.factor() };
+      const p = this.neem().positie;
+      return plaats({ soort: 'bewerking', operator: '^', links: basis, rechts: this.factor() }, p);
     }
     return basis;
   }
@@ -271,7 +282,7 @@ class Parser {
     if (!t) throw new FormuleFout('De formule houdt te vroeg op: hier verwachtte de formule een getal, naam of haakje.', this.lengte);
     if (t.soort === 'getal') {
       this.i++;
-      return { soort: 'getal', tekst: t.tekst };
+      return plaats({ soort: 'getal', tekst: t.tekst }, t.positie);
     }
     if (t.soort === 'teken' && t.tekst === '(') {
       this.i++;
@@ -282,7 +293,7 @@ class Parser {
     if (t.soort === 'naam') {
       if (t.tekst === 'pi') {
         this.i++;
-        return { soort: 'constante', naam: 'pi' };
+        return plaats({ soort: 'constante', naam: 'pi' }, t.positie);
       }
       if ((FUNCTIENAMEN as readonly string[]).includes(t.tekst)) return this.functie();
       if (GERESERVEERD.includes(t.tekst)) {
@@ -290,12 +301,14 @@ class Parser {
       }
       this.i++;
       if (this.is('teken', '(')) throw new FormuleFout(`"${t.tekst}" is geen bekende functie. Bekend zijn: ${FUNCTIENAMEN.join(', ')}.`, t.positie);
-      return { soort: 'variabele', naam: t.tekst };
+      return plaats({ soort: 'variabele', naam: t.tekst }, t.positie);
     }
     throw new FormuleFout(`Onverwacht "${t.tekst}": hier verwachtte de formule een getal, naam of haakje.`, t.positie);
   }
 
-  // functie = functienaam "(" expressie { ";" expressie } ")" ;
+  // functie = functienaam "(" expressie ")"
+  //         | "log" "(" expressie [ ";" expressie ] ")" ;
+  // Parsed as a list of arguments so that a wrong count gets a clear message.
   private functie(): Knoop {
     const t = this.neem();
     const naam = t.tekst as Functienaam;
@@ -311,7 +324,7 @@ class Parser {
       const uitleg = naam === 'log' ? 'log heeft een of twee argumenten: log(x) of log(x; grondtal)' : `${naam} heeft één argument`;
       throw new FormuleFout(`Te veel argumenten: ${uitleg}.`, t.positie);
     }
-    return { soort: 'functie', naam, argumenten };
+    return plaats({ soort: 'functie', naam, argumenten }, t.positie);
   }
 }
 
@@ -439,4 +452,160 @@ export function variabelen(boom: Knoop): string[] {
   };
   bezoek(boom);
   return namen;
+}
+
+// ----------------------------------------------------------- type check
+
+/** Type of a part of a formula or condition (Vocabulaire 4.3). */
+export type Formuletype = 'getal' | 'waarheidswaarde';
+
+/**
+ * Datatype per variable name: the IRI of the attribute's `sh:datatype`, full
+ * (http://www.w3.org/2001/XMLSchema#integer) or with the prefix xsd:. A
+ * variable that is missing or undefined has no known datatype yet.
+ */
+export type Datatypen = ReadonlyMap<string, string | undefined> | Readonly<Record<string, string | undefined>>;
+
+/** A type error, in plain Dutch; the position is in the parsed input when known. */
+export interface Typefout {
+  melding: string;
+  positie?: number;
+  /** The variable the message is about, if any. */
+  variabele?: string;
+}
+
+export type Typecontrole =
+  | { ok: true; type: Formuletype }
+  | {
+      ok: false;
+      fouten: Typefout[];
+      /**
+       * True when the only problem is a variable whose datatype is not known
+       * yet: the formula is incomplete rather than wrong (Vocabulaire 4.3).
+       */
+      onvolledig: boolean;
+    };
+
+const XSD = 'http://www.w3.org/2001/XMLSchema#';
+
+// XSD 1.1 numeric datatypes: decimal, float, double and those derived from
+// decimal (integer and its subtypes).
+const NUMERIEK: readonly string[] = [
+  'decimal',
+  'float',
+  'double',
+  'integer',
+  'nonPositiveInteger',
+  'negativeInteger',
+  'long',
+  'int',
+  'short',
+  'byte',
+  'nonNegativeInteger',
+  'unsignedLong',
+  'unsignedInt',
+  'unsignedShort',
+  'unsignedByte',
+  'positiveInteger',
+];
+
+function xsdNaam(datatype: string): string | undefined {
+  if (datatype.startsWith(XSD)) return datatype.slice(XSD.length);
+  if (datatype.startsWith('xsd:')) return datatype.slice(4);
+  return undefined;
+}
+
+function datatypeVan(datatypen: Datatypen, naam: string): string | undefined {
+  if (datatypen instanceof Map) return (datatypen as ReadonlyMap<string, string | undefined>).get(naam);
+  const tabel = datatypen as Readonly<Record<string, string | undefined>>;
+  return Object.prototype.hasOwnProperty.call(tabel, naam) ? tabel[naam] : undefined;
+}
+
+/**
+ * Check the types in a syntax tree (Vocabulaire 4.3). `verwacht` is
+ * 'getal' for the formula of a derivation rule and 'waarheidswaarde' for the
+ * condition of a consistency check. The translation to SPARQL does not
+ * depend on this check; the check belongs to the input.
+ */
+export function controleerType(boom: Knoop, datatypen: Datatypen, verwacht: Formuletype): Typecontrole {
+  const fouten: Typefout[] = [];
+  let onbekend = 0;
+  const meld = (melding: string, k: Knoop, variabele?: string): void => {
+    const positie = POSITIES.get(k);
+    fouten.push({ melding, ...(positie === undefined ? {} : { positie }), ...(variabele === undefined ? {} : { variabele }) });
+  };
+
+  // Returns the type of a part, or undefined when a variable in it has no
+  // usable type; then no further message is given about that part.
+  const typeVan = (k: Knoop): Formuletype | undefined => {
+    switch (k.soort) {
+      case 'getal':
+      case 'constante':
+        return 'getal';
+      case 'variabele': {
+        const datatype = datatypeVan(datatypen, k.naam);
+        if (datatype === undefined) {
+          onbekend++;
+          meld(`Het datatype van ${k.naam} is nog niet bekend; geef het attribuut eerst een datatype. Tot dan is de formule onvolledig.`, k, k.naam);
+          return undefined;
+        }
+        const xsd = xsdNaam(datatype);
+        if (xsd !== undefined && NUMERIEK.includes(xsd)) return 'getal';
+        if (xsd === 'boolean') return 'waarheidswaarde';
+        meld(`${k.naam} heeft het datatype ${xsd ?? datatype}; in een formule kunnen alleen attributen met een getal of met waar of onwaar.`, k, k.naam);
+        return undefined;
+      }
+      case 'functie':
+        k.argumenten.forEach((a, i) => {
+          eis(a, 'getal', `Een functie rekent met getallen, maar het ${i === 0 ? 'eerste' : 'tweede'} argument van ${k.naam} is waar of onwaar.`, k);
+        });
+        return 'getal';
+      case 'min':
+        eis(k.operand, 'getal', 'Een minteken hoort voor een getal, maar hier staat iets dat waar of onwaar is.', k);
+        return 'getal';
+      case 'niet':
+        eis(k.operand, 'waarheidswaarde', 'Na not hoort iets dat waar of onwaar is, zoals een vergelijking, maar hier staat een getal.', k);
+        return 'waarheidswaarde';
+      case 'bewerking': {
+        const o = k.operator;
+        if (o === 'and' || o === 'or') {
+          const uitleg = `Bij ${o} hoort aan beide kanten iets dat waar of onwaar is, zoals een vergelijking`;
+          eis(k.links, 'waarheidswaarde', `${uitleg}, maar links staat een getal.`, k);
+          eis(k.rechts, 'waarheidswaarde', `${uitleg}, maar rechts staat een getal.`, k);
+          return 'waarheidswaarde';
+        }
+        if (VERGELIJKERS.includes(o)) {
+          const uitleg = `Een vergelijking met ${o} vergelijkt twee getallen`;
+          eis(k.links, 'getal', `${uitleg}, maar links staat iets dat waar of onwaar is.`, k);
+          eis(k.rechts, 'getal', `${uitleg}, maar rechts staat iets dat waar of onwaar is.`, k);
+          return 'waarheidswaarde';
+        }
+        const uitleg = `Bij ${o} hoort aan beide kanten een getal`;
+        eis(k.links, 'getal', `${uitleg}, maar links staat iets dat waar of onwaar is.`, k);
+        eis(k.rechts, 'getal', `${uitleg}, maar rechts staat iets dat waar of onwaar is.`, k);
+        return 'getal';
+      }
+    }
+  };
+
+  // Check that part `k` has type `type`; the message points at `waar`
+  // (the operator) or else at the part itself.
+  const eis = (k: Knoop, type: Formuletype, melding: string, waar: Knoop = k): void => {
+    const t = typeVan(k);
+    if (t !== undefined && t !== type) meld(melding, waar);
+  };
+
+  const type = typeVan(boom);
+  if (type !== undefined && type !== verwacht) {
+    meld(
+      verwacht === 'getal'
+        ? 'Een formule geeft een getal, maar dit is waar of onwaar. Een vergelijking of and, or en not horen in een voorwaarde.'
+        : 'Een voorwaarde is waar of onwaar, maar dit is een getal. Vergelijk het met iets, zoals a + 1 > 0.',
+      boom,
+    );
+  }
+  if (fouten.length > 0) {
+    return { ok: false, fouten, onvolledig: fouten.length === onbekend };
+  }
+  return { ok: true, type: type ?? verwacht };
 }

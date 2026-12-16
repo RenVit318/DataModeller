@@ -6,13 +6,18 @@ export { voerRegelsUit, type RegelLog } from './regels';
 export { mathFuncties, selecteerEen } from './sparql';
 export { valideer } from './valideren';
 export {
+  controleerType,
   FUNCTIENAMEN,
   GERESERVEERD,
   naarSparql,
   ontleedFormule,
   ontleedVoorwaarde,
   variabelen,
+  type Datatypen,
   type Formulefout,
+  type Formuletype,
+  type Typecontrole,
+  type Typefout,
   type Knoop,
   type Ontleding,
 } from './formule';
