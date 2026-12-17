@@ -15,7 +15,9 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:e2e": "playwright test --trace off",
-    "ci": "npm run lint && npm run check && npm run test && npm run build && npm run test:e2e"
+    "ci": "npm run lint && npm run check && npm run test && npm run build && npm run test:e2e",
+    "meting": "METING=1 vitest run tests/meting/n4.test.ts",
+    "meting:browser": "METING=1 playwright test e2e/meting.spec.ts --trace off"
   },
   "dependencies": {
     "@comunica/query-sparql-rdfjs-lite": "5.6.0",
