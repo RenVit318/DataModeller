@@ -59,6 +59,8 @@ export interface Bewaking {
   bewaar(): Promise<boolean>;
   /** The user chose not to save: remove the draft too (DM-064). */
   weggooien(): void;
+  /** Save before the other guards, e.g. a new party that the form then refers to (DM-049). */
+  eerst?: boolean;
 }
 
 const SLEUTEL = Symbol('datamodeller');

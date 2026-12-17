@@ -54,15 +54,28 @@
   let vraagVlak = $state<HTMLElement>();
   let bewaarBezig = $state(false);
 
+  /** One guard for several: saved one after the other, stopping at the first that fails. */
+  const samenBewaakt = (lijst: Bewaking[]): Bewaking => ({
+    wat: () => lijst.map((x) => x.wat()).join(' en '),
+    gewijzigd: () => lijst.some((x) => x.gewijzigd()),
+    bewaar: async () => {
+      for (const x of lijst) if (x.gewijzigd() && !(await x.bewaar())) return false;
+      return true;
+    },
+    weggooien: () => lijst.forEach((x) => x.weggooien()),
+  });
+
   /** Do `verder` now, or first ask what to do with the unsaved input of the open form. */
   function verlaat(verder: () => void) {
-    const b = bewakingen.find((x) => x.gewijzigd());
-    if (!b) {
+    // Several guards can hold input at once (a form and a new party in it, DM-049): one
+    // question for all of them, saving the ones marked `eerst` first.
+    const open = bewakingen.filter((x) => x.gewijzigd()).sort((a, b) => Number(Boolean(b.eerst)) - Number(Boolean(a.eerst)));
+    if (!open.length) {
       vraag = null;
       verder();
       return;
     }
-    vraag = { wat: b.wat(), bewaking: b, verder };
+    vraag = { wat: open.map((x) => x.wat()).join(' en '), bewaking: samenBewaakt(open), verder };
     menuOpen = false;
     void tick().then(() => vraagVlak?.querySelector<HTMLElement>('button')?.focus());
   }

@@ -8,11 +8,11 @@
   import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
-  import Keuzelijst from './Keuzelijst.svelte';
   import { KANAAL } from './labels';
   import { laadBij } from './laden.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
   import NietOpgeslagen from './NietOpgeslagen.svelte';
+  import PartijKeuze from './PartijKeuze.svelte';
   import OordeelLabel from './OordeelLabel.svelte';
   import TabelStromenEnAttributen from './TabelStromenEnAttributen.svelte';
   import Tekstveld from './Tekstveld.svelte';
@@ -142,7 +142,7 @@
             <label class="keuze"><input type="radio" name="stroomtype" value={t.type} bind:group={invoer.type} /> {KANAAL[t.type]}: <span class="uitleg-inline">{t.uitleg}</span></label>
           {/each}
         </fieldset>
-        <Keuzelijst label="Uitgever" bind:waarde={invoer.uitgever} keuzes={partijen.waarde ?? []} vorm={V} veld="uitgever" {meldingen} uitleg="De partij die de gegevens van deze stroom levert. Partijen voeg je toe onder Afspraak." />
+        <PartijKeuze label="Uitgever" bind:waarde={invoer.uitgever} keuzes={partijen.waarde ?? []} vorm={V} veld="uitgever" {meldingen} uitleg="De partij die de gegevens van deze stroom levert." />
         <Tekstveld label="Beschrijving" bind:waarde={invoer.beschrijving} vorm={V} veld="beschrijving" regels={3} {meldingen} />
         <Attribuutkeuze bind:gekozen={invoer.attributen} legend="Attributen in deze stroom" />
         <Zin zin={voorbeeld.waarde?.zin || stroom?.zin} />

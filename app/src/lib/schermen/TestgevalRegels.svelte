@@ -7,7 +7,25 @@
   import { UITKOMST_ICOON, VERWACHTING } from './labels';
   import Verwijzingen from './Verwijzingen.svelte';
 
-  let { regels, leeg = 'Nog geen testgevallen.' }: { regels: TestgevalRegel[]; leeg?: string } = $props();
+  let {
+    regels,
+    leeg = 'Nog geen testgevallen.',
+    nodig = [],
+    gevolg = '',
+  }: {
+    regels: TestgevalRegel[];
+    leeg?: string;
+    /** Expectations that must each have a test case (PSA 4.6); a missing one is said here (DM-049). */
+    nodig?: TestgevalRegel['verwachting'][];
+    /** What follows while one is missing, e.g. that the export cannot. */
+    gevolg?: string;
+  } = $props();
+  const NODIG_TEKST: Partial<Record<TestgevalRegel['verwachting'], string>> = {
+    slaagt: 'een testgeval dat slaagt',
+    faalt: 'een testgeval dat faalt',
+    uitkomst: 'een testgeval met een verwachte uitkomst',
+  };
+  const ontbreekt = $derived(nodig.filter((v) => !regels.some((r) => r.verwachting === v)).map((v) => NODIG_TEKST[v] ?? v));
 </script>
 
 {#if regels.length}
@@ -22,3 +40,14 @@
 {:else}
   <p>{leeg}</p>
 {/if}
+{#if ontbreekt.length}
+  <p class="ontbreekt">Nog nodig: {ontbreekt.join(' en ')}.{gevolg ? ` ${gevolg}` : ''}</p>
+{/if}
+
+<style>
+  .ontbreekt {
+    border-left: var(--app-rand-accent) solid var(--app-waarschuwing-lijn);
+    background: var(--app-waarschuwing-vlak);
+    padding: var(--app-ruimte-xs) var(--app-ruimte-s);
+  }
+</style>
