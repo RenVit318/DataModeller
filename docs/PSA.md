@@ -186,34 +186,52 @@ Input, output en kanaal worden niet per attribuut ingevoerd, maar volgen uit de 
 - Een attribuut is **output** als het in een outputshape van het dataproduct staat.
 - Het **kanaal** is het type van de inputstroom: Bericht, Opvraging of Deskundigenbeoordeling.
 - Een attribuut zonder input wordt **berekend** met een afleidingsregel (paragraaf 4.4). Staat het niet in de output, dan is het intern.
+- Een attribuut zonder input en zonder afleidingsregel heeft **geen herkomst**: de productiecontrole en de afnemer krijgen er nooit een waarde voor.
 
 De app leidt dit af met een SPARQL-vraag over het pakket (`tools/input-output.rq`). Herkomst en ontvangst worden beschreven als `dct:description` van de stromen en van het dataproduct.
 
-Uit input en output volgt een van vier combinaties. De consistentiecheck in de laatste kolom meldt een afwijking, maar houdt het opslaan niet tegen. Een berekende waarde voldoet vanzelf aan de gewenste kwaliteit: de testgevallen van de afleidingsregel borgen dat de berekening klopt.
+Uit input, output en afleidingsregel volgt een van vijf rollen. De consistentiecheck in de laatste kolom meldt een afwijking, maar houdt het opslaan niet tegen. De testgevallen van de afleidingsregel borgen dat de berekening klopt. Of de uitkomst ook aannemelijk is, toetst een eis op het berekende attribuut (zie hieronder).
 
 | Input | Output | De app toont | Consistentiecheck |
 | --- | --- | --- | --- |
 | Ja | Ja | Doorgeleverd | Heeft geen afleidingsregel |
 | Ja | Nee | Alleen input | Heeft geen afleidingsregel; wordt gelezen door minstens één eis of afleidingsregel |
-| Nee | Nee | Intern berekend | Heeft precies één afleidingsregel; wordt gelezen door minstens één eis of andere afleidingsregel; is nooit getoetst attribuut |
-| Nee | Ja | Berekend | Heeft precies één afleidingsregel; is nooit getoetst attribuut |
+| Nee | Nee | Intern berekend | Heeft precies één afleidingsregel; wordt gelezen of getoetst door minstens één eis, of gelezen door een andere afleidingsregel |
+| Nee | Ja | Berekend | Heeft precies één afleidingsregel |
+| Nee | Ja of nee | Geen herkomst | Altijd een melding met oordeel Blokkade: neem het attribuut op in een stroom of maak een afleidingsregel |
 
 Daarnaast controleert de app:
 
 - **Een externe stroom** (Opvraging of Deskundigenbeoordeling) heeft een uitgever en een beschrijving.
 - **Doorgeleverd via een externe stroom** geeft een waarschuwing: de afnemer krijgt dan een waarde die niet met het bericht is meegekomen.
-- **Een eis die een attribuut zonder input toetst**, geeft meteen een melding met oordeel Blokkade: invoeren en opslaan gaan door, de export niet (paragraaf 8.7).
-- **Een attribuut zonder output** dat door geen eis en geen afleidingsregel wordt gelezen, is overbodig.
+- **Een eis die een attribuut zonder herkomst toetst**, geeft meteen een melding met oordeel Blokkade: invoeren en opslaan gaan door, de export niet (paragraaf 8.7).
+- **Een attribuut zonder output** dat door geen eis en geen afleidingsregel wordt gelezen, en door geen eis wordt getoetst, is overbodig.
 
 De app begint bij de attributen met output: dat is wat leverancier en afnemer in de GDO hebben afgesproken. Daarna toont hij wat nodig is om die te berekenen of te controleren.
 
+**Eis op een berekend attribuut (B34).** Een eis mag een berekend attribuut toetsen, zoals "de ammoniakemissie per hectare is hoogstens 100 kg". Zo'n eis toetst niet of de berekening klopt, maar of de invoer samen een aannemelijke uitkomst geeft. Dat is nodig zodra een kengetal binnen de GDO berekend wordt. Een keten met een rekenhart, zoals melkveehouders die opgaven leveren waaruit een kengetal voor de overheid wordt berekend, kan op twee manieren in GDO's liggen:
+
+| Opzet | GDO's | Rol van het rekenhart | Waar het kengetal ontstaat | Eis op het kengetal |
+| --- | --- | --- | --- | --- |
+| Twee contracten | A: leveranciers naar rekenhart; B: rekenhart naar afnemer | Partij: afnemer in A, leverancier in B | Berekend in A, aangeleverd in B | In A een eis op een berekend attribuut, uitgevoerd door het rekenhart; in B een gewone eis op een attribuut met input |
+| Eén contract met tussenservice | Eén GDO: leveranciers naar afnemer | Geen partij: een tussenservice die het dataproduct levert, als `dcat:DataService` met de exploitant als `dct:publisher` | Berekend binnen de GDO | Eis op een berekend attribuut, uitgevoerd door de tussenservice namens de afnemer |
+
+De afspraak over het kengetal is in beide opzetten dezelfde; alleen wie hem uitvoert verschilt. De app legt de eis daarom op dezelfde manier vast, welke opzet het ook is. Hoe de tussenservice verder in de GDO staat, hoort bij O4.
+
+- **Plaats.** De eis hoort bij de shape in `shapes.ttl` waaraan de afleidingsregels van de gegevensverzameling hangen. De productiecontrole voert hem uit na de regels (paragraaf 5.2), ook als de regel een waarde uit een externe stroom leest: die waarde is dan al nodig om te rekenen.
+- **Voorliggende eisen.** De eis erft alle condities van de regel die het attribuut berekent, als `dct:requires` (paragraaf 4.7). Draait de regel niet omdat de invoer al is afgekeurd, dan is de eis niet vastgesteld, in plaats van stil geslaagd.
+- **Soort controle.** Elke soort uit de catalogus, behalve Externe beoordeling: een berekende waarde komt niet uit een externe stroom.
+- **Oordeel.** Elk oordeel kan. Bij Blokkade krijgt een regel die het attribuut leest een `sh:condition` naar de eis (paragraaf 4.4), zodat er niet verder gerekend wordt met een afgekeurde uitkomst.
+- **Gevolg voor de leverancier.** De leverancier kan alleen zijn invoer herstellen of toelichten. De app toont daarom bij de eis waaruit het attribuut berekend wordt, en de melding bij afwijking noemt die invoer in gewone woorden.
+- **Testgevallen.** De testgegevens vullen de invoer van de regel; de waarde zelf ontstaat door de regel (paragraaf 8.6).
+
 ### 4.3 De kwaliteitseis en de rollen daarin
 
-Een kwaliteitseis is een SHACL property shape die ook een `dqv:Metric` is. Hij hoort bij de shape van de stroom waaruit het getoetste attribuut komt.
+Een kwaliteitseis is een SHACL property shape die ook een `dqv:Metric` is. Hij hoort bij de shape van de stroom waaruit het getoetste attribuut komt. Toetst hij een berekend attribuut, dan hoort hij bij de shape met de afleidingsregels van de gegevensverzameling (paragraaf 4.2).
 
 | Onderdeel | Betekenis | Vastgelegd met |
 | --- | --- | --- |
-| Getoetst attribuut | Het attribuut waarover de eis gaat; precies één per eis; altijd een attribuut met input | `sh:path` |
+| Getoetst attribuut | Het attribuut waarover de eis gaat; precies één per eis; een attribuut met input of een berekend attribuut (paragraaf 4.2) | `sh:path` |
 | Soort controle met parameters | Wat er getoetst wordt | De SHACL-constraint en zijn parameters, zoals `sh:minInclusive 1`, of een `sh:sparql`-constraint |
 | Gebruikte attributen | Attributen waarvan de waarde nodig is voor de toets; nul of meer | Afgeleid uit de SPARQL van de constraint |
 | Dimensie | Een NORA-kwaliteitsattribuut | `dqv:inDimension` |
@@ -323,7 +341,7 @@ In de PoC draaien de testgevallen met een testknop. In versie 1 draaien bij elke
 De gebruiker kiest geen volgorde. De app leidt de afhankelijkheden af uit wat elke regel en eis leest, en legt ze in standaardtermen vast:
 
 - Een afleidingsregel krijgt `sh:condition` naar de Blokkade-eisen en Blokkade-definities van de attributen die hij leest. Leest hij een berekend attribuut, dan krijgt hij een hogere `sh:order` dan de regel die dat attribuut berekent.
-- Een eis krijgt `dct:requires` naar de Blokkade-eisen en Blokkade-definities van de attributen die hij gebruikt, behalve die van het attribuut dat hij zelf toetst. Gebruikt hij een berekend attribuut, dan erft hij alle condities van de regel die het berekent, ook die op zijn eigen attribuut.
+- Een eis krijgt `dct:requires` naar de Blokkade-eisen en Blokkade-definities van de attributen die hij gebruikt, behalve die van het attribuut dat hij zelf toetst. Gebruikt of toetst hij een berekend attribuut, dan erft hij alle condities van de regel die het berekent, ook die op zijn eigen attribuut.
 
 SHACL-validatie zelf heeft geen volgorde. De volgorde zit dus alleen in de regels, en "niet vastgesteld" wordt na de validatie afgeleid uit het rapport en `dct:requires`. Die afleiding werkt door langs `dct:requires`: steunt eis C op eis A, en is A bij een knoop niet vastgesteld omdat A op een gefaalde eis B steunt, dan is ook C daar niet vastgesteld. Een eis die zelf een resultaat geeft, is gefaald, niet onvastgesteld. Een kringloop tussen regels blokkeert de export.
 
@@ -534,7 +552,7 @@ De rol staat ook als label op het scherm van het attribuut, met dezelfde uitleg.
 
 **Kwaliteitseis.** Het formulier volgt paragraaf 4.3:
 
-1. **Getoetst attribuut.** Ingevuld als de eis vanaf een attribuut wordt toegevoegd. De keuzelijst toont alleen attributen met input.
+1. **Getoetst attribuut.** Ingevuld als de eis vanaf een attribuut wordt toegevoegd. De keuzelijst toont attributen met input en berekende attributen; bij een berekend attribuut staat waaruit het berekend wordt.
 2. **Soort controle.** Uit de catalogus; daarna verschijnen de parameters van die soort, zoals Minimum en Maximum bij een bereikcontrole, of een voorwaarde in rekenmachine-notatie bij een consistentiecontrole.
 3. **Oordeel** en **dimensie**, vooraf ingevuld met het advies uit de catalogus en met de reden van het advies erbij. De dimensie is een keuzelijst van NORA-kwaliteitsattributen, gegroepeerd per hoofddimensie (F2).
 4. **Naam, doel en melding** in eigen woorden.
@@ -625,6 +643,7 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 | B31 | Aquo-kenmerken van een meetwaarde-attribuut met I-ADOPT op de `rdf:Property` (die daarmee ook een `iop:Variable` is), met Aquo-begrippen als waarden; waardebepalingsmethode met `dct:conformsTo`; meetperiode nog niet in het pakket *(nieuw)* | Een bestaand, gepubliceerd model voor precies deze opbouw (wat, waarin, welke bewerking), tegenover een extra standaard naast QUDT en een tweede type op de `rdf:Property` | Elk attribuut met een Aquo-kenmerk is een `iop:Variable`; elke waarde van een `iop:`-eigenschap is een IRI van een Aquo-begrip; het pakket bevat geen `dm:`-termen |
 | B32 | De NORA-dimensies en -kwaliteitsattributen hebben de IRI's die NORA zelf publiceert; de app levert ze als configuratie met `dqv:Category` en `dqv:Dimension` *(nieuw)* | Wie het pakket leest, komt bij de bron uit, tegenover afhankelijkheid van de manier waarop NORA publiceert | Elke `dqv:inDimension` in het pakket verwijst naar een IRI uit de NORA-configuratie van de app |
 | B33 | Geen `dprod:DataProduct` in de PoC en versie 1; het dataproduct blijft een `dcat:Dataset` (B23) *(nieuw)* | DPROD is in bèta en zijn ports zijn toegangsdiensten, geen stromen; later toevoegen breekt niets, tegenover geen aansluiting op catalogi die DPROD verwachten | Het pakket bevat geen IRI's in `https://ekgf.github.io/dprod/` |
+| B34 | Een eis mag een berekend attribuut toetsen. Hij hangt aan de shape met de afleidingsregels, erft de condities van de regel als `dct:requires`, en is nooit een Externe beoordeling. Een attribuut zonder input en zonder afleidingsregel heeft de rol Geen herkomst *(nieuw)* | Een afspraak over een kengetal dat binnen de GDO berekend wordt (door een tussenservice, of door de afnemer die zelf rekent) is direct vast te leggen in plaats van via een omweg op een invoerattribuut, tegenover een eis waarvan de leverancier de uitkomst alleen via zijn invoer kan herstellen | Testgevallen op een eis op een berekend attribuut: faalt bij een te hoge uitkomst, slaagt bij een gewone, en is niet vastgesteld als de regel niet draait, met dezelfde uitkomst in de app en de referentie-engine; een attribuut zonder herkomst geeft een Blokkade |
 
 ## 10. Risico's
 
