@@ -16,6 +16,7 @@
   import NietOpgeslagen from './NietOpgeslagen.svelte';
   import OordeelLabel from './OordeelLabel.svelte';
   import Tekstveld from './Tekstveld.svelte';
+  import { beginWaarden, knoopNaam, vrijeSleutel, type BezetteKnoop } from './knopen';
   import TestKnoop from './TestKnoop.svelte';
   import VeldMeldingen from './VeldMeldingen.svelte';
   import Verwijderen from './Verwijderen.svelte';
@@ -115,14 +116,23 @@
   const kindSleutels = $derived(new Set(gegevens.knopen.flatMap((k) => k.waarden.flatMap((w) => w.waarden.filter((x) => x.soort === 'knoop').map((x) => x.waarde)))));
   const wortels = $derived(gegevens.knopen.filter((k) => !kindSleutels.has(k.sleutel)));
   let nieuweWortel = $state<Id | null>(null);
+  // Node names in the other test data of the specification: a new node gets the next free
+  // number, so names stay unique over all test data (DM-053).
+  const bezet = laadBij(
+    (l) => d.opWijziging(l),
+    async () => {
+      const lijst = await d.lijstTestgegevens();
+      const alle = await Promise.all(lijst.map((t) => d.leesTestgegevens(t.id)));
+      return alle.map((t) => ({ id: t.id, knopen: t.invoer.knopen.map((k) => ({ sleutel: k.sleutel, gegevensverzameling: k.gegevensverzameling })) }));
+    },
+  );
+  const bezetNu = $derived((bezet.waarde ?? []).filter((t) => t.id !== gegevensId).flatMap((t) => t.knopen));
   function knoopToevoegen() {
     const gv = nieuweWortel ?? testFormulier?.startGegevensverzameling;
-    if (!gv) return;
-    const naam = testFormulier?.perGegevensverzameling.find((g) => g.gegevensverzameling.id === gv)?.gegevensverzameling.naam ?? 'k';
-    const begin = (naam.match(/[a-z]/i)?.[0] ?? 'k').toLowerCase();
-    let n = 1;
-    while (gegevens.knopen.some((k) => k.sleutel === `${begin}${n}`)) n++;
-    gegevens.knopen.push({ sleutel: `${begin}${n}`, gegevensverzameling: gv, waarden: [] });
+    if (!gv || !testFormulier) return;
+    const naam = testFormulier.perGegevensverzameling.find((g) => g.gegevensverzameling.id === gv)?.gegevensverzameling.naam ?? 'k';
+    const sleutel = vrijeSleutel([...bezetNu, ...gegevens.knopen], gv, naam);
+    gegevens.knopen.push({ sleutel, gegevensverzameling: gv, waarden: beginWaarden(testFormulier, gv) });
   }
   // DM-069: a copy of the chosen test data becomes new test data; the original stays as it is.
   function kopieNaam(naam: string): string {
@@ -134,6 +144,25 @@
   }
   async function kopieer() {
     const kopie: TestgegevensInvoer = { ...$state.snapshot(gegevens), naam: kopieNaam(gegevens.naam) };
+    // The copy gets node names of its own (DM-053), so each name stays unique over all test data.
+    const gebruikt: BezetteKnoop[] = (bezet.waarde ?? []).flatMap((t) => t.knopen);
+    const hernoemd: Record<string, string> = {};
+    for (const k of kopie.knopen) {
+      const sleutel = vrijeSleutel(gebruikt, k.gegevensverzameling, gvNaam(k.gegevensverzameling));
+      hernoemd[k.sleutel] = sleutel;
+      gebruikt.push({ sleutel, gegevensverzameling: k.gegevensverzameling });
+    }
+    const nieuw = { get: (s: string): string | undefined => hernoemd[s] };
+    kopie.knopen = kopie.knopen.map((k) => ({
+      ...k,
+      sleutel: nieuw.get(k.sleutel) ?? k.sleutel,
+      waarden: k.waarden.map((w) => ({ ...w, waarden: w.waarden.map((x) => (x.soort === 'knoop' ? { ...x, waarde: nieuw.get(x.waarde) ?? x.waarde } : x)) })),
+    }));
+    // Expectations of the test case follow the new names.
+    const v = invoer.verwachting;
+    if (v.soort === 'faalt') v.meldingen = v.meldingen.map((m) => ({ ...m, knoop: nieuw.get(m.knoop) ?? m.knoop }));
+    else if (v.soort === 'nietVastgesteld') v.gefaald = v.gefaald.map((m) => ({ ...m, knoop: nieuw.get(m.knoop) ?? m.knoop }));
+    else if (v.soort === 'uitkomst') v.knoop = nieuw.get(v.knoop) ?? v.knoop;
     gegevensId = null;
     invoer.testgegevens = '';
     gebruiktDoor = [];
@@ -173,7 +202,8 @@
     const v = invoer.verwachting;
     return v.soort === 'faalt' ? v.meldingen : v.soort === 'nietVastgesteld' ? v.gefaald : null;
   });
-  const knoopKeuzes = $derived<Keuze[]>(gegevens.knopen.map((k) => ({ id: k.sleutel, naam: k.sleutel })));
+  const gvNaam = (gv: Id) => testFormulier?.perGegevensverzameling.find((g) => g.gegevensverzameling.id === gv)?.gegevensverzameling.naam ?? 'Knoop';
+  const knoopKeuzes = $derived<Keuze[]>(gegevens.knopen.map((k) => ({ id: k.sleutel, naam: knoopNaam(gvNaam(k.gegevensverzameling), k.sleutel) })));
   const eisKeuzes = $derived<Keuze[]>((testFormulier?.eisen ?? []).map((e) => ({ id: e.id, naam: e.naam })));
 
   /** Save the test data and the test case; the id of the test case, or null if it did not succeed. */
@@ -327,15 +357,15 @@
         </div>
         {#if testFormulier}
           {#each wortels as k (k.sleutel)}
-            <TestKnoop bind:invoer={gegevens} sleutel={k.sleutel} formulier={testFormulier} vorm={V} verwijder={() => (gegevens.knopen = gegevens.knopen.filter((x) => x.sleutel !== k.sleutel))} />
+            <TestKnoop bind:invoer={gegevens} sleutel={k.sleutel} formulier={testFormulier} vorm={V} bezet={bezetNu} verwijder={() => (gegevens.knopen = gegevens.knopen.filter((x) => x.sleutel !== k.sleutel))} />
           {/each}
           <div class="veld">
-            <label for={veldId(V, 'nieuwe-knoop')}>Knoop toevoegen van</label>
+            <label for={veldId(V, 'nieuwe-knoop')}>Nieuw gegeven van</label>
             <select id={veldId(V, 'nieuwe-knoop')} value={nieuweWortel ?? testFormulier.startGegevensverzameling} onchange={(e) => (nieuweWortel = e.currentTarget.value)}>
               {#each testFormulier.perGegevensverzameling as g (g.gegevensverzameling.id)}<option value={g.gegevensverzameling.id}>{g.gegevensverzameling.naam}</option>{/each}
             </select>
           </div>
-          <button type="button" onclick={knoopToevoegen}>Knoop toevoegen</button>
+          <button type="button" onclick={knoopToevoegen}>Gegeven toevoegen</button>
         {:else}
           <p>Kies eerst wat het testgeval test; dan verschijnen de velden.</p>
         {/if}
@@ -356,19 +386,19 @@
           {/each}
           {#if regels}
             <span class="uitleg">
-              {invoer.verwachting.soort === 'faalt' ? 'Welke eisen een melding moeten geven, en bij welke knoop.' : 'Welke eisen falen, waardoor deze eis niet wordt vastgesteld.'}
+              {invoer.verwachting.soort === 'faalt' ? 'Welke eisen een melding moeten geven, en bij welk gegeven.' : 'Welke eisen falen, waardoor deze eis niet wordt vastgesteld.'}
             </span>
             {#each regels as r, i (i)}
               <div class="regel" role="group" aria-label="Verwachte melding {i + 1}">
                 <Keuzelijst label="Eis" bind:waarde={() => r.eis || null, (w) => (r.eis = w ?? '')} keuzes={eisKeuzes} vorm={V} veld="verwachting-{i}-eis" />
-                <Keuzelijst label="Bij knoop" bind:waarde={() => r.knoop || null, (w) => (r.knoop = w ?? '')} keuzes={knoopKeuzes} vorm={V} veld="verwachting-{i}-knoop" />
+                <Keuzelijst label="Bij gegeven" bind:waarde={() => r.knoop || null, (w) => (r.knoop = w ?? '')} keuzes={knoopKeuzes} vorm={V} veld="verwachting-{i}-knoop" />
                 {#if regels.length > 1}<button type="button" onclick={() => regels.splice(i, 1)}>Weghalen</button>{/if}
               </div>
             {/each}
             <button type="button" onclick={() => regels.push({ eis: '', knoop: wortels[0]?.sleutel ?? '' })}>Nog een eis</button>
           {:else if invoer.verwachting.soort === 'uitkomst'}
             {@const u = invoer.verwachting}
-            <Keuzelijst label="Bij knoop" bind:waarde={() => u.knoop || null, (w) => (u.knoop = w ?? '')} keuzes={knoopKeuzes} vorm={V} veld="verwachting-knoop" />
+            <Keuzelijst label="Bij gegeven" bind:waarde={() => u.knoop || null, (w) => (u.knoop = w ?? '')} keuzes={knoopKeuzes} vorm={V} veld="verwachting-knoop" />
             <Tekstveld label="Verwachte uitkomst" bind:waarde={u.waarde} vorm={V} veld="verwachting-waarde" inputmode="decimal" />
             <Tekstveld label="Tolerantie" bind:waarde={u.tolerantie} vorm={V} veld="verwachting-tolerantie" inputmode="decimal" uitleg="Hoeveel de uitkomst mag afwijken; 0 is precies." />
           {/if}

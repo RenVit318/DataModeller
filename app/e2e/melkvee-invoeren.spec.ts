@@ -121,25 +121,24 @@ async function testgeval(page: Page, t: TestgevalInvoer) {
     await expect(veld(page, 'Naam van de testgegevens')).toHaveValue(t.gegevens);
   } else {
     await veld(page, 'Naam van de testgegevens').fill(t.gegevens.naam);
-    await veld(page, 'Knoop toevoegen van').selectOption({ label: 'Melkveebedrijf' });
-    await page.getByRole('button', { name: 'Knoop toevoegen', exact: true }).click();
-    const groep = page.getByRole('group', { name: /^Melkveebedrijf [a-z]\d+$/ }).last();
-    await groep.getByLabel('Naam van de knoop', { exact: true }).first().fill(t.gegevens.sleutel);
-    await groep.getByLabel('Naam van de knoop', { exact: true }).first().press('Tab');
-    const nu = page.getByRole('group', { name: `Melkveebedrijf ${t.gegevens.sleutel}`, exact: true });
+    await veld(page, 'Nieuw gegeven van').selectOption({ label: 'Melkveebedrijf' });
+    await page.getByRole('button', { name: 'Gegeven toevoegen', exact: true }).click();
+    // The app names the node itself (DM-053): b2 in the example is the second Melkveebedrijf.
+    const nu = page.getByRole('group', { name: `Melkveebedrijf ${t.gegevens.sleutel.slice(1)}`, exact: true });
+    await expect(nu).toBeVisible();
     for (const [label, waarde] of Object.entries(t.gegevens.waarden)) await nu.getByLabel(label, { exact: true }).first().fill(waarde);
   }
   const v = t.verwachting;
   if (v === 'Slaagt') await page.getByRole('radio', { name: 'Slaagt' }).check();
   else if (v.soort === 'Uitkomst') {
     await expect(page.getByRole('radio', { name: 'Uitkomst' })).toBeChecked();
-    await veld(page, 'Bij knoop').selectOption({ label: v.knoop });
+    await veld(page, 'Bij gegeven').selectOption({ label: v.knoop });
     await veld(page, 'Verwachte uitkomst').fill(v.waarde);
     await veld(page, 'Tolerantie').fill(v.tolerantie);
   } else {
     await page.getByRole('radio', { name: v.soort }).check();
     await veld(page, 'Eis').selectOption({ label: v.eis });
-    await veld(page, 'Bij knoop').selectOption({ label: v.knoop });
+    await veld(page, 'Bij gegeven').selectOption({ label: v.knoop });
   }
   if (t.toelichting) await veld(page, 'Toelichting').fill(t.toelichting);
   await opslaan(page, `Testgeval ${t.naam}`);
@@ -288,29 +287,29 @@ test('het voorbeeld Melkvee-emissies is via de UI in te voeren, te testen en te 
   const MELK = 'Melkproductie per koe plausibel';
   const NH3HA = 'Ammoniakemissie per hectare plausibel';
   await testgeval(page, { naam: 'Een bedrijf met 100 melkkoeien', test: E(AANTAL), gegevens: bedrijf('Gemiddeld bedrijf', 'b1', {}), verwachting: 'Slaagt' });
-  await testgeval(page, { naam: 'Een bedrijf zonder melkkoeien', test: E(AANTAL), gegevens: bedrijf('Bedrijf zonder koeien', 'b2', { 'Aantal melkkoeien': '0' }), verwachting: { soort: 'Faalt', eis: AANTAL, knoop: 'b2' } });
+  await testgeval(page, { naam: 'Een bedrijf zonder melkkoeien', test: E(AANTAL), gegevens: bedrijf('Bedrijf zonder koeien', 'b2', { 'Aantal melkkoeien': '0' }), verwachting: { soort: 'Faalt', eis: AANTAL, knoop: 'Melkveebedrijf 2' } });
   await testgeval(page, { naam: 'Een UBN van 7 cijfers', test: E(UBN), gegevens: 'Gemiddeld bedrijf', verwachting: 'Slaagt' });
-  await testgeval(page, { naam: 'Een UBN met letters', test: E(UBN), gegevens: bedrijf('UBN met letters', 'b3', { UBN: 'NL12345' }), verwachting: { soort: 'Faalt', eis: UBN, knoop: 'b3' } });
+  await testgeval(page, { naam: 'Een UBN met letters', test: E(UBN), gegevens: bedrijf('UBN met letters', 'b3', { UBN: 'NL12345' }), verwachting: { soort: 'Faalt', eis: UBN, knoop: 'Melkveebedrijf 3' } });
   await testgeval(page, { naam: 'Een bedrijf met 50 ha', test: E(OPP), gegevens: 'Gemiddeld bedrijf', verwachting: 'Slaagt' });
-  await testgeval(page, { naam: 'Een bedrijf zonder grond', test: E(OPP), gegevens: bedrijf('Bedrijf zonder grond', 'b4', { 'Oppervlakte cultuurgrond (ha)': '0' }), verwachting: { soort: 'Faalt', eis: OPP, knoop: 'b4' } });
+  await testgeval(page, { naam: 'Een bedrijf zonder grond', test: E(OPP), gegevens: bedrijf('Bedrijf zonder grond', 'b4', { 'Oppervlakte cultuurgrond (ha)': '0' }), verwachting: { soort: 'Faalt', eis: OPP, knoop: 'Melkveebedrijf 4' } });
   await testgeval(page, { naam: 'Een emissiefactor uit de Omgevingsregeling', test: E(FACTOR), gegevens: 'Gemiddeld bedrijf', verwachting: 'Slaagt' });
-  await testgeval(page, { naam: 'Een emissiefactor van 25 kg', test: E(FACTOR), gegevens: bedrijf('Emissiefactor te hoog', 'b5', { 'Emissiefactor ammoniak (kg per jaar)': '25' }), verwachting: { soort: 'Faalt', eis: FACTOR, knoop: 'b5' } });
+  await testgeval(page, { naam: 'Een emissiefactor van 25 kg', test: E(FACTOR), gegevens: bedrijf('Emissiefactor te hoog', 'b5', { 'Emissiefactor ammoniak (kg per jaar)': '25' }), verwachting: { soort: 'Faalt', eis: FACTOR, knoop: 'Melkveebedrijf 5' } });
   await testgeval(page, { naam: '9000 kg melk per koe is plausibel', test: E(MELK), gegevens: 'Gemiddeld bedrijf', verwachting: 'Slaagt' });
-  await testgeval(page, { naam: '20000 kg melk per koe wijst op een invoerfout', test: E(MELK), gegevens: bedrijf('Melkproductie te hoog', 'b6', { 'Melkproductie (kg)': '2000000' }), verwachting: { soort: 'Faalt', eis: MELK, knoop: 'b6' } });
+  await testgeval(page, { naam: '20000 kg melk per koe wijst op een invoerfout', test: E(MELK), gegevens: bedrijf('Melkproductie te hoog', 'b6', { 'Melkproductie (kg)': '2000000' }), verwachting: { soort: 'Faalt', eis: MELK, knoop: 'Melkveebedrijf 6' } });
   await testgeval(page, {
     naam: 'Zonder melkkoeien is de melkproductie per koe niet vast te stellen', test: E(MELK), gegevens: 'Bedrijf zonder koeien',
-    verwachting: { soort: 'Niet vastgesteld', eis: AANTAL, knoop: 'b2' },
+    verwachting: { soort: 'Niet vastgesteld', eis: AANTAL, knoop: 'Melkveebedrijf 2' },
     toelichting: 'Bij 0 koeien faalt de Blokkade-eis op het aantal, dus de afleiding van de melkproductie per koe draait niet en deze eis is niet vast te stellen.',
   });
   await testgeval(page, { naam: '26 kg ammoniak per hectare is plausibel', test: E(NH3HA), gegevens: 'Gemiddeld bedrijf', verwachting: 'Slaagt' });
-  await testgeval(page, { naam: '130 kg ammoniak per hectare wijst op een invoerfout', test: E(NH3HA), gegevens: bedrijf('Intensief bedrijf', 'b7', { 'Aantal melkkoeien': '400', 'Melkproductie (kg)': '3600000', 'Oppervlakte cultuurgrond (ha)': '40' }), verwachting: { soort: 'Faalt', eis: NH3HA, knoop: 'b7' } });
+  await testgeval(page, { naam: '130 kg ammoniak per hectare wijst op een invoerfout', test: E(NH3HA), gegevens: bedrijf('Intensief bedrijf', 'b7', { 'Aantal melkkoeien': '400', 'Melkproductie (kg)': '3600000', 'Oppervlakte cultuurgrond (ha)': '40' }), verwachting: { soort: 'Faalt', eis: NH3HA, knoop: 'Melkveebedrijf 7' } });
   await testgeval(page, {
     naam: 'Zonder grond wordt de ammoniakemissie per hectare niet berekend', test: E(NH3HA), gegevens: 'Bedrijf zonder grond',
-    verwachting: { soort: 'Niet vastgesteld', eis: OPP, knoop: 'b4' },
+    verwachting: { soort: 'Niet vastgesteld', eis: OPP, knoop: 'Melkveebedrijf 4' },
     toelichting: 'De Blokkade-eis op de oppervlakte faalt, dus de afleiding per hectare draait niet en deze eis is niet vast te stellen.',
   });
-  await testgeval(page, { naam: '100 koeien met factor 13 op 50 ha geeft 26 kg per hectare', test: 'Afleidingsregel: Ammoniakemissie per hectare', gegevens: 'Gemiddeld bedrijf', verwachting: { soort: 'Uitkomst', knoop: 'b1', waarde: '26', tolerantie: '0' } });
-  await testgeval(page, { naam: '100 koeien met factor 126 en 900000 kg melk geeft 0,392 kg CO2-eq per kg', test: 'Afleidingsregel: Methaanvoetafdruk per kg melk', gegevens: 'Gemiddeld bedrijf', verwachting: { soort: 'Uitkomst', knoop: 'b1', waarde: '0,392', tolerantie: '0,0005' } });
+  await testgeval(page, { naam: '100 koeien met factor 13 op 50 ha geeft 26 kg per hectare', test: 'Afleidingsregel: Ammoniakemissie per hectare', gegevens: 'Gemiddeld bedrijf', verwachting: { soort: 'Uitkomst', knoop: 'Melkveebedrijf 1', waarde: '26', tolerantie: '0' } });
+  await testgeval(page, { naam: '100 koeien met factor 126 en 900000 kg melk geeft 0,392 kg CO2-eq per kg', test: 'Afleidingsregel: Methaanvoetafdruk per kg melk', gegevens: 'Gemiddeld bedrijf', verwachting: { soort: 'Uitkomst', knoop: 'Melkveebedrijf 1', waarde: '0,392', tolerantie: '0,0005' } });
   klaar('testgevallen');
   await foto(page, 'testgeval');
 

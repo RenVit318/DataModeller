@@ -51,6 +51,8 @@ test('testgegevens kopiëren als nieuwe set en één waarde aanpassen (DM-069)',
   await expect(veld(page, 'Naam van de testgegevens')).toBeFocused();
   await expect(veld(page, 'Testgegevens').locator('option:checked')).toHaveText('Nieuwe testgegevens');
   await expect(aantal).toHaveValue('25');
+  // The copy gets node names of its own (DM-053): the example already has Diertransport 1 to 5.
+  await expect(werkvlak(page).getByRole('group', { name: 'Diertransport 6', exact: true })).toBeVisible();
   await veld(page, 'Naam van de testgegevens').fill('Transport met 30 dieren');
   await aantal.fill('30');
   if (SCHERMAFDRUKKEN) await page.screenshot({ path: `${SCHERMAFDRUKKEN}/dm-069-kopie.png`, fullPage: true });
