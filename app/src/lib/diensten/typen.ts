@@ -622,6 +622,8 @@ export interface Diensten {
   nieuweSpecificatie(invoer: { naam: string; namespace?: string }): Promise<Kop>;
   openPakket(pakket: Bestanden, werkbestand?: string): Promise<Ingelezen>;
   recenteSpecificaties(): Promise<RecenteSpecificatie[]>;
+  /** Id of the open specification, as in `RecenteSpecificatie.id`; null if none is open (DM-076). */
+  huidigeId(): Promise<Id | null>;
   openRecent(id: Id): Promise<Kop>;
   leesBestanden(bestanden: FileList | File[]): Promise<{ pakket: Bestanden; werkbestand?: string }>;
   kop(): Promise<Kop>;

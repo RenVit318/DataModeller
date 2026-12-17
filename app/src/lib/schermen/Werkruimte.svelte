@@ -100,8 +100,8 @@
     void tick().then(() => werkvlak?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus());
   }
 
-  // Drafts belong to the open specification: the one saved most recently (DM-064).
-  const concepten = maakConcepten(diensten.recenteSpecificaties().then((r) => r[0]?.id ?? null, () => null));
+  // Drafts belong to the open specification (DM-064, DM-076).
+  const concepten = maakConcepten(diensten.huidigeId().catch(() => null));
   let openConcepten = $state<Concept[]>([]);
   const ververs = () => void concepten.alle().then((c) => (openConcepten = c));
   ververs();

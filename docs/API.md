@@ -143,6 +143,7 @@ Per scherm uit PSA 8.3. De kolom "Bouw" noemt het werkpakket dat de functie leve
 | `nieuweSpecificatie` | `{ naam: string; namespace?: string }` | `Kop` | Beginscherm | Diensten |
 | `openPakket` | `pakket: Bestanden, werkbestand?: string` | `Ingelezen` | Beginscherm: Specificatie openen | DM-009 |
 | `recenteSpecificaties` | — | `RecenteSpecificatie[]` | Beginscherm | DM-009 |
+| `huidigeId` | — | `Id \| null` (id van de geopende specificatie, zoals in `RecenteSpecificatie.id`) | Werkruimte: concepten bij deze specificatie | DM-076 |
 | `openRecent` | `id: Id` | `Kop` | Beginscherm | DM-009 |
 | `leesBestanden` | `bestanden: FileList \| File[]` | `{ pakket: Bestanden; werkbestand?: string }` | Beginscherm: een gekozen map naar tekst. Paden komen uit `webkitRelativePath`, met de map van `pakket.ttl` als wortel; zonder paden `'ongeldig-bestand'` | DM-009 |
 | `kop` | — | `Kop` | Kopbalk en navigatie | Diensten |
@@ -820,6 +821,7 @@ export interface Diensten {
   nieuweSpecificatie(invoer: { naam: string; namespace?: string }): Promise<Kop>;
   openPakket(pakket: Bestanden, werkbestand?: string): Promise<Ingelezen>;
   recenteSpecificaties(): Promise<RecenteSpecificatie[]>;
+  huidigeId(): Promise<Id | null>;
   openRecent(id: Id): Promise<Kop>;
   leesBestanden(bestanden: FileList | File[]): Promise<{ pakket: Bestanden; werkbestand?: string }>;
   kop(): Promise<Kop>;

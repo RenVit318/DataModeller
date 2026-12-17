@@ -81,6 +81,7 @@ export type Leesdiensten = Pick<
   | 'draaiTestgevallen'
   | 'laatsteTestRun'
   | 'recenteSpecificaties'
+  | 'huidigeId'
   | 'openRecent'
   | 'leesBestanden'
   | 'bewaarExport'
@@ -264,6 +265,9 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
         throw dienstFout('opslag', `De lokaal bewaarde specificaties zijn niet te lezen: ${e instanceof Error ? e.message : String(e)}`);
       }
     },
+    // DM-076: the id under which the open specification is kept, for what belongs to it
+    // (drafts, DM-064); not the most recent one, which can be another after a second tab.
+    huidigeId: async () => (spec ? opslagId : null),
     async openRecent(id) {
       return naElkaar(async () => {
         let record;
