@@ -7,6 +7,7 @@
 // no dependencies, no version, and own terms stay (opslaan lukt altijd, API 1 point 5).
 import { Store } from 'n3';
 import { testbestandenVan, verdeel } from '../kern/generator';
+import { turtleGeheugen } from './genereren';
 import type { Specificatie } from './specificatie';
 import type { Bestanden } from './typen';
 
@@ -31,11 +32,11 @@ export function momentopname(spec: Specificatie): Momentopname {
       onleesbaar[pad] = spec.bestanden?.[pad] ?? '';
     }
   }
-  const uit = verdeel(new Store(spec.spec.getQuads(null, null, null, null)), {
-    manifest: spec.manifest,
-    testbestanden,
-    werkbestand: spec.werkbestand,
-  });
+  const uit = verdeel(
+    new Store(spec.spec.getQuads(null, null, null, null)),
+    { manifest: spec.manifest, testbestanden, werkbestand: spec.werkbestand },
+    { geheugen: turtleGeheugen },
+  );
   const pakket = { ...uit.pakket, ...onleesbaar };
   const leeg = spec.zonderWerkbestand && spec.werkbestand.size === 0;
   return leeg ? { pakket } : { pakket, werkbestand: uit.werkbestand };

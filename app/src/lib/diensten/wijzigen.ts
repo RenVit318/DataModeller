@@ -489,6 +489,8 @@ export function wijzigVariabelenaam(s: Specificatie, id: Id, naam: string): Gewi
   }
   const def = info.definitie;
   if (s.geheugen.hoeveelheden.delete(id)) s.geheugen.hoeveelheden.add(nieuw);
+  // Test data stores are shared between copies (DM-083): rename in a copy of each.
+  for (const [pad, store] of s.data) s.data.set(pad, new Store(store.getQuads(null, null, null, null)));
   for (const store of [s.spec, s.manifest, s.werkbestand, ...s.data.values()]) {
     hernoem(store, id, nieuw);
     if (def && def === definitieIri(id)) hernoem(store, def, definitieIri(nieuw));
@@ -866,7 +868,10 @@ function testgegevensPad(s: Specificatie, id: Id): string {
 
 export function wijzigTestgegevens(s: Specificatie, id: Id, invoer: TestgegevensInvoer): Gewijzigd {
   const pad = testgegevensPad(s, id);
-  schrijfTestgegevens(s, s.data.get(pad) ?? new Store(), invoer);
+  // A new store, never the shared one: copies of the specification share test data (DM-083).
+  const store = new Store();
+  s.data.set(pad, store);
+  schrijfTestgegevens(s, store, invoer);
   const gebruik = s.testgevallen.filter((x) => x.data === pad).map((x) => x.iri);
   return { id, ids: [id, ...gebruik], onderdelen: ['testgegevens', 'testgeval'] };
 }

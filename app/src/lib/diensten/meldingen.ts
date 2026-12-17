@@ -116,6 +116,78 @@ export async function draaiMetashapes(data: Store): Promise<Store> {
 }
 
 const META = 'https://w3id.org/datamodeller/metashape#';
+const TYPE = NS.rdf + 'type';
+
+/**
+ * The metashapes with their class target (sh:targetClass) replaced by `doelen`: per class, the
+ * focus nodes to validate (sh:targetNode). Shapes with another class or another kind of
+ * target are left out. Same shapes, same data graph, fewer focus nodes: the results for
+ * those nodes are the same as in a full run (DM-083).
+ */
+function gerichteShapes(shapes: Store, doelen: Map<string, string[]>): Store {
+  const uit = new Store();
+  const neem = (x: RDF.Term) => {
+    for (const q of shapes.getQuads(x, null, null, null)) {
+      if (uit.has(q)) continue;
+      if (q.predicate.value === NS.sh + 'targetClass') {
+        for (const n of doelen.get(q.object.value) ?? []) uit.addQuad(quad(q.subject, namedNode(NS.sh + 'targetNode'), namedNode(n)));
+        continue;
+      }
+      uit.addQuad(q);
+      if (q.object.termType === 'BlankNode' || q.predicate.value === NS.sh + 'prefixes') neem(q.object);
+    }
+  };
+  for (const q of shapes.getQuads(null, namedNode(NS.sh + 'targetClass'), null, null)) {
+    if ((doelen.get(q.object.value) ?? []).length > 0) neem(q.subject);
+  }
+  return uit;
+}
+
+/** The named node a quad is about: its subject, or the named node a blank subject hangs from. */
+function eigenaar(g: Store, q: RDF.Quad): string | null {
+  let s: RDF.Term = q.subject;
+  const gezien = new Set<string>();
+  while (s.termType === 'BlankNode') {
+    if (gezien.has(s.value)) return null;
+    gezien.add(s.value);
+    const boven: RDF.Quad | undefined = g.getQuads(null, null, s, null)[0];
+    if (!boven) return null;
+    s = boven.subject;
+  }
+  return s.termType === 'NamedNode' ? s.value : null;
+}
+
+const sleutelQuad = (q: RDF.Quad): string =>
+  `${q.subject.termType}${q.subject.value} ${q.predicate.value} ${q.object.termType}${q.object.value}${q.object.termType === 'Literal' ? `^^${(q.object as RDF.Literal).datatype.value}@${(q.object as RDF.Literal).language}` : ''}`;
+
+/**
+ * Which focus nodes a change can affect, or null if only a full run is safe (DM-083). Safe
+ * to narrow only when every changed triple of the metagraph is about a requirement
+ * (dqv:Metric): the shapes on requirements read the requirement itself, definitions, streams
+ * and the manifest, never another requirement; the shapes on attributes read the
+ * requirements only through dm:leest. Anything else changed: null.
+ */
+function geraakt(oud: Store, nieuw: Store): { alle: Set<string>; eisen: string[]; attributen: string[] } | null {
+  const inOud = new Map(oud.getQuads(null, null, null, null).map((q) => [sleutelQuad(q), q]));
+  const inNieuw = new Map(nieuw.getQuads(null, null, null, null).map((q) => [sleutelQuad(q), q]));
+  const weg = [...inOud].filter(([k]) => !inNieuw.has(k)).map(([, q]) => [oud, q] as const);
+  const bij = [...inNieuw].filter(([k]) => !inOud.has(k)).map(([, q]) => [nieuw, q] as const);
+  const isEis = (x: string) => [oud, nieuw].some((g) => g.has(quad(namedNode(x), namedNode(TYPE), namedNode(NS.dqv + 'Metric'))));
+  const eisen = new Set<string>();
+  const attributen = new Set<string>();
+  for (const [g, q] of [...weg, ...bij]) {
+    const e = eigenaar(g, q);
+    if (e === null || !isEis(e)) return null;
+    eisen.add(e);
+    if (q.predicate.value === NS.dm + 'leest') attributen.add(q.object.value);
+  }
+  const bestaat = (x: string, klasse: string) => nieuw.has(quad(namedNode(x), namedNode(TYPE), namedNode(klasse)));
+  return {
+    alle: new Set([...eisen, ...attributen]),
+    eisen: [...eisen].filter((x) => bestaat(x, NS.dqv + 'Metric')),
+    attributen: [...attributen].filter((x) => bestaat(x, NS.rdf + 'Property')),
+  };
+}
 /** The metashapes about the parameters of a kind of check (DM-047). */
 const PARAMETERSHAPES = ['eis-grens-geen-getal', 'eis-grens-datatype', 'eis-waarde-datatype', 'eis-grenzen-volgorde', 'eis-lengte-geen-geheel-getal'];
 
@@ -138,9 +210,9 @@ function leesParametershapes(): Store {
 }
 
 
-async function metashapeMeldingen(s: Specificatie, shapes: Store = leesMetashapes(), alleen?: string): Promise<Melding[]> {
+async function metashapeMeldingen(s: Specificatie, shapes: Store = leesMetashapes(), alleen?: string, graaf: Store = metagraaf(s)): Promise<Melding[]> {
   const meta = leesMetashapes();
-  const rapport = await valideer(metagraaf(s), shapes);
+  const rapport = await valideer(graaf, shapes);
   const uit: Melding[] = [];
   for (const r of rapport.getSubjects(t('rdf', 'type'), t('sh', 'ValidationResult'), null)) {
     const o = (p: string): RDF.Term | undefined => rapport.getObjects(r, t('sh', p), null)[0];
@@ -170,7 +242,29 @@ async function metashapeMeldingen(s: Specificatie, shapes: Store = leesMetashape
  * the same metashapes and keys as after saving, so the form shows each message once.
  */
 export async function parameterMeldingen(s: Specificatie, eis: string): Promise<Melding[]> {
-  return metashapeMeldingen(s, leesParametershapes(), eis);
+  // Only this requirement as focus node: the other 499 at N4 size took most of the time (DM-083).
+  return metashapeMeldingen(s, gerichteShapes(leesParametershapes(), new Map([[NS.dqv + 'Metric', [eis]]])), eis);
+}
+
+/**
+ * The metashape messages after a change from `vorige` to `s`: only the focus nodes the change
+ * can affect run again, the rest keeps its messages (DM-083); a full run when that is not
+ * safe to narrow (see `geraakt`) or there is nothing to start from.
+ */
+async function metaNaWijziging(s: Specificatie, vorige?: Specificatie): Promise<Melding[]> {
+  const nieuw = metagraaf(s);
+  const basis = vorige?.metaMeldingen;
+  const delta = basis && vorige ? geraakt(metagraaf(vorige), nieuw) : null;
+  if (!basis || !delta) return metashapeMeldingen(s, leesMetashapes(), undefined, nieuw);
+  // Messages about what the change touched are dropped (also of a requirement that is gone);
+  // what still exists runs again.
+  const blijft = basis.filter((m) => !delta.alle.has(m.plek.id));
+  const doelen = new Map([
+    [NS.dqv + 'Metric', delta.eisen],
+    [NS.rdf + 'Property', delta.attributen],
+  ]);
+  if (delta.eisen.length + delta.attributen.length === 0) return blijft;
+  return [...blijft, ...(await metashapeMeldingen(s, gerichteShapes(leesMetashapes(), doelen), undefined, nieuw))];
 }
 
 /** What the metashapes do not check; synchronous, so `bekijk*` can use the formula part. */
@@ -281,9 +375,11 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
 }
 
 /** All messages, in the order of the navigation (PSA 8.3), then by key. */
-export async function bepaalMeldingen(s: Specificatie): Promise<Melding[]> {
+export async function bepaalMeldingen(s: Specificatie, vorige?: Specificatie): Promise<Melding[]> {
   const volgorde: Onderdeel[] = ['afspraak', 'stroom', 'gegevensverzameling', 'attribuut', 'eis', 'afleidingsregel', 'testgeval', 'testgegevens', 'export'];
-  const alle = [...(await metashapeMeldingen(s)), ...eigenMeldingen(s)];
+  const meta = await metaNaWijziging(s, vorige);
+  s.metaMeldingen = meta;
+  const alle = [...meta, ...eigenMeldingen(s)];
   const uniek = [...new Map(alle.map((m) => [m.sleutel, m])).values()];
   return uniek.sort((a, b) => volgorde.indexOf(a.plek.soort) - volgorde.indexOf(b.plek.soort) || a.sleutel.localeCompare(b.sleutel));
 }

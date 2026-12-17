@@ -203,7 +203,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
         const k = oud.kopie();
         const g = await f(k, ...a);
         w.rondAf(k);
-        k.meldingen = await bepaalMeldingen(k);
+        k.meldingen = await bepaalMeldingen(k, oud);
         await bewaar(k);
         spec = k;
         meld(g.onderdelen, g.ids);

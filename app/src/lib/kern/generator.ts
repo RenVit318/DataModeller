@@ -101,7 +101,16 @@ export interface GeneratorOpties {
   voorvoegsels?: Record<string, string>;
   /** Templates; default those of app/configuratie/sjablonen.ttl. */
   sjablonen?: Map<string, string>;
+  /** Turtle already written for unchanged test files (see `TurtleGeheugen`). */
+  geheugen?: TurtleGeheugen;
 }
+
+/**
+ * Turtle of test files written before, per store, for stores the caller never changes after
+ * handing them over (the services replace a test data store instead of changing it). The
+ * key holds everything else the text depends on: path, root and prefixes (DM-083).
+ */
+export type TurtleGeheugen = WeakMap<Store, Map<string, string>>;
 
 export type BlokkadeSoort = 'kringloop' | 'formule' | 'onbekend-attribuut' | 'onbekend-onderdeel' | 'geen-pakket';
 
@@ -301,7 +310,7 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
   vervang(werk, pakket, iri('dct', 'issued'), literal(opties.datum, iri('xsd', 'date')));
 
   // 5. Assign subjects to files and write them.
-  const { pakket: uit, werkbestand, overig } = verdeel(werk, invoer, { wortel, voorvoegsels: opties.voorvoegsels });
+  const { pakket: uit, werkbestand, overig } = verdeel(werk, invoer, { wortel, voorvoegsels: opties.voorvoegsels, geheugen: opties.geheugen });
   return { ok: true, pakket: uit, werkbestand, overig, weggelaten };
 }
 
@@ -315,7 +324,7 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
 export function verdeel(
   werk: Store,
   invoer: Omit<GeneratorInvoer, 'spec'>,
-  opties: { wortel?: string; voorvoegsels?: Record<string, string> } = {},
+  opties: { wortel?: string; voorvoegsels?: Record<string, string>; geheugen?: TurtleGeheugen } = {},
 ): { pakket: Bestanden; werkbestand: string; overig: string[] } {
   const wortel = opties.wortel ?? 'file:///pakket/';
   const pakket = werk.getSubjects(iri('rdf', 'type'), iri('dct', 'Standard'), null)[0];
@@ -368,7 +377,17 @@ export function verdeel(
     if (store.size > 0 || b === 'pakket.ttl') uit[b] = schrijf(store, b, [KOP[b], 'Gemaakt met de DataModeller.']);
   }
   if (invoer.manifest && invoer.manifest.size > 0) uit[MANIFEST] = schrijf(invoer.manifest, MANIFEST, [KOP[MANIFEST]]);
-  for (const [pad, store] of invoer.testbestanden ?? []) uit[pad] = schrijf(store, pad, []);
+  const sleutel = JSON.stringify([wortel, voorvoegsels]);
+  for (const [pad, store] of invoer.testbestanden ?? []) {
+    const eerder = opties.geheugen?.get(store);
+    const tekst = eerder?.get(`${pad}\n${sleutel}`) ?? schrijf(store, pad, []);
+    if (opties.geheugen) {
+      const m = eerder ?? new Map<string, string>();
+      m.set(`${pad}\n${sleutel}`, tekst);
+      opties.geheugen.set(store, m);
+    }
+    uit[pad] = tekst;
+  }
 
   const wb = new Store(invoer.werkbestand.getQuads(null, null, null, null));
   // dm:gegevensverzameling only while the attribute is in no node shape (ADR 0006).

@@ -3,9 +3,15 @@
 // reference engine (tools/conformiteit.py) can run on the same files. The export
 // (DM-041) uses the same function with the version and date the user chose.
 import type { Store } from 'n3';
-import { genereer, testbestandenVan, type Generatie } from '../kern/generator';
+import { genereer, testbestandenVan, type Generatie, type TurtleGeheugen } from '../kern/generator';
 import { BASIS, type Specificatie } from './specificatie';
 import { t } from './termen';
+
+/**
+ * Turtle of test data written before, per store: the services never change a test data store
+ * once it is in a specification, they replace it (wijzigen.ts), so its text stays valid (DM-083).
+ */
+export const turtleGeheugen: TurtleGeheugen = new WeakMap();
 
 export interface PakketOpties {
   /** dcat:version; default the version in the specification, or 0.0.0. */
@@ -34,7 +40,7 @@ export function genereerPakket(spec: Specificatie, opties: PakketOpties = {}): G
     opties.datum ?? (spec.pakket ? spec.object(spec.pakket, t('dct', 'issued'))?.value : undefined) ?? new Date().toISOString().slice(0, 10);
   const g = genereer(
     { spec: spec.spec, manifest: spec.manifest, testbestanden, werkbestand: spec.werkbestand },
-    { versie, datum, wortel: BASIS, ...(opties.voorvoegsels ? { voorvoegsels: opties.voorvoegsels } : {}) },
+    { versie, datum, wortel: BASIS, geheugen: turtleGeheugen, ...(opties.voorvoegsels ? { voorvoegsels: opties.voorvoegsels } : {}) },
   );
   if (!g.ok) return g;
   for (const pad of paden) {
