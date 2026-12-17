@@ -10,6 +10,7 @@
   import AfspraakScherm from './AfspraakScherm.svelte';
   import './basis.css';
   import { foutTekst, naarPlek, zetOmgeving, type Bewaking, type Navigatie, type Scherm, type SchermDiensten } from './context';
+  import { maakConcepten, wanneer, type Concept } from './concepten';
   import Controle from './Controle.svelte';
   import EisScherm from './EisScherm.svelte';
   import ExportScherm from './ExportScherm.svelte';
@@ -85,13 +86,21 @@
     if (!vraag) return;
     const v = vraag;
     vraag = null;
+    v.bewaking.weggooien();
     o.meld(`De wijzigingen in ${v.wat} zijn niet opgeslagen.`);
     v.verder();
   }
   function vraagTerug() {
     vraag = null;
-    void tick().then(() => werkvlak?.querySelector<HTMLElement>('h2')?.focus());
+    void tick().then(() => werkvlak?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus());
   }
+
+  // Drafts belong to the open specification: the one saved most recently (DM-064).
+  // svelte-ignore state_referenced_locally
+  const concepten = maakConcepten(diensten.recenteSpecificaties().then((r) => r[0]?.id ?? null, () => null));
+  let openConcepten = $state<Concept[]>([]);
+  const ververs = () => void concepten.alle().then((c) => (openConcepten = c));
+  ververs();
 
   // svelte-ignore state_referenced_locally
   const o = zetOmgeving({
@@ -103,6 +112,7 @@
       melding = '';
       void tick().then(() => (melding = tekst));
     },
+    concepten,
     bewaak: (b) => {
       bewakingen = [...bewakingen, b];
       return () => {
@@ -117,6 +127,7 @@
 
   async function toon(n: Navigatie) {
     plek = n;
+    if (n.scherm === 'overzicht') ververs();
     menuOpen = false;
     await tick();
     // Focus the field a message points to once the form has loaded, else the heading.
@@ -128,13 +139,14 @@
       }
       await new Promise((r) => setTimeout(r, 50));
     }
-    werkvlak?.querySelector<HTMLElement>('h2')?.focus();
+    werkvlak?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus();
   }
 
   const kop = laadBij(
     (l) => diensten.opWijziging(l),
     () => diensten.kop(),
   );
+  const hoofdletter = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   const tel = (t: Record<Onderdeel, Telling>, delen: Onderdeel[], oordeel: keyof Telling) => delen.reduce((n, d) => n + t[d][oordeel], 0);
 
   let testenBezig = $state(false);
@@ -228,6 +240,17 @@
         </div>
       {/if}
       {#if plek.scherm === 'overzicht'}
+        {#if openConcepten.length}
+          <section class="concepten" aria-labelledby="concepten-kop">
+            <h2 id="concepten-kop">Niet opgeslagen</h2>
+            <p>Deze formulieren heb je gewijzigd maar niet opgeslagen. Open er een om de wijzigingen te herstellen of weg te gooien.</p>
+            <ul>
+              {#each openConcepten as c (c.sleutel)}
+                <li><a href="#{c.plek.scherm}" onclick={(e) => { e.preventDefault(); gaNaar(c.plek); }}>{hoofdletter(c.wat)}</a> <span class="uitleg-inline">({wanneer(c.tijd)})</span></li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
         <Overzicht />
       {:else if plek.scherm === 'afspraak'}
         <AfspraakScherm />
@@ -321,6 +344,16 @@
   }
   .menuknop {
     display: none;
+  }
+  .concepten {
+    margin-bottom: 1em;
+    padding: 0.3em 1em 0.5em;
+    border-left: 0.4em solid #8a5a00;
+    background: #fff8e6;
+  }
+  .concepten h2 {
+    font-size: 1.15em;
+    margin: 0.3em 0;
   }
   .vraag {
     margin-bottom: 1em;

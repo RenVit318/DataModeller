@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
   import type { Id, Keuze, Melding, Testgeval, TestFormulier, TestgegevensInvoer, TestgevalInvoer, VerwachteMelding, Verwachting } from '../diensten';
+  import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import { algemeen, bekijkBij, bewaakInvoer, samen, veldId } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
@@ -174,6 +175,15 @@
     wat: () => (alleenGegevens ? `testgegevens ${gegevens.naam}` : id ? `testgeval ${testgeval?.invoer.naam ?? ''}` : 'het nieuwe testgeval'),
     invoer: () => ({ invoer, gegevens }),
     bewaar: async () => (alleenGegevens ? gegevensOpslaan() : (await bewaar()) !== null),
+    sleutel: alleenGegevens ? `testgegevens:${alleenGegevens}` : `testgeval:${id ?? 'nieuw'}`,
+    // svelte-ignore state_referenced_locally
+    plek: plek,
+    herstel: (v) => {
+      const c = v as { invoer: TestgevalInvoer; gegevens: TestgegevensInvoer };
+      invoer = c.invoer;
+      gegevens = c.gegevens;
+      gegevensId = c.invoer.testgegevens || alleenGegevens || null;
+    },
   });
   async function opslaan(e: SubmitEvent) {
     e.preventDefault();
@@ -258,6 +268,7 @@
     <h2 id="testgeval-kop" tabindex="-1">
       {alleenGegevens ? `Testgegevens ${gegevens.naam}` : id ? `Testgeval ${testgeval?.invoer.naam ?? ''}` : 'Nieuw testgeval'}
     </h2>
+    <ConceptMelding {wacht} />
     <p><a href="#testgevallen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'testgevallen' }); }}>Alle testgevallen</a></p>
     <form onsubmit={alleenGegevens ? (e) => { e.preventDefault(); void gegevensOpslaan(); } : opslaan} aria-labelledby="testgeval-kop">
       {#if !alleenGegevens}

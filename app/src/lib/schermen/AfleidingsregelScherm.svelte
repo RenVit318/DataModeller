@@ -6,6 +6,7 @@
 <script lang="ts">
   import type { Afleidingsregel, AfleidingsregelInvoer, Id, Melding } from '../diensten';
   import Afgeleid from './Afgeleid.svelte';
+  import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import FormuleVeld from './FormuleVeld.svelte';
   import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
@@ -81,6 +82,10 @@
     wat: () => (id ? `afleidingsregel ${regel?.invoer.naam ?? ''}` : 'de nieuwe afleidingsregel'),
     invoer: () => invoer,
     bewaar: async () => (await bewaar()) !== null,
+    sleutel: `afleidingsregel:${id ?? 'nieuw'}`,
+    // svelte-ignore state_referenced_locally
+    plek: plek,
+    herstel: (v) => (invoer = v as AfleidingsregelInvoer),
   });
   async function opslaan(e: SubmitEvent) {
     e.preventDefault();
@@ -119,6 +124,7 @@
 {:else}
   <section aria-labelledby="regel-kop" {@attach wacht.volg}>
     <h2 id="regel-kop" tabindex="-1">{id ? `Afleidingsregel ${regel?.invoer.naam ?? ''}` : 'Nieuwe afleidingsregel'}</h2>
+    <ConceptMelding {wacht} />
     <p><a href="#afleidingsregels" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'afleidingsregels' }); }}>Alle afleidingsregels</a></p>
     <div class="twee">
       <form onsubmit={opslaan} aria-labelledby="regel-kop">
