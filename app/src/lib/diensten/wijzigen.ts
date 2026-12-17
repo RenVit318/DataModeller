@@ -16,6 +16,7 @@ import { prefixen as prefixRegels } from '../kern/sparql';
 import { valideer } from '../kern/valideren';
 import type { CatalogusParameter } from './catalogus';
 import { dienstFout } from './fout';
+import { decimaalTekst, leesDecimaal, plus, verschil } from './decimaal';
 import { datatypeVan } from './formules';
 import {
   getalLiteral,
@@ -921,10 +922,6 @@ async function verwachtRapport(s: Specificatie, data: Store, gekozen: VerwachteM
   return { resultaten, ontbreekt };
 }
 
-function getalVan(tekst: string): number {
-  return Number(tekst.trim().replace(',', '.'));
-}
-
 /** The expectation shape of a derivation rule test (Vocabulaire 5), in tests/verwacht/. */
 function schrijfVerwachtingsshape(s: Specificatie, testnaam: string, regel: string, v: Extract<Verwachting, { soort: 'uitkomst' }>): string {
   const pad = vrijPad(s, 'tests/verwacht', testnaam);
@@ -942,11 +939,13 @@ function schrijfVerwachtingsshape(s: Specificatie, testnaam: string, regel: stri
   const berekend = s.analyse.berekent.get(regel)?.[0];
   if (berekend) voegToe(store, p, t('sh', 'path'), iri(berekend));
   voegToe(store, p, t('sh', 'minCount'), getypt('1', 'integer'));
-  const tolerantie = v.tolerantie.trim() ? getalVan(v.tolerantie) : 0;
+  // Exact decimals (DM-073): the bounds are what the user typed, not a floating-point neighbour.
+  const waarde = leesDecimaal(v.waarde);
+  const tolerantie = v.tolerantie.trim() ? leesDecimaal(v.tolerantie) : null;
   const [laag, hoog] =
-    tolerantie === 0
+    !waarde || !tolerantie || tolerantie.n === 0n
       ? [getalLiteral(v.waarde), getalLiteral(v.waarde)]
-      : [getalLiteral(String(getalVan(v.waarde) - tolerantie)), getalLiteral(String(getalVan(v.waarde) + tolerantie))];
+      : [getalLiteral(decimaalTekst(verschil(waarde, tolerantie))), getalLiteral(decimaalTekst(plus(waarde, tolerantie)))];
   if (laag) voegToe(store, p, t('sh', 'minInclusive'), laag);
   if (hoog) voegToe(store, p, t('sh', 'maxInclusive'), hoog);
   s.data.set(pad, store);

@@ -99,7 +99,7 @@ describe('verschillen in gewoon Nederlands', () => {
     const run = await d.draaiTestgevallen();
     expect(run.samenvatting).toBe('7 van 9 testgevallen geslaagd');
     const mislukt = run.uitkomsten.filter((u) => u.uitkomst === 'Mislukt').map((u) => [u.testgeval.id, u.verschil]);
-    const zin = 'Niet verwacht was een melding van Aantal dieren binnen bereik bij t1 (Aantal dieren, waarde 25), maar die kwam er wel.';
+    const zin = 'Niet verwacht was een melding van Aantal dieren binnen bereik bij Diertransport 1 (Aantal dieren, waarde 25), maar die kwam er wel.';
     expect(mislukt).toEqual([
       [tg('aantal-slaagt'), [zin]],
       [tg('gewicht-slaagt'), [zin]],
@@ -111,7 +111,7 @@ describe('verschillen in gewoon Nederlands', () => {
     const run = await d.draaiTestgevallen({ testgevallen: [tg('aantal-faalt')] });
     expect(run.uitkomsten[0]?.uitkomst).toBe('Mislukt');
     expect(run.uitkomsten[0]?.verschil).toEqual([
-      'Verwacht was een melding van Aantal dieren binnen bereik bij t2 (Aantal dieren, waarde 0), maar die kwam er niet.',
+      'Verwacht was een melding van Aantal dieren binnen bereik bij Diertransport 2 (Aantal dieren, waarde 0), maar die kwam er niet.',
     ]);
   });
 

@@ -207,8 +207,26 @@
   const eisKeuzes = $derived<Keuze[]>((testFormulier?.eisen ?? []).map((e) => ({ id: e.id, naam: e.naam })));
 
   /** Save the test data and the test case; the id of the test case, or null if it did not succeed. */
+  // DM-086: the node of an expected outcome must be one of the test data. With one to choose
+  // from, the outcome is about that one; after choosing other test data, the user chooses again.
+  const uitkomstZonderKnoop = $derived(
+    invoer.verwachting.soort === 'uitkomst' && (!invoer.verwachting.knoop || (gegevens.knopen.length > 0 && !gegevens.knopen.some((k) => invoer.verwachting.soort === 'uitkomst' && k.sleutel === invoer.verwachting.knoop))),
+  );
+  $effect(() => {
+    const v = invoer.verwachting;
+    if (v.soort !== 'uitkomst' || !gegevens.knopen.length || gegevens.knopen.some((k) => k.sleutel === v.knoop)) return;
+    v.knoop = wortels.length === 1 ? (wortels[0]?.sleutel ?? '') : '';
+  });
   async function bewaar(): Promise<Id | null> {
     raak.alles();
+    // DM-086: an expected outcome without its node cannot pass; do not save it like that.
+    if (uitkomstZonderKnoop) {
+      if (invoer.verwachting.soort === 'uitkomst') invoer.verwachting.knoop = '';
+      o.meld('Niet opgeslagen: kies bij welk gegeven de uitkomst hoort.');
+      await tick();
+      document.getElementById(veldId(V, 'verwachting-knoop'))?.focus();
+      return null;
+    }
     try {
       if (gegevens.knopen.length || gegevens.naam.trim()) await bewaarGegevens();
       const v = $state.snapshot(invoer);
@@ -398,7 +416,7 @@
             <button type="button" onclick={() => regels.push({ eis: '', knoop: wortels[0]?.sleutel ?? '' })}>Nog een eis</button>
           {:else if invoer.verwachting.soort === 'uitkomst'}
             {@const u = invoer.verwachting}
-            <Keuzelijst label="Bij gegeven" bind:waarde={() => u.knoop || null, (w) => (u.knoop = w ?? '')} keuzes={knoopKeuzes} vorm={V} veld="verwachting-knoop" />
+            <Keuzelijst label="Bij gegeven" bind:waarde={() => u.knoop || null, (w) => (u.knoop = w ?? '')} keuzes={knoopKeuzes} vorm={V} veld="verwachting-knoop" {meldingen} />
             <Tekstveld label="Verwachte uitkomst" bind:waarde={u.waarde} vorm={V} veld="verwachting-waarde" inputmode="decimal" />
             <Tekstveld label="Tolerantie" bind:waarde={u.tolerantie} vorm={V} veld="verwachting-tolerantie" inputmode="decimal" uitleg="Hoeveel de uitkomst mag afwijken; 0 is precies." />
           {/if}
@@ -406,7 +424,7 @@
         </fieldset>
         <Tekstveld label="Toelichting" bind:waarde={invoer.toelichting} vorm={V} veld="toelichting" regels={3} {meldingen} />
         <Zin zin={voorbeeld.waarde?.zin || testgeval?.zin} />
-        <Meldingenlijst meldingen={algemeen(meldingen, ['naam', 'onderwerp', 'testgegevens', 'verwachting', 'toelichting'])} />
+        <Meldingenlijst meldingen={algemeen(meldingen, ['naam', 'onderwerp', 'testgegevens', 'verwachting', 'verwachting-knoop', 'toelichting'])} />
         <div class="knoppen">
           <button type="submit" class="hoofd">Opslaan</button>
           <NietOpgeslagen gewijzigd={wacht.gewijzigd} />

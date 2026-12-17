@@ -5,6 +5,7 @@
 import type * as RDF from '@rdfjs/types';
 import type { Store } from 'n3';
 import { ontleedFormule, ontleedVoorwaarde, type Knoop } from '../kern/formule';
+import { knoopNummer } from './knoopnaam';
 import type { Specificatie } from './specificatie';
 import { NS, t } from './termen';
 import type { AfspraakInvoer, Oordeel, StroomInvoer, TestgevalInvoer } from './typen';
@@ -273,7 +274,7 @@ export function zinTestgeval(spec: Specificatie, invoer: Pick<TestgevalInvoer, '
       verwachting = vul('verwachting-slaagt', { onderwerp });
       break;
     case 'faalt': {
-      const knopen = [...new Set(v.meldingen.map((m) => m.knoop).filter((k) => k))];
+      const knopen = [...new Set(v.meldingen.map((m) => m.knoop).filter((k) => k))].map((k) => spec.knoopNaam(k));
       verwachting = vul('verwachting-faalt', { onderwerp, knopen: knopen.length > 0 ? lijstTekst(knopen) : '' });
       break;
     }
@@ -288,7 +289,7 @@ export function zinTestgeval(spec: Specificatie, invoer: Pick<TestgevalInvoer, '
       const geenMarge = !v.tolerantie || Number(v.tolerantie.replace(',', '.')) === 0;
       verwachting = vul('verwachting-uitkomst', {
         onderwerp,
-        knoop: v.knoop,
+        knoop: v.knoop ? spec.knoopNaam(v.knoop) : '',
         waarde: getalMetEenheid(v.waarde, eenheid),
         tolerantie: geenMarge ? '' : getalMetEenheid(v.tolerantie, eenheid),
       });
@@ -314,7 +315,7 @@ export interface Resultaat {
   nietTeBerekenen?: boolean;
 }
 
-/** The sentence of a message on data: "Blokkade bij diertransport t1 (aantal dieren is 600): ...". */
+/** The sentence of a message on data: "Blokkade bij diertransport 1 (aantal dieren is 600): ...". */
 export function zinBijResultaat(spec: Specificatie, r: Resultaat): string {
   const attribuutNaam = r.pad ? spec.naam(r.pad) : '';
   let tekst: string;
@@ -331,10 +332,12 @@ export function zinBijResultaat(spec: Specificatie, r: Resultaat): string {
       eis: '',
     });
   }
+  const gegevensverzameling = gegevensverzamelingVan(spec, r.pad);
   return vul('resultaat', {
     oordeel: r.oordeel,
-    gegevensverzameling: gegevensverzamelingVan(spec, r.pad),
-    knoop: lokaleNaam(r.focusNode),
+    gegevensverzameling,
+    // "diertransport 2" rather than "diertransport t2" (DM-084).
+    knoop: gegevensverzameling ? knoopNummer(lokaleNaam(r.focusNode)) : lokaleNaam(r.focusNode),
     attribuut: inZin(attribuutNaam),
     waarde: r.waarde ? waardeTekst(spec, r.waarde, eenheidVanAttribuut(spec, r.pad)) : '',
     tekst,

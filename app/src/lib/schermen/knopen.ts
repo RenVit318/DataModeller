@@ -1,14 +1,14 @@
 // DM-053: the app names the nodes of test data itself and shows them in plain language, so
 // the user never types or looks up a node name such as "t1".
-import type { Id, Knoop, TestFormulier } from '../diensten';
+import { knoopBegin, knoopNaam, type Id, type Knoop, type TestFormulier } from '../diensten';
+
+export { knoopNaam };
 
 /** A node name in use: its name and the data collection it belongs to. */
 export interface BezetteKnoop {
   sleutel: string;
   gegevensverzameling: Id;
 }
-
-const letters = (s: string) => s.match(/^[a-z]+/)?.[0] ?? '';
 
 /**
  * A free node name for a data collection, unique over all test data of the specification so an
@@ -19,22 +19,16 @@ const letters = (s: string) => s.match(/^[a-z]+/)?.[0] ?? '';
 export function vrijeSleutel(bezet: Iterable<BezetteKnoop>, gegevensverzameling: Id, naam: string): string {
   const knopen = [...bezet];
   const sleutels = new Set(knopen.map((k) => k.sleutel));
-  const eigen = knopen.find((k) => k.gegevensverzameling === gegevensverzameling && letters(k.sleutel));
-  let begin = eigen ? letters(eigen.sleutel) : '';
+  const eigen = knopen.find((k) => k.gegevensverzameling === gegevensverzameling && knoopBegin(k.sleutel));
+  let begin = eigen ? knoopBegin(eigen.sleutel) : '';
   if (!begin) {
-    const anderen = new Set(knopen.filter((k) => k.gegevensverzameling !== gegevensverzameling).map((k) => letters(k.sleutel)));
+    const anderen = new Set(knopen.filter((k) => k.gegevensverzameling !== gegevensverzameling).map((k) => knoopBegin(k.sleutel)));
     const slug = naam.toLowerCase().replace(/[^a-z]/g, '') || 'k';
     for (let i = 1; !begin || anderen.has(begin); i++) begin = i <= slug.length ? slug.slice(0, i) : `${slug}${'x'.repeat(i - slug.length)}`;
   }
   let n = 1;
   while (sleutels.has(`${begin}${n}`)) n++;
   return `${begin}${n}`;
-}
-
-/** "Diertransport 3" for node t3; a name the app did not make stays as it is. */
-export function knoopNaam(gegevensverzameling: string, sleutel: string): string {
-  const nummer = /^[a-z]+(\d+)$/.exec(sleutel)?.[1];
-  return `${gegevensverzameling} ${nummer ?? sleutel}`;
 }
 
 /**

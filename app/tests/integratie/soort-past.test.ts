@@ -69,7 +69,18 @@ describe('soort controle per datatype (DM-074)', () => {
   it('een soort van een andere stroom geeft een waarschuwing, al tijdens het invullen', async () => {
     const v = await d.bekijkEis(eis('aantal_dieren', 'ExterneBeoordeling', { hasValue: '3' }));
     expect(bijSoort(v.meldingen).map((m) => m.tekstBijVeld)).toEqual([
-      'Externe beoordeling past niet bij Aantal dieren: die soort hoort bij een andere stroom dan waarlangs Aantal dieren binnenkomt. Kies een andere soort controle.',
+      'Externe beoordeling past niet bij Aantal dieren: Aantal dieren komt binnen via de stroom ‘Diertransportmelding’ (een bericht van de leverancier), en Externe beoordeling gaat over een opvraging bij een andere partij of het oordeel van een deskundige. Kies een andere soort controle.',
+    ]);
+  });
+
+  it('de melding noemt de stroom van een opgevraagd attribuut en wat de soort nodig heeft (DM-085)', async () => {
+    const bericht = await d.bekijkEis(eis('dier_bestaat_in_register', 'Consistentiecontrole'));
+    expect(bijSoort(bericht.meldingen).map((m) => m.tekstBijVeld)).toEqual([
+      'Consistentiecontrole past niet bij Dier bestaat in register: Dier bestaat in register komt binnen via de stroom ‘Opvraging I&R-register’ (een opvraging bij een andere partij), en Consistentiecontrole gaat over een bericht van de leverancier. Kies een andere soort controle.',
+    ]);
+    const referentie = await d.bekijkEis(eis('dier_bestaat_in_register', 'Referentiecontrole'));
+    expect(bijSoort(referentie.meldingen).map((m) => m.tekstBijVeld)).toEqual([
+      'Referentiecontrole past niet bij Dier bestaat in register: Dier bestaat in register komt binnen via de stroom ‘Opvraging I&R-register’ (een opvraging bij een andere partij), en Referentiecontrole toetst een waarde uit een bericht van de leverancier. Kies een attribuut uit het bericht, of een andere soort controle.',
     ]);
   });
 

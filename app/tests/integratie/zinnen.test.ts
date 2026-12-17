@@ -80,10 +80,10 @@ describe('zonder werkbestand', () => {
 });
 
 const ZINNEN_MELDING = [
-  'Blokkade bij diertransport t2 (aantal dieren is 0): Het aantal dieren ligt niet tussen 1 en 500.',
-  'Blokkade bij diertransport t5 (aantal dieren is 600): Het aantal dieren ligt niet tussen 1 en 500.',
-  'Blokkade bij dier d5 (diernummer is NL999999999999): Het diernummer komt niet voor in het I&R-register.',
-  'Waarschuwing bij diertransport t3 (totaalgewicht is 20000,0 kg): Het gemiddeld gewicht per dier is hoger dan 1000 kg.',
+  'Blokkade bij diertransport 2 (aantal dieren is 0): Het aantal dieren ligt niet tussen 1 en 500.',
+  'Blokkade bij diertransport 5 (aantal dieren is 600): Het aantal dieren ligt niet tussen 1 en 500.',
+  'Blokkade bij dier 5 (diernummer is NL999999999999): Het diernummer komt niet voor in het I&R-register.',
+  'Waarschuwing bij diertransport 3 (totaalgewicht is 20000,0 kg): Het gemiddeld gewicht per dier is hoger dan 1000 kg.',
 ];
 
 describe('meldingen op de testgegevens van het voorbeeld', () => {
@@ -143,13 +143,13 @@ describe('meldingen van attribuutdefinities (geen eigen melding in het pakket)',
         ex:d1 a ex:Dier .`),
     ).toEqual(
       [
-        'Blokkade bij diertransport t1: Aantal dieren heeft meer dan één waarde.',
-        'Blokkade bij diertransport t1 (dier is x): Dier verwijst niet naar een dier.',
-        'Blokkade bij diertransport t1 (totaalgewicht is veel): Totaalgewicht is niet een hoeveelheid in kg.',
+        'Blokkade bij diertransport 1: Aantal dieren heeft meer dan één waarde.',
+        'Blokkade bij diertransport 1 (dier is x): Dier verwijst niet naar een dier.',
+        'Blokkade bij diertransport 1 (totaalgewicht is veel): Totaalgewicht is niet een hoeveelheid in kg.',
         'Blokkade bij diertransport x: Aantal dieren ontbreekt.',
         'Blokkade bij diertransport x: Dier ontbreekt.',
         'Blokkade bij diertransport x: Totaalgewicht ontbreekt.',
-        'Blokkade bij dier d1: Diernummer ontbreekt.',
+        'Blokkade bij dier 1: Diernummer ontbreekt.',
       ].sort(),
     );
   });

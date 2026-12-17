@@ -49,6 +49,7 @@ import * as w from './wijzigen';
 
 export type * from './typen';
 export { isDienstFout } from './fout';
+export { knoopBegin, knoopNaam } from './knoopnaam';
 export { geldigeVersie } from './export';
 export { geheugenOpslag, indexedDbOpslag, type Opslag } from './opslag';
 
@@ -446,6 +447,10 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
         }
         if (!k.data.has(iriPad(invoer.testgegevens))) {
           meldingen.push(formMelding('testgeval-testgegevens', plek, 'testgegevens', 'Kies de testgegevens.'));
+        }
+        // DM-086: an expected outcome is about one node; without it the test case cannot pass.
+        if (invoer.verwachting.soort === 'uitkomst' && !invoer.verwachting.knoop) {
+          meldingen.push(formMelding('testgeval-knoop', plek, 'verwachting-knoop', 'Kies bij welk gegeven de uitkomst hoort.'));
         }
         return { zin: zinTestgeval(k, invoer), meldingen };
       }),

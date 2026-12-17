@@ -1,0 +1,66 @@
+[
+  {
+    "stap": "Specificatie openen",
+    "mediaan": 19327,
+    "min": 19327,
+    "max": 19327,
+    "n": 1,
+    "uitkomst": "Specificatie geopend; 40 waarschuwingen."
+  },
+  {
+    "stap": "Eis bekijken (formulier, live)",
+    "mediaan": 9100,
+    "min": 8430,
+    "max": 9452,
+    "n": 5,
+    "uitkomst": "0 meldingen"
+  },
+  {
+    "stap": "Eis wijzigen (opslaan)",
+    "mediaan": 17507,
+    "min": 17260,
+    "max": 19133,
+    "n": 5,
+    "uitkomst": "0 meldingen"
+  },
+  {
+    "stap": "Testgevallen van de gewijzigde eis",
+    "mediaan": 3287,
+    "min": 3173,
+    "max": 3551,
+    "n": 5,
+    "uitkomst": "2 van 2 testgevallen geslaagd"
+  },
+  {
+    "stap": "Testgevallen van de eis en wat erop steunt (3)",
+    "mediaan": 3698,
+    "min": 3365,
+    "max": 4461,
+    "n": 5,
+    "uitkomst": "7 van 7 testgevallen geslaagd"
+  },
+  {
+    "stap": "Invoer plus test van de eis (wijzigen en testen)",
+    "mediaan": 21428,
+    "min": 21223,
+    "max": 21824,
+    "n": 5,
+    "uitkomst": "7 van 7 testgevallen geslaagd"
+  },
+  {
+    "stap": "Controle (meldingen en afhankelijkheden)",
+    "mediaan": 0,
+    "min": 0,
+    "max": 0,
+    "n": 5,
+    "uitkomst": "40 waarschuwingen; de export kan."
+  },
+  {
+    "stap": "Alle testgevallen (testknop PoC)",
+    "mediaan": 175534,
+    "min": 175534,
+    "max": 175534,
+    "n": 1,
+    "uitkomst": "1020 van 1020 testgevallen geslaagd"
+  }
+]
