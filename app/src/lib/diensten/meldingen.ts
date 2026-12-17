@@ -58,7 +58,7 @@ const VELD: Partial<Record<Onderdeel, Record<string, string>>> = {
     [NS.sh + 'message']: 'melding',
     // Parameters of a kind of check (DM-047): the key is the local name, as in the catalogue.
     ...Object.fromEntries(
-      ['minInclusive', 'maxInclusive', 'minExclusive', 'maxExclusive', 'minLength', 'maxLength'].map((p) => [NS.sh + p, `parameters.${p}`]),
+      ['minInclusive', 'maxInclusive', 'minExclusive', 'maxExclusive', 'minLength', 'maxLength', 'hasValue', 'in'].map((p) => [NS.sh + p, `parameters.${p}`]),
     ),
   },
   afleidingsregel: { [NS.rdfs + 'label']: 'naam' },
@@ -117,7 +117,7 @@ export async function draaiMetashapes(data: Store): Promise<Store> {
 
 const META = 'https://w3id.org/datamodeller/metashape#';
 /** The metashapes about the parameters of a kind of check (DM-047). */
-const PARAMETERSHAPES = ['eis-grens-geen-getal', 'eis-grens-datatype', 'eis-grenzen-volgorde', 'eis-lengte-geen-geheel-getal'];
+const PARAMETERSHAPES = ['eis-grens-geen-getal', 'eis-grens-datatype', 'eis-waarde-datatype', 'eis-grenzen-volgorde', 'eis-lengte-geen-geheel-getal'];
 
 let parametershapes: Store | null = null;
 /** Only the parameter metashapes, with everything they point to (blank nodes, prefixes). */

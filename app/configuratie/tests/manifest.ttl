@@ -16,7 +16,7 @@
 
 <> a mf:Manifest ;
     rdfs:label "Testgevallen metashapes"@nl ;
-    mf:entries ( <#voorbeeld-zonder-meldingen> <#fout-voorbeeld> <#grenzen> ) .
+    mf:entries ( <#voorbeeld-zonder-meldingen> <#fout-voorbeeld> <#grenzen> <#waarden> ) .
 
 <#voorbeeld-zonder-meldingen> a sht:Validate ;
     rdfs:label "Het referentievoorbeeld Diertransport geeft geen meldingen"@nl ;
@@ -97,5 +97,22 @@
         [ a sh:ValidationResult ; sh:focusNode ex:grens-lengte-tekst ; sh:resultPath sh:minLength ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-lengte-geen-geheel-getal ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value "vier" ] ,
         [ a sh:ValidationResult ; sh:focusNode ex:grens-lengte-decimaal ; sh:resultPath sh:maxLength ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-lengte-geen-geheel-getal ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 2.5 ] ,
         [ a sh:ValidationResult ; sh:focusNode ex:grens-lengte-negatief ; sh:resultPath sh:minLength ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-lengte-geen-geheel-getal ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value -1 ]
+ ] ;
+    mf:status sht:approved .
+
+<#waarden> a sht:Validate ;
+    rdfs:label "Vereiste en toegestane waarden, en grenzen bij een attribuut zonder datatype: de goede eisen geven geen melding, elke mutatie de juiste"@nl ;
+    rdfs:comment "DM-077. Elke mutatie staat in waarden.ttl gemarkeerd met FOUT en de metashape die hem meldt; sh:resultPath is de parameter, waar de app de melding toont."@nl ;
+    mf:action [ sht:dataGraph <waarden.ttl> ; sht:shapesGraph <../metashapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result
+        [ a sh:ValidationResult ; sh:focusNode ex:waarde-tekst-bij-janee ; sh:resultPath sh:hasValue ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-waarde-datatype ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value "ja" ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:waarde-geheel-bij-decimaal ; sh:resultPath sh:hasValue ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-waarde-datatype ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 3 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:waarde-niet-in-lijst ; sh:resultPath sh:in ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-waarde-datatype ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:Paard ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:waarde-tekst-bij-verwijzing ; sh:resultPath sh:hasValue ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-waarde-datatype ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value "NL1" ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:waarde-getal-bij-tekst ; sh:resultPath sh:in ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-waarde-datatype ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 12 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:waarde-grens-bij-verwijzing ; sh:resultPath sh:minInclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grens-datatype ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 1 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:waarde-grens-bij-lijst ; sh:resultPath sh:maxInclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grens-datatype ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 5 ]
  ] ;
     mf:status sht:approved .

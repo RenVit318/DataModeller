@@ -1,0 +1,219 @@
+# Vereiste en toegestane waarden (sh:hasValue, sh:in) en grenzen bij een attribuut zonder
+# sh:datatype, voor de metashapes van DM-077: het referentievoorbeeld Diertransport (geen
+# meldingen) met een attribuut diersoort uit een waardelijst. Een eis "goed-..." geeft geen
+# melding; elke andere eis is een mutatie met precies één fout, aangegeven met FOUT en de
+# metashape die hem meldt. De eisen zijn verder volledig, zodat alleen deze controles iets melden.
+
+@prefix ex:     <https://example.org/diertransport#> .
+@prefix nora:   <https://example.org/nora-placeholder#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh:     <http://www.w3.org/ns/shacl#> .
+@prefix dct:    <http://purl.org/dc/terms/> .
+@prefix dqv:    <http://www.w3.org/ns/dqv#> .
+@prefix mf:     <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sht:    <http://www.w3.org/ns/shacl-test#> .
+
+<> a owl:Ontology ;
+    rdfs:label "Vereiste en toegestane waarden (DM-077)"@nl ;
+    owl:imports <diertransport.ttl> .
+
+# Een attribuut met een waarde uit een waardelijst: komt binnen met de melding en gaat naar de afnemer.
+ex:diersoort a rdf:Property ;
+    skos:prefLabel "Diersoort"@nl ;
+    skos:definition "De soort van het dier."@nl .
+
+ex:def-diersoort a sh:PropertyShape ;
+    sh:path ex:diersoort ;
+    sh:in ( ex:Rund ex:Varken ) ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:Herkomst-Dier sh:property ex:def-diersoort .
+ex:Output-Dier sh:property ex:def-diersoort .
+
+# Eisen
+
+# Goed: ja/nee met ja/nee.
+ex:waarde-goed-janee a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-goed-janee"@nl ;
+    sh:path ex:dier_bestaat_in_register ;
+    sh:hasValue true ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Goed: decimale waarden bij een decimaal attribuut.
+ex:waarde-goed-decimaal a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-goed-decimaal"@nl ;
+    sh:path ex:totaalgewicht ;
+    sh:in ( 10.5 "20"^^xsd:decimal ) ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Goed: een geheel getal bij een geheel getal.
+ex:waarde-goed-geheel a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-goed-geheel"@nl ;
+    sh:path ex:aantal_dieren ;
+    sh:hasValue 3 ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Goed: een begrip uit de waardelijst.
+ex:waarde-goed-lijst a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-goed-lijst"@nl ;
+    sh:path ex:diersoort ;
+    sh:in ( ex:Rund ) ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Goed: een IRI bij een verwijzing.
+ex:waarde-goed-verwijzing a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-goed-verwijzing"@nl ;
+    sh:path ex:dier ;
+    sh:hasValue ex:dier-1 ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Goed: teksten bij een tekst.
+ex:waarde-goed-tekst a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-goed-tekst"@nl ;
+    sh:path ex:diernummer ;
+    sh:in ( "NL1" "NL2" ) ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-waarde-datatype: de tekst ja bij ja/nee.
+ex:waarde-tekst-bij-janee a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-tekst-bij-janee"@nl ;
+    sh:path ex:dier_bestaat_in_register ;
+    sh:hasValue "ja" ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-waarde-datatype: een geheel getal bij een decimaal attribuut: 3 is niet gelijk aan 3.0.
+ex:waarde-geheel-bij-decimaal a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-geheel-bij-decimaal"@nl ;
+    sh:path ex:totaalgewicht ;
+    sh:hasValue 3 ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-waarde-datatype: een begrip dat niet in de waardelijst staat.
+ex:waarde-niet-in-lijst a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-niet-in-lijst"@nl ;
+    sh:path ex:diersoort ;
+    sh:in ( ex:Rund ex:Paard ) ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-waarde-datatype: een tekst bij een verwijzing.
+ex:waarde-tekst-bij-verwijzing a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-tekst-bij-verwijzing"@nl ;
+    sh:path ex:dier ;
+    sh:hasValue "NL1" ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-waarde-datatype: een getal tussen teksten.
+ex:waarde-getal-bij-tekst a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-getal-bij-tekst"@nl ;
+    sh:path ex:diernummer ;
+    sh:in ( "NL1" 12 ) ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grens-datatype: een grens bij een verwijzing.
+ex:waarde-grens-bij-verwijzing a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-grens-bij-verwijzing"@nl ;
+    sh:path ex:dier ;
+    sh:minInclusive 1 ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# FOUT meta:eis-grens-datatype: een grens bij een waarde uit een waardelijst.
+ex:waarde-grens-bij-lijst a sh:PropertyShape , dqv:Metric ;
+    sh:name "Eis waarde-grens-bij-lijst"@nl ;
+    sh:path ex:diersoort ;
+    sh:maxInclusive 5 ;
+    sh:severity sh:Violation ;
+    sh:message "Niet de vereiste waarde."@nl ;
+    dct:description "Testeis voor DM-077."@nl ;
+    dqv:inDimension nora:Juistheid .
+
+# Testgevallen, zodat meta:eis-testgeval-slaagt en meta:eis-testgeval-faalt niets melden.
+ex:test-waarden-slaagt a sht:Validate ;
+    rdfs:label "Testgegevens met de vereiste waarden"@nl ;
+    dct:subject
+        ex:waarde-goed-janee ,
+        ex:waarde-goed-decimaal ,
+        ex:waarde-goed-geheel ,
+        ex:waarde-goed-lijst ,
+        ex:waarde-goed-verwijzing ,
+        ex:waarde-goed-tekst ,
+        ex:waarde-tekst-bij-janee ,
+        ex:waarde-geheel-bij-decimaal ,
+        ex:waarde-niet-in-lijst ,
+        ex:waarde-tekst-bij-verwijzing ,
+        ex:waarde-getal-bij-tekst ,
+        ex:waarde-grens-bij-verwijzing ,
+        ex:waarde-grens-bij-lijst ;
+    mf:result [ a sh:ValidationReport ; sh:conforms true ] .
+
+ex:test-waarden-faalt a sht:Validate ;
+    rdfs:label "Testgegevens zonder de vereiste waarden"@nl ;
+    dct:subject
+        ex:waarde-goed-janee ,
+        ex:waarde-goed-decimaal ,
+        ex:waarde-goed-geheel ,
+        ex:waarde-goed-lijst ,
+        ex:waarde-goed-verwijzing ,
+        ex:waarde-goed-tekst ,
+        ex:waarde-tekst-bij-janee ,
+        ex:waarde-geheel-bij-decimaal ,
+        ex:waarde-niet-in-lijst ,
+        ex:waarde-tekst-bij-verwijzing ,
+        ex:waarde-getal-bij-tekst ,
+        ex:waarde-grens-bij-verwijzing ,
+        ex:waarde-grens-bij-lijst ;
+    mf:result [ a sh:ValidationReport ; sh:conforms false ;
+        sh:result
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-goed-janee ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-goed-decimaal ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-goed-geheel ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-goed-lijst ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-goed-verwijzing ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-goed-tekst ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-tekst-bij-janee ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-geheel-bij-decimaal ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-niet-in-lijst ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-tekst-bij-verwijzing ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-getal-bij-tekst ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-grens-bij-verwijzing ] ,
+        [ a sh:ValidationResult ; sh:sourceShape ex:waarde-grens-bij-lijst ] ] .
