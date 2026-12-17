@@ -33,7 +33,7 @@ De getallen zijn realistisch van orde, maar het voorbeeld is geen rekenmethode v
 
 ## Beperkingen van de app die in het voorbeeld zichtbaar zijn
 
-- **Eenheden.** De keuzelijst kent geen hectare en geen samengestelde eenheden. Oppervlakte cultuurgrond, beide emissiefactoren en de twee KPI's hebben daarom geen `qudt:unit`; de eenheid staat in de definitie. Het attribuut kreeg zonder eenheid het datatype Decimaal getal in plaats van Hoeveelheid. Bedoeld waren `unit:HA`, `unit:KiloGM-PER-HA`, `unit:KiloGM-PER-YR` (per dierplaats) en voor de voetafdruk een verhouding kg CO2-eq per kg.
+- **Eenheden.** Sinds DM-066 (ADR 0017) kent de keuzelijst hectare en samengestelde QUDT-eenheden. Oppervlakte cultuurgrond heeft `unit:HA`, de emissiefactoren `unit:KiloGM-PER-YR`, de ammoniakemissie per hectare `unit:KiloGM-PER-HA` en de methaanvoetafdruk `unit:KiloGM-PER-KiloGM`. QUDT kent geen eenheid "kg CO2-eq per kg" en geen eenheid "per dierplaats" of "per koe": dat staat in de definitie.
 - **Bronnen en constanten.** De bron van een emissiefactor en de betekenis van de constante 28 in de formule staan alleen in de definitie en de naam; er is geen veld voor een bron (bijvoorbeeld `dct:source`) en geen benoemde constante.
 - **Eis op een KPI.** Een eis kan alleen een attribuut toetsen dat via een stroom binnenkomt (PSA 4.2). De plausibiliteitseis op de ammoniakemissie per hectare toetst daarom de oppervlakte, met de KPI in de voorwaarde, net als de gewichtseis in Diertransport.
 - **Delen in een voorwaarde.** Een voorwaarde die zelf deelt door het aantal koeien geeft bij 0 koeien een tweede melding naast de Blokkade op het aantal (Vocabulaire 4.3, DM-029). Het voorbeeld rekent de melkproductie per koe daarom eerst uit met een afleidingsregel.
