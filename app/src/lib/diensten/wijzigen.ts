@@ -325,6 +325,9 @@ function schrijfAttribuut(s: Specificatie, id: string, def: string, invoer: Attr
   const grootheid = invoer.datatype === 'bedrag' ? (invoer.grootheid ?? VALUTA) : invoer.grootheid;
   zetIri(s.spec, id, t('qudt', 'hasQuantityKind'), metEenheid ? (grootheid ?? null) : null);
   zetIri(s.spec, id, t('qudt', 'unit'), metEenheid ? (invoer.eenheid ?? null) : null);
+  // DM-067: a Hoeveelheid without quantity kind and unit stays a Hoeveelheid (with a message).
+  if (invoer.datatype === 'hoeveelheid' && !invoer.grootheid && !invoer.eenheid) s.geheugen.hoeveelheden.add(id);
+  else s.geheugen.hoeveelheden.delete(id);
   // Aquo (B31): the attribute is also an iop:Variable when it has an Aquo characteristic.
   const aquo = Object.entries(invoer.aquo ?? {}).filter(([, v]) => v);
   for (const [k, p] of Object.entries(AQUO)) zetIri(s.spec, id, p, (invoer.aquo as Record<string, string | undefined> | undefined)?.[k] ?? null);
@@ -485,6 +488,7 @@ export function wijzigVariabelenaam(s: Specificatie, id: Id, naam: string): Gewi
     }
   }
   const def = info.definitie;
+  if (s.geheugen.hoeveelheden.delete(id)) s.geheugen.hoeveelheden.add(nieuw);
   for (const store of [s.spec, s.manifest, s.werkbestand, ...s.data.values()]) {
     hernoem(store, id, nieuw);
     if (def && def === definitieIri(id)) hernoem(store, def, definitieIri(nieuw));
@@ -502,6 +506,7 @@ export function verwijderAttribuut(s: Specificatie, id: Id): Gewijzigd {
   }
   verwijderBron(s.spec, id);
   verwijderBron(s.werkbestand, id);
+  s.geheugen.hoeveelheden.delete(id);
   for (const shape of [...s.stromen.map((x) => x.iri), s.dataproduct?.value ?? '']) if (shape) ruimShapesOp(s, shape);
   return { id, ids: [id, ...betrokken], onderdelen: ['attribuut', 'gegevensverzameling', 'stroom', 'eis', 'afleidingsregel', 'afspraak'] };
 }
