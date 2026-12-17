@@ -209,6 +209,23 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
     }
   }
 
+  // A quantity or amount without its unit (PSA 4.1, table of datatypes; DM-067). A warning: the
+  // export can go, but the package does not say in what the number is.
+  for (const a of s.attributen.values()) {
+    if (!mag(a.iri) || s.object(a.iri, t('qudt', 'unit'))) continue;
+    const grootheid = s.object(a.iri, t('qudt', 'hasQuantityKind'))?.value;
+    if (!grootheid && !s.geheugen.hoeveelheden.has(a.iri)) continue;
+    const bedrag = grootheid === 'http://qudt.org/vocab/quantitykind/Currency';
+    uit.push({
+      sleutel: sleutelVan(bedrag ? 'bedrag-zonder-valuta' : 'hoeveelheid-zonder-eenheid', lokaleNaam(a.iri)),
+      oordeel: 'Waarschuwing',
+      tekst: bedrag ? 'Kies de valuta van dit bedrag.' : 'Kies de eenheid van deze hoeveelheid. Zonder eenheid zegt het pakket niet waarin het getal is uitgedrukt.',
+      over: a.iri,
+      veld: 'eenheid',
+      blokkeertExport: false,
+    });
+  }
+
   // References to parts that are gone (API 1 point 5).
   for (const a of s.attributen.values()) {
     if (!mag(a.iri) || !a.gegevensverzameling || s.gegevensverzamelingen.includes(a.gegevensverzameling)) continue;
