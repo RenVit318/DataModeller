@@ -3,7 +3,8 @@
 import type * as RDF from '@rdfjs/types';
 import { DataFactory, Store } from 'n3';
 import { rdf, sh } from './namen';
-import { engine, prefixen, queryContext } from './sparql';
+import { engine, prefixen, queryContext, vraag } from './sparql';
+import type { Validator } from 'shacl-engine';
 import { maakValidator } from './valideren';
 
 export interface RegelLog {
@@ -29,7 +30,7 @@ function doelknopen(data: Store, shapes: Store, shape: RDF.Term): RDF.Term[] {
  * New triples are added after all target nodes of a rule, before the next
  * rule. One pass, no fixed-point iteration (as pySHACL by default).
  */
-export async function voerRegelsUit(data: Store, shapes: Store): Promise<RegelLog[]> {
+export async function voerRegelsUit(data: Store, shapes: Store, validator?: Validator): Promise<RegelLog[]> {
   const regels: { regel: RDF.Term; shape: RDF.Term; volgorde: number }[] = [];
   for (const q of shapes.match(null, sh('rule'), null)) {
     if (!shapes.has(DataFactory.quad(q.object as RDF.Quad_Subject, rdf('type'), sh('SPARQLRule')))) {
@@ -42,7 +43,7 @@ export async function voerRegelsUit(data: Store, shapes: Store): Promise<RegelLo
   regels.sort((a, b) => a.volgorde - b.volgorde);
 
   const log: RegelLog[] = [];
-  const validator = maakValidator(shapes);
+  validator ??= maakValidator(shapes);
   for (const { regel, shape } of regels) {
     const condities = shapes.getObjects(regel, sh('condition'), null);
     const construct = shapes.getObjects(regel, sh('construct'), null)[0]?.value;
@@ -60,7 +61,7 @@ export async function voerRegelsUit(data: Store, shapes: Store): Promise<RegelLo
       }
       let toegevoegd = 0;
       if (voldaan) {
-        const quads = await (await engine.queryQuads(query, queryContext(data, { this: focus }) as never)).toArray();
+        const quads = await (await engine.queryQuads(vraag(query) as never, queryContext(data, { this: focus }) as never)).toArray();
         nieuw.push(...quads);
         toegevoegd = quads.length;
       }

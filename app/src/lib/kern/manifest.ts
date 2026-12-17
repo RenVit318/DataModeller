@@ -10,7 +10,9 @@ import { DataFactory } from 'n3';
 import { NS, getalSleutel, isNumeriek, mf, rdf, sh, sht } from './namen';
 import { leidNietVastgesteldAf, type NietVastgesteld } from './nietvastgesteld';
 import { type RegelLog, voerRegelsUit } from './regels';
-import { valideer } from './valideren';
+import { onthoudRijen } from './sparql-math';
+import { maakValidator, valideer } from './valideren';
+import type { Validator } from 'shacl-engine';
 
 const SLEUTELS = ['focusNode', 'resultPath', 'resultSeverity', 'sourceShape', 'sourceConstraintComponent', 'value'];
 /**
@@ -119,6 +121,29 @@ function uitkomst(g: Store, wortel: RDF.Term, shapes: Store): Uitkomst {
   };
 }
 
+interface Geladen {
+  /** Text of every file read, owl:imports included: the store holds while these are equal. */
+  teksten: Map<string, string>;
+  store: Store;
+  validator?: Validator;
+}
+const geladen = new Map<string, Geladen>();
+/**
+ * The manifest and the shapes graphs, which a run only reads: loaded once and kept while
+ * their files are unchanged, between test cases and between runs (DM-087). Data graphs get
+ * the rules' triples, so those load anew for each test case.
+ */
+function gedeeld(bestanden: Bestanden, pad: string): Geladen {
+  const eerder = geladen.get(pad);
+  if (eerder && [...eerder.teksten].every(([p, t]) => bestanden[p] === t)) return eerder;
+  const gezien = new Set<string>();
+  const store = laad(bestanden, pad, gezien);
+  const nieuw: Geladen = { teksten: new Map([...gezien].map((p) => [p, bestanden[p] ?? ''])), store };
+  if (geladen.size >= 50) geladen.clear();
+  geladen.set(pad, nieuw);
+  return nieuw;
+}
+
 /**
  * Run the test cases in the manifest at `manifestPad` (a key of `bestanden`), all
  * of them or those `keuze` selects. Per test case: rules, then validation, then
@@ -128,10 +153,15 @@ function uitkomst(g: Store, wortel: RDF.Term, shapes: Store): Uitkomst {
  * cannot be loaded, so `verwacht.nietVastgesteld` is then empty.
  */
 export async function draaiManifest(bestanden: Bestanden, manifestPad: string, keuze?: TestKeuze): Promise<TestgevalUitkomst[]> {
-  const m = laad(bestanden, manifestPad);
+  const m = gedeeld(bestanden, manifestPad).store;
   const wortel = m.getSubjects(rdf('type'), mf('Manifest'), null)[0];
   if (!wortel) throw new Error(`Geen mf:Manifest in ${manifestPad}`);
   const out: TestgevalUitkomst[] = [];
+  const shapesVan = (pad: string) => {
+    const g = gedeeld(bestanden, pad);
+    g.validator ??= maakValidator(g.store);
+    return { shapes: g.store, validator: g.validator };
+  };
   for (const test of lijst(m, eersteObject(m, wortel, mf('entries')))) {
     const naam = test.value.split('#').pop() ?? test.value;
     const onderwerp = m.getObjects(test, dctSubject, null)[0]?.value ?? null;
@@ -140,11 +170,13 @@ export async function draaiManifest(bestanden: Bestanden, manifestPad: string, k
     let verwacht = uitkomst(m, verwachtKnoop, m);
     try {
       const actie = eersteObject(m, test, mf('action'));
-      const shapes = laad(bestanden, iriNaarPad(eersteObject(m, actie, sht('shapesGraph')).value));
+      const { shapes, validator } = shapesVan(iriNaarPad(eersteObject(m, actie, sht('shapesGraph')).value));
       verwacht = uitkomst(m, verwachtKnoop, shapes);
       const data = laad(bestanden, iriNaarPad(eersteObject(m, actie, sht('dataGraph')).value));
-      const regels = await voerRegelsUit(data, shapes);
-      const rapport = await valideer(data, shapes);
+      const regels = await voerRegelsUit(data, shapes, validator);
+      // The data does not change during validation: keep its query rows for the next run.
+      const stop = onthoudRijen(data);
+      const rapport = await valideer(data, shapes, validator).finally(stop);
       const rWortel = rapport.getSubjects(rdf('type'), sh('ValidationReport'), null)[0];
       if (!rWortel) throw new Error('Geen sh:ValidationReport');
       const gekregen = uitkomst(rapport, rWortel, shapes);

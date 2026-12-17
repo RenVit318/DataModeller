@@ -14,7 +14,7 @@ export function maakValidator(shapes: Store): Validator {
 }
 
 /** Validate the data graph; returns the validation report as a store. */
-export async function valideer(data: Store, shapes: Store): Promise<Store> {
-  const rapport = await maakValidator(shapes).validate({ dataset: data });
+export async function valideer(data: Store, shapes: Store, validator: Validator = maakValidator(shapes)): Promise<Store> {
+  const rapport = await validator.validate({ dataset: data });
   return rapport.dataset as Store;
 }

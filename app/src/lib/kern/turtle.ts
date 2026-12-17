@@ -76,18 +76,24 @@ export function schrijfTurtle(store: Store, opties: TurtleOpties): string {
   const quads = store.getQuads(null, null, null, null);
   const gebruikt = new Set<string>();
 
+  // How each IRI is written, with the prefix it uses: worked out once per IRI (DM-087).
+  const namen = new Map<string, [string, string | null]>();
+  const voorvoegsels = Object.entries(opties.voorvoegsels);
   const naamVan = (iri: string): string => {
-    const rel = relatief(iri, opties.basis, opties.wortel);
-    if (rel !== null) return `<${rel}>`;
-    let beste: [string, string] | null = null;
-    for (const [p, ns] of Object.entries(opties.voorvoegsels)) {
-      if (iri.startsWith(ns) && LOKAAL.test(iri.slice(ns.length)) && (!beste || ns.length > beste[1].length)) beste = [p, ns];
+    let n = namen.get(iri);
+    if (!n) {
+      const rel = relatief(iri, opties.basis, opties.wortel);
+      let beste: [string, string] | null = null;
+      if (rel === null) {
+        for (const [p, ns] of voorvoegsels) {
+          if (iri.startsWith(ns) && LOKAAL.test(iri.slice(ns.length)) && (!beste || ns.length > beste[1].length)) beste = [p, ns];
+        }
+      }
+      n = rel !== null ? [`<${rel}>`, null] : beste ? [`${beste[0]}:${iri.slice(beste[1].length)}`, beste[0]] : [`<${iri}>`, null];
+      namen.set(iri, n);
     }
-    if (beste) {
-      gebruikt.add(beste[0]);
-      return `${beste[0]}:${iri.slice(beste[1].length)}`;
-    }
-    return `<${iri}>`;
+    if (n[1] !== null) gebruikt.add(n[1]);
+    return n[0];
   };
 
   const letterlijk = (l: RDF.Literal): string => {

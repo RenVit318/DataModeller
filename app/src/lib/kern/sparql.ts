@@ -1,6 +1,10 @@
 // One shared Comunica engine with the XPath math: functions registered as
 // extension functions (ADR 0001). Used for rules and for sh:sparql.
 import { QueryEngine } from '@comunica/query-sparql-rdfjs-lite';
+import { toAlgebra } from '@traqula/algebra-sparql-1-2';
+import { Parser } from '@traqula/parser-sparql-1-2';
+import { AstFactory } from '@traqula/rules-sparql-1-2';
+import { DataFactory as AlgebraFabriek } from 'rdf-data-factory';
 import { BindingsFactory } from '@comunica/utils-bindings-factory';
 import type * as RDF from '@rdfjs/types';
 import { DataFactory, Store } from 'n3';
@@ -55,6 +59,32 @@ const FUNCTIE_CACHE = '@comunica/actor-init-query:functionArgumentsCache';
 
 /** Creating an engine is expensive, so the core shares one. */
 export const engine = new QueryEngine();
+
+/**
+ * A query parsed once (DM-087). The same sh:sparql and rule queries run for every focus
+ * node and test case, and Comunica parsed the text each time: about a third of a small
+ * query. Parsed as Comunica's own parse actor does (same parser, options and term factory),
+ * but without its default prefixes: a query that needs one of those, or does not parse,
+ * stays text, so Comunica handles it exactly as before.
+ */
+type Vraag = string | ReturnType<typeof toAlgebra>;
+const ontleder = new Parser();
+const fabriek = new AlgebraFabriek();
+const ontleed = new Map<string, Vraag>();
+export function vraag(query: string): Vraag {
+  let v = ontleed.get(query);
+  if (v === undefined) {
+    try {
+      v = toAlgebra(ontleder.parse(query, { astFactory: new AstFactory() }) as never, { quads: true, blankToVariable: true, dataFactory: fabriek } as never);
+    } catch {
+      v = query;
+    }
+    // Queries change while a user edits; keep the memory bounded.
+    if (ontleed.size >= 10_000) ontleed.clear();
+    ontleed.set(query, v);
+  }
+  return v;
+}
 
 export function queryContext(store: RDF.DatasetCore, initieel?: Record<string, RDF.Term>): Record<string, unknown> {
   const ctx: Record<string, unknown> = {

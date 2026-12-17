@@ -11,7 +11,7 @@ import { DataFactory, Parser, Store } from 'n3';
 import metashapesTekst from '../../../configuratie/metashapes.ttl?raw';
 import { kringloopTekst, leesAfhankelijkheidsinvoer, leidAfhankelijkhedenAf } from '../kern/afhankelijkheden';
 import { valideer } from '../kern/valideren';
-import { attributenOpNaam, controleerFormule, risicodelen, risicoTekst } from './formules';
+import { controleerFormule, formulecontext, risicodelen, risicoTekst } from './formules';
 import { slug } from './schrijven';
 import { waaromPastNiet } from './soortpast';
 import { lokaleNaam, type Specificatie } from './specificatie';
@@ -253,8 +253,9 @@ export async function parameterMeldingen(s: Specificatie, eis: string): Promise<
  */
 async function metaNaWijziging(s: Specificatie, vorige?: Specificatie): Promise<Melding[]> {
   const nieuw = metagraaf(s);
+  s.metagraaf = nieuw;
   const basis = vorige?.metaMeldingen;
-  const delta = basis && vorige ? geraakt(metagraaf(vorige), nieuw) : null;
+  const delta = basis && vorige ? geraakt(vorige.metagraaf ?? metagraaf(vorige), nieuw) : null;
   if (!basis || !delta) return metashapeMeldingen(s, leesMetashapes(), undefined, nieuw);
   // Messages about what the change touched are dropped (also of a requirement that is gone);
   // what still exists runs again.
@@ -271,6 +272,8 @@ async function metaNaWijziging(s: Specificatie, vorige?: Specificatie): Promise<
 export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[] {
   const uit: Bevinding[] = [];
   const mag = (id: string) => !alleen || alleen.has(id);
+  // The same lookups for every formula: made once, not per requirement (DM-087).
+  const context = formulecontext(s);
 
   // Formulas and conditions as typed (only with a working file: otherwise SPARQL only, PSA 5.1).
   for (const [eis, info] of s.eisen) {
@@ -279,14 +282,14 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
     if (!param) continue;
     const tekst = s.werkbestand.getObjects(eis, t('dm', 'voorwaarde'), null)[0]?.value;
     if (tekst === undefined && (s.zonderWerkbestand || s.spec.getObjects(eis, t('sh', 'sparql'), null).length > 0)) continue;
-    const controle = controleerFormule(s, tekst ?? '', 'voorwaarde');
+    const controle = controleerFormule(s, tekst ?? '', 'voorwaarde', undefined, context);
     controle.analyse.fouten.forEach((f, i) =>
       uit.push({ sleutel: sleutelVan('voorwaarde', lokaleNaam(eis), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: eis, veld: `parameters.${param.sleutel}`, blokkeertExport: f.oordeel === 'Blokkade' }),
     );
     // ADR 0016: a part that can fail with the value of a used attribute gives two messages
     // for one error; advise a derivation rule. Only for a condition without errors.
     if (controle.ontleding.ok && controle.analyse.geldig) {
-      const opNaam = attributenOpNaam(s);
+      const opNaam = context.opNaam;
       for (const r of risicodelen(controle.ontleding.boom, info.pad ? lokaleNaam(info.pad) : undefined)) {
         const a = opNaam.get(r.variabele);
         if (!a) continue;
@@ -313,7 +316,7 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
     if (!mag(regel)) continue;
     const tekst = s.werkbestand.getObjects(regel, t('dm', 'formule'), null)[0]?.value;
     if (tekst === undefined && (s.zonderWerkbestand || s.spec.getObjects(regel, t('sh', 'construct'), null).length > 0)) continue;
-    controleerFormule(s, tekst ?? '', 'formule', s.analyse.berekent.get(regel)?.[0]).analyse.fouten.forEach((f, i) =>
+    controleerFormule(s, tekst ?? '', 'formule', s.analyse.berekent.get(regel)?.[0], context).analyse.fouten.forEach((f, i) =>
       uit.push({ sleutel: sleutelVan('formule', lokaleNaam(regel), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: regel, veld: 'formule', blokkeertExport: f.oordeel === 'Blokkade' }),
     );
     if ((s.analyse.berekent.get(regel) ?? []).length === 0 && s.spec.getQuads(null, t('sh', 'rule'), regel, null).length === 0) {

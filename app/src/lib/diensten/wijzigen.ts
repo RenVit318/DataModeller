@@ -492,7 +492,7 @@ export function wijzigVariabelenaam(s: Specificatie, id: Id, naam: string): Gewi
   if (s.geheugen.hoeveelheden.delete(id)) s.geheugen.hoeveelheden.add(nieuw);
   // Test data stores are shared between copies (DM-083): rename in a copy of each.
   for (const [pad, store] of s.data) s.data.set(pad, new Store(store.getQuads(null, null, null, null)));
-  for (const store of [s.spec, s.manifest, s.werkbestand, ...s.data.values()]) {
+  for (const store of [s.spec, s.bewerkManifest(), s.werkbestand, ...s.data.values()]) {
     hernoem(store, id, nieuw);
     if (def && def === definitieIri(id)) hernoem(store, def, definitieIri(nieuw));
   }
@@ -890,8 +890,9 @@ const manifestIri = (): string => padNaarIri(MANIFEST);
 function manifestWortel(s: Specificatie): string {
   const m = manifestIri();
   if (s.manifest.getQuads(m, t('rdf', 'type'), t('mf', 'Manifest'), null).length === 0) {
-    voegToe(s.manifest, m, t('rdf', 'type'), t('mf', 'Manifest'));
-    zetLijst(s.manifest, m, t('mf', 'entries'), []);
+    const manifest = s.bewerkManifest();
+    voegToe(manifest, m, t('rdf', 'type'), t('mf', 'Manifest'));
+    zetLijst(manifest, m, t('mf', 'entries'), []);
   }
   return m;
 }
@@ -953,7 +954,7 @@ function schrijfVerwachtingsshape(s: Specificatie, testnaam: string, regel: stri
 }
 
 async function schrijfTestgeval(s: Specificatie, id: string, invoer: TestgevalInvoer): Promise<void> {
-  const m = s.manifest;
+  const m = s.bewerkManifest();
   // Remove the old entry and its expectation shape, if no other test case uses it.
   const oudeActie = m.getObjects(id, t('mf', 'action'), null)[0];
   const oudeShapes = oudeActie ? m.getObjects(oudeActie, t('sht', 'shapesGraph'), null)[0]?.value : undefined;
@@ -1006,8 +1007,9 @@ export async function maakTestgeval(s: Specificatie, invoer: TestgevalInvoer): P
   const wortel = manifestWortel(s);
   const basis = manifestIri() + '#';
   const id = basis + uniek(slug(invoer.naam), (k) => s.manifest.getQuads(basis + k, null, null, null).length === 0);
-  const leden = leesLijst(s.manifest, s.manifest.getObjects(wortel, t('mf', 'entries'), null)[0]);
-  zetLijst(s.manifest, wortel, t('mf', 'entries'), [...(leden as RDF.Quad_Object[]), iri(id)]);
+  const m = s.bewerkManifest();
+  const leden = leesLijst(m, m.getObjects(wortel, t('mf', 'entries'), null)[0]);
+  zetLijst(m, wortel, t('mf', 'entries'), [...(leden as RDF.Quad_Object[]), iri(id)]);
   await schrijfTestgeval(s, id, invoer);
   return { id, ids: [id, invoer.onderwerp, invoer.testgegevens].filter(Boolean), onderdelen: ['testgeval', 'testgegevens', 'eis', 'afleidingsregel'] };
 }
@@ -1024,10 +1026,11 @@ export function verwijderTestgeval(s: Specificatie, id: Id): Gewijzigd {
   const oud = s.testgevallen.find((x) => x.iri === id);
   if (!oud) throw dienstFout('onbekend-id', 'Onbekend testgeval.');
   const wortel = manifestWortel(s);
-  const leden = leesLijst(s.manifest, s.manifest.getObjects(wortel, t('mf', 'entries'), null)[0]);
-  zetLijst(s.manifest, wortel, t('mf', 'entries'), leden.filter((x) => x.value !== id) as RDF.Quad_Object[]);
+  const m = s.bewerkManifest();
+  const leden = leesLijst(m, m.getObjects(wortel, t('mf', 'entries'), null)[0]);
+  zetLijst(m, wortel, t('mf', 'entries'), leden.filter((x) => x.value !== id) as RDF.Quad_Object[]);
   if (oud.shapes?.startsWith('tests/verwacht/') && s.testgevallen.filter((x) => x.shapes === oud.shapes).length === 1) s.data.delete(oud.shapes);
-  verwijderBron(s.manifest, id);
+  verwijderBron(m, id);
   s.geheugen.ontbrekend.delete(id);
   return { id, ids: [id, ...(oud.onderwerp ? [oud.onderwerp] : [])], onderdelen: ['testgeval', 'eis', 'afleidingsregel'] };
 }
