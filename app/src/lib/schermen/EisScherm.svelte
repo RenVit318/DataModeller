@@ -4,7 +4,7 @@
   catalogue in the app's configuration, not from this screen (PSA 8.1).
 -->
 <script lang="ts">
-  import type { DimensieGroep, Eis, EisInvoer, Id, Keuze, Melding, Oordeel, Parameter, SoortControle, Verwijzing, VoorbereideEis } from '../diensten';
+  import type { DimensieGroep, Eis, EisInvoer, Id, Kanaal, Keuze, Melding, Oordeel, Parameter, SoortControle, Verwijzing, VoorbereideEis } from '../diensten';
   import Afgeleid from './Afgeleid.svelte';
   import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
@@ -13,6 +13,7 @@
   import Keuzelijst from './Keuzelijst.svelte';
   import { OORDELEN } from './labels';
   import { laadBij } from './laden.svelte';
+  import { externeHint } from './soorthint';
   import Meldingenlijst from './Meldingenlijst.svelte';
   import NietOpgeslagen from './NietOpgeslagen.svelte';
   import OordeelLabel from './OordeelLabel.svelte';
@@ -119,6 +120,8 @@
    * stream. Without a tested attribute, all of them. Null while loading.
    */
   let passend = $state<SoortControle[] | null>(null);
+  /** The stream the tested attribute comes in through, to explain the list (DM-072). */
+  let getoetstStroom = $state<{ naam: string; kanaal: Kanaal | null } | null>(null);
   let soortenTeller = 0;
   $effect(() => {
     const attribuut = invoer.getoetstAttribuut;
@@ -131,6 +134,14 @@
         if (nr === soortenTeller) passend = null;
       },
     );
+    getoetstStroom = null;
+    if (attribuut)
+      d.leesAttribuut(attribuut).then(
+        (a) => {
+          if (nr === soortenTeller) getoetstStroom = a.komtBinnenVia.waarde ? { naam: a.komtBinnenVia.waarde.naam, kanaal: a.kanaal } : null;
+        },
+        () => {},
+      );
   });
   const soorten = $derived(invoer.getoetstAttribuut ? (passend ?? []) : alleSoorten);
   const soort = $derived(alleSoorten.find((s) => s.id === invoer.soort) ?? null);
@@ -150,7 +161,7 @@
       return getoetstZonderStroom
         ? `Bij ${getoetstNaam} past nog geen soort controle, omdat het via geen stroom binnenkomt. Neem het eerst op in een stroom.`
         : `Bij ${getoetstNaam} past geen soort controle uit de catalogus.`;
-    return `Alleen de soorten die bij ${getoetstNaam} passen.`;
+    return externeHint(getoetstNaam, getoetstStroom, passend, alleSoorten) ?? `Alleen de soorten die bij ${getoetstNaam} passen.`;
   });
 
   /** A new kind of check: its default values and the advice for judgement and dimension (PSA 8.5, step 3). */
