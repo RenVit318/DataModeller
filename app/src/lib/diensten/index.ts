@@ -37,6 +37,7 @@ import type {
   Opgeslagen,
   TestFormulier,
   TestgevalGroep,
+  TestgevalRegel,
   TestRun,
   TestVeld,
   Verwijzing,
@@ -135,14 +136,13 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
   const metStand = (run: TestRun | null): TestRun | null =>
     run && { ...run, verouderd: run.versie !== versie, uitkomsten: run.uitkomsten.map((u) => ({ ...u, verschil: [...u.verschil] })) };
   const uitkomstVan = (id: string) => laatsteRun?.uitkomsten.find((u) => u.testgeval.id === id) ?? null;
-  const metUitkomsten = (groepen: TestgevalGroep[]): TestgevalGroep[] =>
-    groepen.map((g) => ({
-      ...g,
-      testgevallen: g.testgevallen.map((r) => {
-        const u = uitkomstVan(r.testgeval.id);
-        return u ? { ...r, uitkomst: u.uitkomst, verouderd: laatsteRun?.versie !== versie } : r;
-      }),
-    }));
+  const metUitkomst = (r: TestgevalRegel): TestgevalRegel => {
+    const u = uitkomstVan(r.testgeval.id);
+    return u ? { ...r, uitkomst: u.uitkomst, verouderd: laatsteRun?.versie !== versie } : r;
+  };
+  const metUitkomsten = (groepen: TestgevalGroep[]): TestgevalGroep[] => groepen.map((g) => ({ ...g, testgevallen: g.testgevallen.map(metUitkomst) }));
+  // DM-048: every part that lists its test cases shows the outcome of the last run, as the list does.
+  const metRegels = <T extends { testgevallen: TestgevalRegel[] }>(x: T): T => ({ ...x, testgevallen: x.testgevallen.map(metUitkomst) });
   // Every function is asynchronous (API 1 point 4), also when the work is not.
   const lees =
     <A extends unknown[], R>(f: (s: Specificatie, ...a: A) => R) =>
@@ -343,7 +343,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
       return lijsten;
     },
     attributen: lees((s, filter: { metInput?: boolean }) => s.lijstAttributen(filter.metInput)),
-    leesAttribuut: lees((s, id: string) => s.leesAttribuut(id)),
+    leesAttribuut: lees((s, id: string) => metRegels(s.leesAttribuut(id))),
     bekijkAttribuut: (invoer, id) =>
       bekijk(`attribuut ${id ?? ''}`, (k) => {
         const variabelenaam = id ? lokaleNaam(id) : w.variabelenaamVoor(k, invoer.naam);
@@ -382,7 +382,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
       return (getoetstAttribuut ? kinds.filter((k) => past(huidig(), getoetstAttribuut, k)) : kinds).map(alsSoortControle);
     },
     lijstEisen: lees((s) => s.lijstEisen()),
-    leesEis: lees((s, id: string) => s.leesEis(id)),
+    leesEis: lees((s, id: string) => metRegels(s.leesEis(id))),
     bekijkEis: (invoer, id) =>
       bekijk(`eis ${id ?? ''}`, async (k) => {
         const g = id ? w.wijzigEis(k, id, invoer) : w.maakEis(k, invoer);
@@ -404,7 +404,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
 
     // 3.7 ------------------------------------------------------------------------------------
     lijstAfleidingsregels: lees((s) => s.lijstAfleidingsregels()),
-    leesAfleidingsregel: lees((s, id: string) => s.leesAfleidingsregel(id)),
+    leesAfleidingsregel: lees((s, id: string) => metRegels(s.leesAfleidingsregel(id))),
     bekijkAfleidingsregel: (invoer, id) =>
       bekijk(`afleidingsregel ${id ?? ''}`, (k) => {
         const g = id ? w.wijzigAfleidingsregel(k, id, invoer) : w.maakAfleidingsregel(k, invoer);

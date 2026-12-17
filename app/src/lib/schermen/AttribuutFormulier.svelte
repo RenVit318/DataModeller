@@ -12,7 +12,7 @@
   import { foutTekst, omgeving, type Navigatie } from './context';
   import { algemeen, bekijkBij, beschrevenDoor, bewaakInvoer, samen, veldId } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
-  import { KANAAL, OORDELEN, VERWACHTING } from './labels';
+  import { KANAAL, OORDELEN } from './labels';
   import { laadBij } from './laden.svelte';
   import Lijstkeuze from './Lijstkeuze.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
@@ -23,6 +23,7 @@
   import Tekstveld from './Tekstveld.svelte';
   import VeldMeldingen from './VeldMeldingen.svelte';
   import Verwijderen from './Verwijderen.svelte';
+  import TestgevalRegels from './TestgevalRegels.svelte';
   import Verwijzingen from './Verwijzingen.svelte';
   import Zin from './Zin.svelte';
 
@@ -69,6 +70,8 @@
   $effect(() => {
     void laad(true);
   });
+  // The outcomes of the test cases follow every test run (DM-048).
+  $effect(() => o.opTestRun(() => void laad(false)));
 
   /** Only the fields that belong to the chosen datatype (PSA 4.1). */
   function schoon(v: AttribuutInvoer): AttribuutInvoer {
@@ -295,15 +298,7 @@
         <Verwijzingen lijst={attribuut.gelezenDoor} leeg="Geen." />
 
         <h3>Testgevallen</h3>
-        {#if attribuut.testgevallen.length}
-          <ul class="kaal">
-            {#each attribuut.testgevallen as t (t.testgeval.id)}
-              <li><Verwijzingen lijst={[t.testgeval]} /> {VERWACHTING[t.verwachting]}: {t.uitkomst}</li>
-            {/each}
-          </ul>
-        {:else}
-          <p>Geen.</p>
-        {/if}
+        <TestgevalRegels regels={attribuut.testgevallen} leeg="Geen." />
         {#if attribuut.meldingen.some((m) => m.oordeel === 'Blokkade')}<p><OordeelLabel oordeel="Blokkade" /> Dit attribuut houdt de export tegen.</p>{/if}
       </div>
     {/if}

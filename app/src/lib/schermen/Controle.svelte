@@ -12,13 +12,27 @@
   type Bron = Pick<Diensten, 'controleer' | 'afhankelijkheden' | 'samenvattingAfhankelijkheden' | 'lijstTestgevallen' | 'laatsteTestRun' | 'draaiTestgevallen' | 'opWijziging'>;
   type Tab = 'meldingen' | 'afhankelijkheden' | 'testuitkomsten';
 
-  let { diensten, gaNaar, start = 'meldingen' }: { diensten: Bron; gaNaar?: (plek: Plek) => void; start?: Tab } = $props();
+  let {
+    diensten,
+    gaNaar,
+    start = 'meldingen',
+    opTestRun,
+  }: { diensten: Bron; gaNaar?: (plek: Plek) => void; start?: Tab; opTestRun?: (luisteraar: () => void) => () => void } = $props();
 
   const id = $props.id();
   const opWijziging: Diensten['opWijziging'] = (l) => diensten.opWijziging(l);
   const controle = laadBij(opWijziging, () => diensten.controleer());
   const afhankelijk = laadBij(opWijziging, async () => ({ lijst: await diensten.afhankelijkheden(), samenvatting: await diensten.samenvattingAfhankelijkheden() }));
-  const testen = laadBij(opWijziging, async () => ({ groepen: await diensten.lijstTestgevallen(), run: await diensten.laatsteTestRun() }));
+  // A run from the header shows here too (DM-048).
+  const naWijzigingOfTest = (l: () => void) => {
+    const a = diensten.opWijziging(l);
+    const b = opTestRun?.(l);
+    return () => {
+      a();
+      b?.();
+    };
+  };
+  const testen = laadBij(naWijzigingOfTest, async () => ({ groepen: await diensten.lijstTestgevallen(), run: await diensten.laatsteTestRun() }));
 
   const TABS: { tab: Tab; naam: string }[] = [
     { tab: 'meldingen', naam: 'Meldingen' },
