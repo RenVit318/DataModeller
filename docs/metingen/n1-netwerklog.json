@@ -1,0 +1,32 @@
+[
+  {
+    "fase": "laden",
+    "url": "http://127.0.0.1:4173/",
+    "soort": "document"
+  },
+  {
+    "fase": "laden",
+    "url": "http://127.0.0.1:4173/assets/index-G-dhdxsa.js",
+    "soort": "script"
+  },
+  {
+    "fase": "laden",
+    "url": "http://127.0.0.1:4173/assets/index-DbovyE5f.css",
+    "soort": "stylesheet"
+  },
+  {
+    "fase": "herladen",
+    "url": "http://127.0.0.1:4173/",
+    "soort": "document"
+  },
+  {
+    "fase": "herladen",
+    "url": "http://127.0.0.1:4173/assets/index-G-dhdxsa.js",
+    "soort": "script"
+  },
+  {
+    "fase": "herladen",
+    "url": "http://127.0.0.1:4173/assets/index-DbovyE5f.css",
+    "soort": "stylesheet"
+  }
+]
