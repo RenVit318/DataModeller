@@ -448,6 +448,10 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
         if (!k.data.has(iriPad(invoer.testgegevens))) {
           meldingen.push(formMelding('testgeval-testgegevens', plek, 'testgegevens', 'Kies de testgegevens.'));
         }
+        // DM-086: an expected outcome is about one node; without it the test case cannot pass.
+        if (invoer.verwachting.soort === 'uitkomst' && !invoer.verwachting.knoop) {
+          meldingen.push(formMelding('testgeval-knoop', plek, 'verwachting-knoop', 'Kies bij welk gegeven de uitkomst hoort.'));
+        }
         return { zin: zinTestgeval(k, invoer), meldingen };
       }),
     maakTestgeval: wijzig(w.maakTestgeval),

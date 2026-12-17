@@ -89,6 +89,9 @@ describe('zinnen bij bekijk* (bevinding 1, PSA 8.1)', () => {
     expect((await d.bekijkTestgeval(testgeval.invoer, testgeval.id)).zin).toBe(testgeval.zin);
     const leeg = await d.bekijkTestgeval({ naam: '', onderwerp: '', testgegevens: '', verwachting: { soort: 'slaagt' }, toelichting: '' });
     expect(leeg.zin).toBe('Met nog te kiezen testgegevens geeft het nog te kiezen onderwerp geen melding.');
+    // DM-086: an expected outcome without its node gets a message at "Bij gegeven".
+    const zonderKnoop = await d.bekijkTestgeval({ naam: '', onderwerp: '', testgegevens: '', verwachting: { soort: 'uitkomst', knoop: '', waarde: '300', tolerantie: '0' }, toelichting: '' });
+    expect(zonderKnoop.meldingen.filter((m) => m.plek.veld === 'verwachting-knoop').map((m) => m.tekstBijVeld)).toEqual(['Kies bij welk gegeven de uitkomst hoort.']);
 
     // After saving, read and preview agree.
     await d.wijzigStroom(stroom.id, anders);
