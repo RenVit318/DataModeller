@@ -213,9 +213,9 @@ Een kwaliteitseis is een SHACL property shape die ook een `dqv:Metric` is. Hij h
 
 | Onderdeel | Betekenis | Vastgelegd met |
 | --- | --- | --- |
-| Getoetst attribuut | Het attribuut waarover de eis gaat; precies één per eis; altijd een attribuut met input | `sh:path` |
+| Getoetst attribuut | Het attribuut waarover de eis gaat; precies één per eis; altijd een attribuut met input. Bij een eis over de hele levering is dit de verwijzing van de levering naar haar records (paragraaf 4.5) | `sh:path` |
 | Soort controle met parameters | Wat er getoetst wordt | De SHACL-constraint en zijn parameters, zoals `sh:minInclusive 1`, of een `sh:sparql`-constraint |
-| Gebruikte attributen | Attributen waarvan de waarde nodig is voor de toets; nul of meer | Afgeleid uit de SPARQL van de constraint |
+| Gebruikte attributen | Attributen waarvan de waarde nodig is voor de toets; nul of meer. Bij een eis over de hele levering ook het attribuut van de records dat geteld wordt | Afgeleid uit de SPARQL van de constraint |
 | Dimensie | Een NORA-kwaliteitsattribuut | `dqv:inDimension` |
 | Oordeel | Wat er gebeurt als de controle faalt | `sh:severity` |
 | Naam, doel en melding | In eigen woorden | `sh:name`, `dct:description`, `sh:message` |
@@ -274,6 +274,7 @@ NORA noemt het niveau onder de kwaliteitsdimensies "kwaliteitsattributen". In de
 | Externe beoordeling | Constraint in de shapes van de externe stroom | Plausibiliteit | Ja | Ja |
 | Uniciteitscontrole (binnen één bericht) | `sh:sparql` | Identificeerbaarheid | Nee | Ja |
 | Verwijzingscontrole | `sh:class` en `sh:sparql` | Consistentie | Nee | Ja |
+| Aandeel ingevuld (over de hele levering) | `sh:sparql` op de verwijzing van de levering naar haar records, met een telling | Compleetheid | Ja | Ja |
 | Controlegetalcontrole | | | Nee | Later: vraagt een vaste lijst rekenmethoden |
 | Actualiteitscontrole | | | Nee | Later: vraagt een afspraak over "nu" |
 | Herkomstcontrole | | | Nee | Later: vraagt een uitgewerkte bronspecificatie |
@@ -288,7 +289,12 @@ NORA noemt het niveau onder de kwaliteitsdimensies "kwaliteitsattributen". In de
 | Waarschuwing | Mogelijk fout, nakijken | `sh:Warning` |
 | Blokkade | Fout, bericht wordt niet verwerkt | `sh:Violation` |
 
-**Meting.** De uitkomst van de controle is een SHACL-validatierapport: per fout een resultaat met knoop (`sh:focusNode`), attribuut (`sh:resultPath`), waarde (`sh:value`, waar van toepassing), oordeel en de eis (`sh:sourceShape`). Wie per eis en per knoop een meting wil vastleggen, maakt er een `dqv:QualityMeasurement` van met `dqv:isMeasurementOf` naar de eis, `dqv:computedOn` naar de knoop en `dqv:value` waar of onwaar. Een meting zonder waarde is **niet vastgesteld**: dat geldt voor een eis die zelf geen resultaat geeft en via `dct:requires` steunt op een eis die voor dezelfde knoop faalde of daar zelf niet vastgesteld is (paragraaf 4.7). Controles op het niveau van een heel bericht (zoals een totaal aantal knopen) komen later.
+**Meting.** De uitkomst van de controle is een SHACL-validatierapport: per fout een resultaat met knoop (`sh:focusNode`), attribuut (`sh:resultPath`), waarde (`sh:value`, waar van toepassing), oordeel en de eis (`sh:sourceShape`). Wie per eis en per knoop een meting wil vastleggen, maakt er een `dqv:QualityMeasurement` van met `dqv:isMeasurementOf` naar de eis, `dqv:computedOn` naar de knoop en `dqv:value` waar of onwaar. Een meting zonder waarde is **niet vastgesteld**: dat geldt voor een eis die zelf geen resultaat geeft en via `dct:requires` steunt op een eis die voor dezelfde knoop faalde of daar zelf niet vastgesteld is (paragraaf 4.7).
+
+**Eisen over de hele levering.** De meeste eisen gaan over één knoop. Een eis kan ook gaan over een levering als geheel. Daarvoor heeft het bericht een knoop die de levering zelf is en met een verwijzing (paragraaf 4.1) naar al haar records wijst, zoals een Diertransport naar zijn dieren, of een Levering naar de melkveebedrijven. Zo'n eis staat op die verwijzing als getoetst attribuut, telt over de records waarnaar ze wijst, en geeft bij een afwijking één melding bij de levering. Het attribuut van de records dat geteld wordt, is een gebruikt attribuut (paragraaf 4.3). Heeft een bericht geen knoop voor de levering, dan hoort die bij de omzetting naar RDF (paragraaf 4.8).
+
+- **Aandeel ingevuld** is de eerste soort: een attribuut van de records is bij ten minste een afgesproken percentage van de records ingevuld. Ingevuld betekent dat er een waarde staat; of die waarde goed is, toetsen de definitie en de andere eisen van dat attribuut. Een levering zonder records voldoet. Een minimum aantal records is een gewone eis op de verwijzing, met `sh:minCount`.
+- Andere eisen over de hele levering, zoals uniek binnen de levering of een totaal, volgen hetzelfde patroon en komen in de catalogus als ze nodig zijn.
 
 **Beschrijving.** Elke eis heeft naast de formele regel een naam (`sh:name`), een doel (`dct:description`) en een melding bij falen (`sh:message`). De app leest de formele regel terug als zin en zet die ernaast; de gebruiker bevestigt dat beide hetzelfde zeggen.
 
@@ -324,6 +330,7 @@ De gebruiker kiest geen volgorde. De app leidt de afhankelijkheden af uit wat el
 
 - Een afleidingsregel krijgt `sh:condition` naar de Blokkade-eisen en Blokkade-definities van de attributen die hij leest. Leest hij een berekend attribuut, dan krijgt hij een hogere `sh:order` dan de regel die dat attribuut berekent.
 - Een eis krijgt `dct:requires` naar de Blokkade-eisen en Blokkade-definities van de attributen die hij gebruikt, behalve die van het attribuut dat hij zelf toetst. Gebruikt hij een berekend attribuut, dan erft hij alle condities van de regel die het berekent, ook die op zijn eigen attribuut.
+- Een eis over de hele levering krijgt geen `dct:requires` naar de eisen van het attribuut dat hij telt. Hij telt alleen of er een waarde staat, en die eisen gelden voor de records, niet voor de levering.
 
 SHACL-validatie zelf heeft geen volgorde. De volgorde zit dus alleen in de regels, en "niet vastgesteld" wordt na de validatie afgeleid uit het rapport en `dct:requires`. Die afleiding werkt door langs `dct:requires`: steunt eis C op eis A, en is A bij een knoop niet vastgesteld omdat A op een gefaalde eis B steunt, dan is ook C daar niet vastgesteld. Een eis die zelf een resultaat geeft, is gefaald, niet onvastgesteld. Een kringloop tussen regels blokkeert de export.
 
@@ -542,6 +549,8 @@ De rol staat ook als label op het scherm van het attribuut, met dezelfde uitleg.
 6. **Afgeleid** (alleen te lezen): gebruikte attributen, voorliggende eisen, en of de eis met het bericht of extern wordt uitgevoerd, elk met de reden.
 7. **Testgevallen** van deze eis, met de knop Testgeval toevoegen en een waarschuwing zolang een geslaagd of gefaald testgeval ontbreekt.
 
+Bij een eis over de hele levering (paragraaf 4.5) kiest de gebruiker het attribuut van de records en het percentage. De app vult de verwijzing van de levering naar die records in als getoetst attribuut; zijn er meer verwijzingen naar dezelfde gegevensverzameling, dan kiest de gebruiker welke.
+
 **Afleidingsregel.** Het berekende attribuut, de formule in rekenmachine-notatie en de teruggelezen zin. Tijdens het typen vult de app variabelenamen aan en meldt hij direct onbekende namen, syntaxfouten en verschillen in eenheid (F15). De voorwaarden waaronder de regel draait en de volgorde staan als afgeleide gegevens onder het formulier.
 
 **Voorbeeld van een teruggelezen zin** (Gewicht per dier plausibel): "Als het gemiddeld gewicht per dier hoger is dan 1000 kg, krijgt het diertransport een waarschuwing: Het gemiddeld gewicht per dier is hoger dan 1000 kg. Deze eis wordt alleen vastgesteld als aantal dieren en totaalgewicht geen blokkade hebben." De sjablonen zelf zijn werk van DM-013.
@@ -625,6 +634,7 @@ Elk besluit heeft een afweging (waarom deze keuze, wat geven we op) en een toets
 | B31 | Aquo-kenmerken van een meetwaarde-attribuut met I-ADOPT op de `rdf:Property` (die daarmee ook een `iop:Variable` is), met Aquo-begrippen als waarden; waardebepalingsmethode met `dct:conformsTo`; meetperiode nog niet in het pakket *(nieuw)* | Een bestaand, gepubliceerd model voor precies deze opbouw (wat, waarin, welke bewerking), tegenover een extra standaard naast QUDT en een tweede type op de `rdf:Property` | Elk attribuut met een Aquo-kenmerk is een `iop:Variable`; elke waarde van een `iop:`-eigenschap is een IRI van een Aquo-begrip; het pakket bevat geen `dm:`-termen |
 | B32 | De NORA-dimensies en -kwaliteitsattributen hebben de IRI's die NORA zelf publiceert; de app levert ze als configuratie met `dqv:Category` en `dqv:Dimension` *(nieuw)* | Wie het pakket leest, komt bij de bron uit, tegenover afhankelijkheid van de manier waarop NORA publiceert | Elke `dqv:inDimension` in het pakket verwijst naar een IRI uit de NORA-configuratie van de app |
 | B33 | Geen `dprod:DataProduct` in de PoC en versie 1; het dataproduct blijft een `dcat:Dataset` (B23) *(nieuw)* | DPROD is in bèta en zijn ports zijn toegangsdiensten, geen stromen; later toevoegen breekt niets, tegenover geen aansluiting op catalogi die DPROD verwachten | Het pakket bevat geen IRI's in `https://ekgf.github.io/dprod/` |
+| B34 | Een eis over de hele levering is een eis op de verwijzing van de levering naar haar records, met `sh:sparql` die over die records telt; de eerste soort is Aandeel ingevuld *(nieuw)* | Alleen SHACL Core en SHACL-SPARQL, geen nieuwe term, en één melding per levering in plaats van één per record, tegenover de eis dat het bericht een knoop voor de levering heeft | Testgevallen onder, op en boven het percentage en met een lege levering geven in de app en in `tools/conformiteit.py` dezelfde uitkomst |
 
 ## 10. Risico's
 

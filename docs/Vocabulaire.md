@@ -69,6 +69,7 @@ Niet gebruiken: `http://qudt.org/vocab/currency/` (`cur:`), dat QUDT heeft verva
 | Consistentiecontrole | `sh:sparql` volgens het sjabloon hieronder, met de voorwaarde vertaald naar SPARQL | De variabelen in de voorwaarde, behalve het getoetste attribuut |
 | Referentiecontrole | `sh:sparql` dat faalt als de opgevraagde waarde ontbreekt of onwaar is | Het attribuut uit de externe stroom |
 | Externe beoordeling | Een constraint op het attribuut uit de externe stroom (bijvoorbeeld `sh:in`) | Het attribuut uit de externe stroom |
+| Aandeel ingevuld | `sh:sparql` volgens het sjabloon hieronder, op de verwijzing van de levering naar haar records (PSA 4.5) | Het getelde attribuut van de records |
 
 **Sjabloon Consistentiecontrole.** De app bindt elk gebruikt attribuut aan een variabele met de variabelenaam, en zet de vertaalde voorwaarde in een `FILTER (!COALESCE( ... , false))`:
 
@@ -97,6 +98,24 @@ SELECT $this ?value WHERE {
 Het getoetste attribuut blijft buiten de kolom Gebruikte attributen: het is geen voorliggend attribuut (`dct:requires`, `sh:condition`) maar de waarde die de eis toetst.
 
 Ontbreekt een gebruikt attribuut, dan geeft de eis geen resultaat. Dat is gewenst: steunt de eis op een gefaalde eis, dan is hij niet vastgesteld (PSA 4.7); ontbreekt het attribuut om een andere reden, dan meldt de definitie van dat attribuut het als het verplicht is.
+
+**Sjabloon Aandeel ingevuld.** De eis staat op de verwijzing van de levering naar haar records (`sh:path`, hier `ex:bedrijf`) en hoort bij de shape van de levering. Voor "Emissie is bij ten minste 95% van de bedrijven in de levering ingevuld":
+
+```sparql
+SELECT (ROUND(SUM(?ingevuld) * 1000 / COUNT(?record)) / 10 AS ?value) WHERE {
+    $this $PATH ?record .
+    BIND (IF(EXISTS { ?record ex:emissie ?waarde }, 1, 0) AS ?ingevuld)
+}
+HAVING (SUM(?ingevuld) * 100 < 95 * COUNT(?record))
+```
+
+- `EXISTS` telt elk record één keer, ook als het attribuut meer dan één waarde heeft.
+- De toets vergelijkt aantallen (`SUM * 100 < 95 * COUNT`), zonder te delen. Zo is "precies 95%" voldaan in elke engine, zonder afronding.
+- `?value` is het gemeten percentage, afgerond op één decimaal. Dat komt als `sh:value` in het rapport en kan in de melding staan (`{?value}`). Door de afronding geven de app en de referentie-engine dezelfde waarde, ook bij een uitkomst als 1 van 3.
+- De vraag heeft geen `GROUP BY $this`. `$this` is vooraf gebonden aan één levering, dus er is één groep. De app bindt `$this` vooraf in Comunica, en Comunica weigert een vooraf gebonden variabele in `GROUP BY`.
+- Een levering zonder records geeft geen melding: de telling is 0 en de `HAVING` is niet waar.
+
+In de app is het getelde attribuut een gebruikt attribuut: de analyse telt naast patronen op `$this` ook patronen op de records die `$this $PATH ?record` bindt. Er komt geen `dct:requires` naar de eisen van het getelde attribuut (PSA 4.7).
 
 ### 3.2 Afleidingsregel
 
