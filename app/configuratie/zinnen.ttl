@@ -237,7 +237,7 @@ zin:verwachting-uitkomst
 zin:resultaat
     rdfs:label "Zin bij een melding van een eis of definitie op gegevens"@nl ;
     rdfs:comment """Waarden: oordeel (Blokkade, Waarschuwing of Informatie), gegevensverzameling, knoop
-(naam van de knoop, zoals t1), attribuut, waarde (kan leeg zijn), tekst (de melding van de eis, of een
+(nummer van de knoop, zoals 1 voor t1; DM-084), attribuut, waarde (kan leeg zijn), tekst (de melding van de eis, of een
 zin:definitie-... bij een definitie), nietTeBerekenen (ja als een voorwaarde niet uit te rekenen was,
 zoals bij delen door nul: DM-029)."""@nl ;
     rdf:value "{{oordeel}} bij {{gegevensverzameling}} {{knoop}}{{#waarde}} ({{attribuut}} is {{waarde}}){{/waarde}}: {{tekst}}{{#nietTeBerekenen}} De voorwaarde was niet uit te rekenen, bijvoorbeeld door delen door nul, en telt daarom als niet voldaan.{{/nietTeBerekenen}}" .

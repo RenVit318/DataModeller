@@ -48,7 +48,7 @@ test('tolerantie 0,0005 blijft 0,0005 na Opslaan, in veld en zin (DM-073)', asyn
   // Read back from the saved package: the same numbers, not 0,0004999999999881766.
   await expect(veld(page, 'Tolerantie')).toHaveValue('0,0005');
   await expect(veld(page, 'Verwachte uitkomst')).toHaveValue('300');
-  await expect(werkvlak(page).getByText(/de uitkomst 300 kg, met een marge van 0,0005 kg\./).first()).toBeVisible();
+  await expect(werkvlak(page).getByText(/voor Diertransport 4 de uitkomst 300 kg, met een marge van 0,0005 kg\./).first()).toBeVisible();
   if (SCHERMAFDRUKKEN) await page.screenshot({ path: `${SCHERMAFDRUKKEN}/dm-073-tolerantie.png`, fullPage: true });
 
   await page.getByRole('banner').getByRole('button', { name: 'Testen', exact: true }).click();

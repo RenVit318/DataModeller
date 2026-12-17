@@ -4,7 +4,7 @@
 // the test data form have a fixed order, whatever the order in the store.
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { type Bestanden, type Dienstenlaag, maakDiensten } from '../../src/lib/diensten';
+import { type Bestanden, type Dienstenlaag, maakDiensten, specificatieVan } from '../../src/lib/diensten';
 import { leesMap } from '../bestanden';
 import { bouwVoorbeeld, ex } from './diertransport';
 
@@ -47,11 +47,11 @@ describe('zinnen bij lezen (bevinding 1)', () => {
     expect(zinnen).toHaveLength(9);
     expect(zinnen.every((z) => z.startsWith('Met de testgegevens '))).toBe(true);
     expect(zinnen).toContain('Met de testgegevens ‘Transport 25 dieren’ geeft de eis ‘Aantal dieren binnen bereik’ geen melding.');
-    expect(zinnen).toContain('Met de testgegevens ‘Transport 0 dieren’ geeft de eis ‘Aantal dieren binnen bereik’ een melding bij t2.');
+    expect(zinnen).toContain('Met de testgegevens ‘Transport 0 dieren’ geeft de eis ‘Aantal dieren binnen bereik’ een melding bij Diertransport 2.');
     expect(zinnen).toContain(
       'Met de testgegevens ‘Transport 600 dieren’ wordt de eis ‘Gewicht per dier plausibel’ niet vastgesteld, omdat de eis ‘Aantal dieren binnen bereik’ een blokkade geeft.',
     );
-    expect(zinnen).toContain('Met de testgegevens ‘Transport 4 dieren 1200 kg’ berekent de afleidingsregel ‘Gemiddeld gewicht per dier’ voor t4 de uitkomst 300 kg.');
+    expect(zinnen).toContain('Met de testgegevens ‘Transport 4 dieren 1200 kg’ berekent de afleidingsregel ‘Gemiddeld gewicht per dier’ voor Diertransport 4 de uitkomst 300 kg.');
   });
 });
 
@@ -142,5 +142,18 @@ describe('volgorde in testgegevensFormulier (bevinding 4)', () => {
     const totaal = await d.leesAttribuut(ids.totaal);
     await d.wijzigAttribuut(ids.totaal, { ...totaal.invoer, definitie: `${totaal.invoer.definitie} ` });
     expect(await volgorde(d, ids.eisAantal)).toEqual(VERWACHT);
+  });
+});
+
+describe('knoopnamen in gewone taal (DM-084)', () => {
+  it('noemt een opgeslagen knoop naar zijn gegevensverzameling en een nieuwe naar het begin van zijn naam', async () => {
+    const d = await geopend();
+    const s = specificatieVan(d);
+    if (!s) throw new Error('geen specificatie');
+    expect(s.knoopNaam('t4')).toBe('Diertransport 4');
+    expect(s.knoopNaam('d5')).toBe('Dier 5');
+    expect(s.knoopNaam(`${s.namespace}t2`)).toBe('Diertransport 2');
+    expect(s.knoopNaam('t9')).toBe('Diertransport 9');
+    expect(s.knoopNaam('x')).toBe('x');
   });
 });

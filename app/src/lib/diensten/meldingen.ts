@@ -270,7 +270,7 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
       uit.push({
         sleutel: sleutelVan('verwachting-leeg', lokaleNaam(x.iri), lokaleNaam(m.eis), m.knoop),
         oordeel: 'Blokkade',
-        tekst: `${s.naam(m.eis)} geeft bij ${m.knoop} geen melding in deze testgegevens. Pas de verwachting of de testgegevens aan.`,
+        tekst: `${s.naam(m.eis)} geeft bij ${s.knoopNaam(m.knoop)} geen melding in deze testgegevens. Pas de verwachting of de testgegevens aan.`,
         over: x.iri,
         veld: 'verwachting',
         blokkeertExport: true,
