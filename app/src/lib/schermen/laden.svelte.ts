@@ -1,5 +1,5 @@
 // Loads what a screen shows and loads it again after every change (API 1 point 8).
-import { isDienstFout, type Diensten } from '../diensten';
+import { isDienstFout } from '../diensten';
 
 export interface Geladen<T> {
   readonly waarde: T | null;
@@ -9,7 +9,7 @@ export interface Geladen<T> {
 }
 
 /** Call from a component's script: the subscription ends with the component. */
-export function laadBij<T>(opWijziging: Diensten['opWijziging'], laad: () => Promise<T>): Geladen<T> {
+export function laadBij<T>(opWijziging: (luisteraar: () => void) => () => void, laad: () => Promise<T>): Geladen<T> {
   let waarde = $state<T | null>(null);
   let fout = $state<string | null>(null);
   let bezig = $state(true);

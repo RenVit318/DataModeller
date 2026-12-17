@@ -6,7 +6,7 @@
 <script lang="ts">
   import type { Id, Keuze, Melding, Testgeval, TestFormulier, TestgegevensInvoer, TestgevalInvoer, VerwachteMelding, Verwachting } from '../diensten';
   import ConceptMelding from './ConceptMelding.svelte';
-  import { foutTekst, omgeving, type Navigatie } from './context';
+  import { foutTekst, naWijzigingOfTestRun, omgeving, type Navigatie } from './context';
   import { algemeen, bekijkBij, bewaakInvoer, samen, veldId } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
   import { UITKOMST_ICOON, VERWACHTING } from './labels';
@@ -35,7 +35,7 @@
   const vooraf = plek.nieuw?.vooraf ?? {};
 
   const groepen = laadBij(
-    (l) => d.opWijziging(l),
+    naWijzigingOfTestRun(o),
     () => d.lijstTestgevallen(),
   );
   const onderwerpen = laadBij(
@@ -66,6 +66,8 @@
   $effect(() => {
     void laad(true);
   });
+  // The outcomes of the test cases follow every test run (DM-048).
+  $effect(() => o.opTestRun(() => void laad(false)));
   const voorbeeld = bekijkBij(
     () => invoer,
     (v) => d.bekijkTestgeval(v, id),

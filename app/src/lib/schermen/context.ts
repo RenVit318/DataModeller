@@ -45,6 +45,8 @@ export interface Omgeving {
   bewaak(b: Bewaking): () => void;
   /** Drafts of the forms of the open specification (DM-064). */
   concepten: Concepten;
+  /** Calls `luisteraar` after every test run (DM-048). Returns the unsubscribe. */
+  opTestRun(luisteraar: () => void): () => void;
 }
 
 /** An open form whose input must not be lost without the user choosing so (DM-046). */
@@ -63,6 +65,18 @@ const SLEUTEL = Symbol('datamodeller');
 
 export const zetOmgeving = (o: Omgeving): Omgeving => setContext(SLEUTEL, o);
 export const omgeving = (): Omgeving => getContext<Omgeving>(SLEUTEL);
+
+/** For `laadBij`: load again after every change and after every test run (DM-048). */
+export const naWijzigingOfTestRun =
+  (o: Omgeving) =>
+  (luisteraar: () => void): (() => void) => {
+    const a = o.diensten.opWijziging(luisteraar);
+    const b = o.opTestRun(luisteraar);
+    return () => {
+      a();
+      b();
+    };
+  };
 
 /** The screen on which a part is edited. */
 export const SCHERM_VAN: Record<Onderdeel, Scherm> = {

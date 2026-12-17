@@ -140,3 +140,32 @@ describe('verwachting Niet vastgesteld volgt dct:requires (PSA 4.6, 4.7)', () =>
     expect((await d.draaiTestgevallen()).geslaagd).toBe(9);
   });
 });
+
+describe('uitkomsten overal gelijk (DM-048)', () => {
+  it('leesAttribuut, leesEis en leesAfleidingsregel tonen de uitkomst van de laatste run, zoals lijstTestgevallen', async () => {
+    const d = await geopend();
+    const voor = await d.leesEis(ex('eis-aantal-dieren'));
+    expect(voor.testgevallen.length).toBeGreaterThan(0);
+    expect(voor.testgevallen.every((t) => t.uitkomst === 'Niet gedraaid')).toBe(true);
+
+    await d.draaiTestgevallen();
+    const lijst = new Map((await d.lijstTestgevallen()).flatMap((g) => g.testgevallen.map((t) => [t.testgeval.id, t] as const)));
+    const delen = [
+      await d.leesAttribuut(ex('aantal_dieren')),
+      await d.leesEis(ex('eis-aantal-dieren')),
+      await d.leesAfleidingsregel(ex('afl-gemiddeld-gewicht')),
+    ];
+    for (const deel of delen) {
+      expect(deel.testgevallen.length).toBeGreaterThan(0);
+      for (const t of deel.testgevallen) {
+        expect(t.uitkomst).toBe('Geslaagd');
+        expect(t).toEqual(lijst.get(t.testgeval.id));
+      }
+    }
+
+    // After a change the outcome stays, marked as from before the change.
+    await d.wijzigAfspraak({ ...(await d.leesAfspraak()).invoer, pakketTitel: 'Anders' });
+    const daarna = await d.leesEis(ex('eis-aantal-dieren'));
+    expect(daarna.testgevallen.every((t) => t.uitkomst === 'Geslaagd' && t.verouderd)).toBe(true);
+  });
+});
