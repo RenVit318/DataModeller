@@ -16,7 +16,7 @@ ex:pakket-specificatie-emissie-kpi-melkvee
     dcat:version "1.0.0" ;
     dct:creator ex:Datamodelleur ;
     dct:hasPart <model.ttl> , <shapes-extern.ttl> , <shapes-output.ttl> , <shapes.ttl> , <tests/manifest.ttl> ;
-    dct:issued "2026-12-16"^^xsd:date .
+    dct:issued "2026-12-17"^^xsd:date .
 
 ex:gdo-specificatie-emissie-kpi-melkvee
     a odrl:Agreement ;
