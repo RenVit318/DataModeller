@@ -131,9 +131,15 @@ interface TestgevalInfo {
 export interface Geheugen {
   /** Test case -> chosen results that gave no result in the test data (API 3.8): blocks the export. */
   ontbrekend: Map<string, VerwachteMelding[]>;
+  /**
+   * Attributes saved as Hoeveelheid with neither quantity kind nor unit (DM-067): the package
+   * cannot tell them from a Decimaal getal, so the datatype is kept here and the attribute
+   * gets a message at Eenheid.
+   */
+  hoeveelheden: Set<string>;
 }
 
-const leegGeheugen = (): Geheugen => ({ ontbrekend: new Map() });
+const leegGeheugen = (): Geheugen => ({ ontbrekend: new Map(), hoeveelheden: new Set() });
 
 /** The stores of a specification, to start an empty one or copy one (`bekijk*`). */
 export interface Bron {
@@ -253,7 +259,7 @@ export class Specificatie {
         data: new Map([...this.data].map(([p, s]) => [p, kopieStore(s)])),
         zonderWerkbestand: this.zonderWerkbestand,
         namespace: this.namespace,
-        geheugen: { ontbrekend: new Map(this.geheugen.ontbrekend) },
+        geheugen: { ontbrekend: new Map(this.geheugen.ontbrekend), hoeveelheden: new Set(this.geheugen.hoeveelheden) },
       },
       undefined,
       this.catalogus,
@@ -756,7 +762,7 @@ export class Specificatie {
     if (heeftLijst) code = 'waardelijst';
     else if (klasse) code = 'verwijzing';
     else if (grootheid === 'http://qudt.org/vocab/quantitykind/Currency') code = 'bedrag';
-    else if (eenheid || grootheid) code = 'hoeveelheid';
+    else if (eenheid || grootheid || this.geheugen.hoeveelheden.has(id)) code = 'hoeveelheid';
     else code = DATATYPEN[datatype ?? ''] ?? 'tekst';
 
     const invoer: AttribuutInvoer = {

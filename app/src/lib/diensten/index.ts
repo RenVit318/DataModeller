@@ -7,7 +7,7 @@
 // choice lists (grootheden, eenheden, waardelijsten, dimensies) from the app configuration;
 // the NORA dimensions there are the full framework with NORA's IRIs (DM-025, ADR 0013).
 import { FUNCTIENAMEN } from '../kern/formule';
-import { alsSoortControle, type CatalogusSoort, leesCatalogus } from './catalogus';
+import { alsSoortControle, leesCatalogus } from './catalogus';
 import { blokkadeTekst, exportBlokkades, exportStatus, testBlokkades, versieBlokkade } from './export';
 import { dienstFout } from './fout';
 import { genereerPakket } from './genereren';
@@ -17,6 +17,7 @@ import { bepaalMeldingen, eigenMeldingen, parameterMeldingen, telTekst } from '.
 import { momentopname } from './momentopname';
 import { type Opslag, standaardOpslag } from './opslag';
 import { bewaarOpSchijf, leesBestanden } from './schijf';
+import { past } from './soortpast';
 import { getypt, slug, zet } from './schrijven';
 import { DataFactory } from 'n3';
 import { lokaleNaam, Specificatie } from './specificatie';
@@ -37,6 +38,7 @@ import type {
   Opgeslagen,
   TestFormulier,
   TestgevalGroep,
+  TestgevalRegel,
   TestRun,
   TestVeld,
   Verwijzing,
@@ -136,14 +138,13 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
   const metStand = (run: TestRun | null): TestRun | null =>
     run && { ...run, verouderd: run.versie !== versie, uitkomsten: run.uitkomsten.map((u) => ({ ...u, verschil: [...u.verschil] })) };
   const uitkomstVan = (id: string) => laatsteRun?.uitkomsten.find((u) => u.testgeval.id === id) ?? null;
-  const metUitkomsten = (groepen: TestgevalGroep[]): TestgevalGroep[] =>
-    groepen.map((g) => ({
-      ...g,
-      testgevallen: g.testgevallen.map((r) => {
-        const u = uitkomstVan(r.testgeval.id);
-        return u ? { ...r, uitkomst: u.uitkomst, verouderd: laatsteRun?.versie !== versie } : r;
-      }),
-    }));
+  const metUitkomst = (r: TestgevalRegel): TestgevalRegel => {
+    const u = uitkomstVan(r.testgeval.id);
+    return u ? { ...r, uitkomst: u.uitkomst, verouderd: laatsteRun?.versie !== versie } : r;
+  };
+  const metUitkomsten = (groepen: TestgevalGroep[]): TestgevalGroep[] => groepen.map((g) => ({ ...g, testgevallen: g.testgevallen.map(metUitkomst) }));
+  // DM-048: every part that lists its test cases shows the outcome of the last run, as the list does.
+  const metRegels = <T extends { testgevallen: TestgevalRegel[] }>(x: T): T => ({ ...x, testgevallen: x.testgevallen.map(metUitkomst) });
   // Every function is asynchronous (API 1 point 4), also when the work is not.
   const lees =
     <A extends unknown[], R>(f: (s: Specificatie, ...a: A) => R) =>
@@ -344,7 +345,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
       return lijsten;
     },
     attributen: lees((s, filter: { metInput?: boolean }) => s.lijstAttributen(filter.metInput)),
-    leesAttribuut: lees((s, id: string) => s.leesAttribuut(id)),
+    leesAttribuut: lees((s, id: string) => metRegels(s.leesAttribuut(id))),
     bekijkAttribuut: (invoer, id) =>
       bekijk(`attribuut ${id ?? ''}`, (k) => {
         const variabelenaam = id ? lokaleNaam(id) : w.variabelenaamVoor(k, invoer.naam);
@@ -384,7 +385,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
       return (getoetstAttribuut ? kinds.filter((k) => past(huidig(), getoetstAttribuut, k)) : kinds).map(alsSoortControle);
     },
     lijstEisen: lees((s) => s.lijstEisen()),
-    leesEis: lees((s, id: string) => s.leesEis(id)),
+    leesEis: lees((s, id: string) => metRegels(s.leesEis(id))),
     bekijkEis: (invoer, id) =>
       bekijk(`eis ${id ?? ''}`, async (k) => {
         const g = id ? w.wijzigEis(k, id, invoer) : w.maakEis(k, invoer);
@@ -406,7 +407,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
 
     // 3.7 ------------------------------------------------------------------------------------
     lijstAfleidingsregels: lees((s) => s.lijstAfleidingsregels()),
-    leesAfleidingsregel: lees((s, id: string) => s.leesAfleidingsregel(id)),
+    leesAfleidingsregel: lees((s, id: string) => metRegels(s.leesAfleidingsregel(id))),
     bekijkAfleidingsregel: (invoer, id) =>
       bekijk(`afleidingsregel ${id ?? ''}`, (k) => {
         const g = id ? w.wijzigAfleidingsregel(k, id, invoer) : w.maakAfleidingsregel(k, invoer);
@@ -563,21 +564,6 @@ function vulAan(s: Specificatie, tekst: string, cursor: number): Aanvulling[] {
   }
   if ('pi'.startsWith(begin)) uit.push({ invoegen: 'pi', naam: 'pi', uitleg: 'Het getal pi.', vanaf, tot });
   return uit;
-}
-
-/**
- * Whether a kind of check fits the tested attribute (ADR 0004, dm:stroomtype). A kind runs
- * on the stream named by its stream types. Most test an attribute of that stream itself
- * (Bericht kinds, Externe beoordeling). A kind that reads an attribute of an external stream
- * (a parameter for an attribute, such as the requested yes/no of a Referentiecontrole) tests
- * a value from the message against that stream: it fits an attribute that comes in through a
- * message, when the specification has such an external stream (DM-055).
- */
-function past(s: Specificatie, attribuut: Id, k: CatalogusSoort): boolean {
-  const kanalen = new Set(s.attributen.get(attribuut)?.input.map((x) => x.kanaal ?? 'Bericht') ?? []);
-  const leestExtern = !k.stroomtypen.includes('Bericht') && k.parameters.some((p) => p.soort === 'attribuut');
-  if (!leestExtern) return k.stroomtypen.some((st) => kanalen.has(st));
-  return kanalen.has('Bericht') && s.stromen.some((x) => x.kanaal !== null && k.stroomtypen.includes(x.kanaal));
 }
 
 /** The form per node for test data (API 3.8, PSA 8.6). */

@@ -402,7 +402,7 @@ export interface Attribuut {
 
 | Functie | Invoer | Uitvoer | Scherm | Bouw |
 | --- | --- | --- | --- | --- |
-| `soortenControle` | `getoetstAttribuut?: Id` (alleen de soorten die bij dat attribuut passen) | `SoortControle[]` | Eis: keuzelijst Soort controle | Diensten (catalogus DM-004) |
+| `soortenControle` | `getoetstAttribuut?: Id` (alleen de soorten die bij dat attribuut passen: naar zijn stroom en zijn datatype, DM-074) | `SoortControle[]` | Eis: keuzelijst Soort controle | Diensten (catalogus DM-004) |
 | `dimensies` | — | `DimensieGroep[]` | Eis: keuzelijst dimensie (F2); Kwaliteit: knoppen | Diensten (O1) |
 | `voorbereideEisen` | — | `VoorbereideEis[]` | Kwaliteit: voorbeelden per kwaliteitsattribuut; Eis: ingevuld formulier | Diensten (DM-065, ADR 0015) |
 | `lijstEisen` | — | `EisGroep[]` (per eis ook `dimensie`) | Eisen, gegroepeerd per stroom; Kwaliteit: eisen per kwaliteitsattribuut | Diensten |

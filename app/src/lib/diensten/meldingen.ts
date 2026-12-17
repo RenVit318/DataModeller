@@ -13,6 +13,7 @@ import { kringloopTekst, leesAfhankelijkheidsinvoer, leidAfhankelijkhedenAf } fr
 import { valideer } from '../kern/valideren';
 import { controleerFormule } from './formules';
 import { slug } from './schrijven';
+import { waaromPastNiet } from './soortpast';
 import { lokaleNaam, type Specificatie } from './specificatie';
 import { NS, t } from './termen';
 import type { Melding, Onderdeel, Oordeel, Telling } from './typen';
@@ -188,6 +189,14 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
       uit.push({ sleutel: sleutelVan('voorwaarde', lokaleNaam(eis), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: eis, veld: `parameters.${param.sleutel}`, blokkeertExport: f.oordeel === 'Blokkade' }),
     );
   }
+  // A saved kind of check that does not fit the tested attribute (DM-074). From the services,
+  // not a metashape: the chosen kind (dct:type) is in the working file, which the metashapes
+  // do not see, and a kind without parameters leaves no trace in the package.
+  for (const [eis, info] of s.eisen) {
+    if (!mag(eis) || !info.soort || !info.pad) continue;
+    const reden = waaromPastNiet(s, info.pad, info.soort);
+    if (reden) uit.push({ sleutel: sleutelVan('soort-past-niet', lokaleNaam(eis)), oordeel: 'Waarschuwing', tekst: reden, over: eis, veld: 'soort', blokkeertExport: false });
+  }
   for (const regel of s.regels) {
     if (!mag(regel)) continue;
     const tekst = s.werkbestand.getObjects(regel, t('dm', 'formule'), null)[0]?.value;
@@ -207,6 +216,23 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
       if (!mag(r)) continue;
       uit.push({ sleutel: sleutelVan('kringloop', lokaleNaam(r)), oordeel: 'Blokkade', tekst: kringloopTekst(k, (x) => s.naam(x)), over: r, veld: 'formule', blokkeertExport: true });
     }
+  }
+
+  // A quantity or amount without its unit (PSA 4.1, table of datatypes; DM-067). A warning: the
+  // export can go, but the package does not say in what the number is.
+  for (const a of s.attributen.values()) {
+    if (!mag(a.iri) || s.object(a.iri, t('qudt', 'unit'))) continue;
+    const grootheid = s.object(a.iri, t('qudt', 'hasQuantityKind'))?.value;
+    if (!grootheid && !s.geheugen.hoeveelheden.has(a.iri)) continue;
+    const bedrag = grootheid === 'http://qudt.org/vocab/quantitykind/Currency';
+    uit.push({
+      sleutel: sleutelVan(bedrag ? 'bedrag-zonder-valuta' : 'hoeveelheid-zonder-eenheid', lokaleNaam(a.iri)),
+      oordeel: 'Waarschuwing',
+      tekst: bedrag ? 'Kies de valuta van dit bedrag.' : 'Kies de eenheid van deze hoeveelheid. Zonder eenheid zegt het pakket niet waarin het getal is uitgedrukt.',
+      over: a.iri,
+      veld: 'eenheid',
+      blokkeertExport: false,
+    });
   }
 
   // References to parts that are gone (API 1 point 5).

@@ -3,14 +3,16 @@
   attributes; or the form of one stream: type, publisher, description and its attributes.
 -->
 <script lang="ts">
-  import type { Kanaal, Melding, Stroom, StroomInvoer } from '../diensten';
+  import type { Id, Kanaal, Melding, Stroom, StroomInvoer } from '../diensten';
   import Attribuutkeuze from './Attribuutkeuze.svelte';
+  import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
-  import { algemeen, bekijkBij, samen } from './formulier.svelte';
+  import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
   import { KANAAL } from './labels';
   import { laadBij } from './laden.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
+  import NietOpgeslagen from './NietOpgeslagen.svelte';
   import OordeelLabel from './OordeelLabel.svelte';
   import TabelStromenEnAttributen from './TabelStromenEnAttributen.svelte';
   import Tekstveld from './Tekstveld.svelte';
@@ -59,26 +61,41 @@
   );
   const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, opgeslagen));
 
-  async function opslaan(e: SubmitEvent) {
-    e.preventDefault();
+  /** Save the input; the id of the stream, or null if it did not succeed. */
+  async function bewaar(): Promise<Id | null> {
     try {
       const v = $state.snapshot(invoer);
       const r = id ? await d.wijzigStroom(id, v) : await d.maakStroom(v);
+      wacht.opgeslagen();
       o.meld(r.samenvatting);
       if (id) {
         opgeslagen = r.meldingen;
         await laad(false);
-      } else if (terug) {
-        o.meld(`${r.samenvatting.replace(/\.$/, '')}. Je kunt nu een eis toevoegen.`);
-        o.gaNaar({ scherm: 'gegevens', soort: 'attribuut', id: terug });
-      } else o.gaNaar({ scherm: 'stromen', soort: 'stroom', id: r.id });
+      } else if (terug) o.meld(`${r.samenvatting.replace(/\.$/, '')}. Je kunt nu een eis toevoegen.`);
+      return r.id;
     } catch (fout) {
       o.meld(foutTekst(fout));
+      return null;
     }
+  }
+  const wacht = bewaakInvoer(o, {
+    wat: () => (id ? `stroom ${stroom?.invoer.naam ?? ''}` : 'de nieuwe stroom'),
+    invoer: () => invoer,
+    bewaar: async () => (await bewaar()) !== null,
+    sleutel: `stroom:${id ?? 'nieuw'}`,
+    // svelte-ignore state_referenced_locally
+    plek: plek,
+    herstel: (v) => (invoer = v as StroomInvoer),
+  });
+  async function opslaan(e: SubmitEvent) {
+    e.preventDefault();
+    const nieuw = await bewaar();
+    if (nieuw && !id) o.gaNaar(terug ? { scherm: 'gegevens', soort: 'attribuut', id: terug } : { scherm: 'stromen', soort: 'stroom', id: nieuw });
   }
   async function verwijder() {
     if (!id) return;
     const r = await d.verwijderStroom(id);
+    wacht.opgeslagen();
     o.meld(r.samenvatting);
     o.gaNaar({ scherm: 'stromen' });
   }
@@ -112,8 +129,9 @@
   </section>
   <TabelStromenEnAttributen diensten={d} gaNaar={o.gaNaarPlek} />
 {:else}
-  <section aria-labelledby="stroom-kop">
+  <section aria-labelledby="stroom-kop" {@attach wacht.volg}>
     <h2 id="stroom-kop" tabindex="-1">{id ? `Stroom ${stroom?.invoer.naam ?? ''}` : 'Nieuwe stroom'}</h2>
+    <ConceptMelding {wacht} />
     <p><a href="#stromen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'stromen' }); }}>Alle stromen</a></p>
     <div class="twee">
       <form onsubmit={opslaan} aria-labelledby="stroom-kop">
@@ -131,6 +149,7 @@
         <Meldingenlijst meldingen={algemeen(meldingen, ['naam', 'type', 'uitgever', 'beschrijving'])} />
         <div class="knoppen">
           <button type="submit" class="hoofd">Opslaan</button>
+          <NietOpgeslagen gewijzigd={wacht.gewijzigd} />
           {#if id}<Verwijderen wat="Stroom" {verwijder} />{/if}
         </div>
       </form>

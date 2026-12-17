@@ -2,6 +2,7 @@
 // bar (PSA 8.2). Set once by Werkruimte.svelte through Svelte's context.
 import { getContext, setContext } from 'svelte';
 import type { Dienstenlaag, Id, Onderdeel, Plek } from '../diensten';
+import type { Concepten } from './concepten';
 
 /** The services the screens use. */
 export type SchermDiensten = Dienstenlaag;
@@ -40,12 +41,45 @@ export interface Omgeving {
   gaNaarPlek(p: Plek): void;
   /** Show a text in the message bar (PSA 8.2); read by screen readers without moving focus. */
   meld(tekst: string): void;
+  /**
+   * Register an open form, so that leaving it with unsaved input asks the user first
+   * (DM-046). Returns the function that unregisters it.
+   */
+  bewaak(b: Bewaking): () => void;
+  /** Drafts of the forms of the open specification (DM-064). */
+  concepten: Concepten;
+  /** Calls `luisteraar` after every test run (DM-048). Returns the unsubscribe. */
+  opTestRun(luisteraar: () => void): () => void;
+}
+
+/** An open form whose input must not be lost without the user choosing so (DM-046). */
+export interface Bewaking {
+  /** What the form is, for the question: "Stroom KLM", "Nieuwe eis". */
+  wat(): string;
+  /** Whether the form holds input that is not saved. */
+  gewijzigd(): boolean;
+  /** Save the input without leaving the form; false if it did not succeed. */
+  bewaar(): Promise<boolean>;
+  /** The user chose not to save: remove the draft too (DM-064). */
+  weggooien(): void;
 }
 
 const SLEUTEL = Symbol('datamodeller');
 
 export const zetOmgeving = (o: Omgeving): Omgeving => setContext(SLEUTEL, o);
 export const omgeving = (): Omgeving => getContext<Omgeving>(SLEUTEL);
+
+/** For `laadBij`: load again after every change and after every test run (DM-048). */
+export const naWijzigingOfTestRun =
+  (o: Omgeving) =>
+  (luisteraar: () => void): (() => void) => {
+    const a = o.diensten.opWijziging(luisteraar);
+    const b = o.opTestRun(luisteraar);
+    return () => {
+      a();
+      b();
+    };
+  };
 
 /** The screen on which a part is edited. */
 export const SCHERM_VAN: Record<Onderdeel, Scherm> = {

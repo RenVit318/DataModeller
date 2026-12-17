@@ -9,7 +9,8 @@
   import AfleidingsregelScherm from './AfleidingsregelScherm.svelte';
   import AfspraakScherm from './AfspraakScherm.svelte';
   import './basis.css';
-  import { foutTekst, naarPlek, zetOmgeving, type Navigatie, type Scherm, type SchermDiensten } from './context';
+  import { foutTekst, naarPlek, zetOmgeving, type Bewaking, type Navigatie, type Scherm, type SchermDiensten } from './context';
+  import { maakConcepten, wanneer, type Concept } from './concepten';
   import Controle from './Controle.svelte';
   import EisScherm from './EisScherm.svelte';
   import ExportScherm from './ExportScherm.svelte';
@@ -20,8 +21,13 @@
   import Overzicht from './Overzicht.svelte';
   import StroomScherm from './StroomScherm.svelte';
   import TestgevalScherm from './TestgevalScherm.svelte';
+  import { metTestRuns } from './testruns';
 
-  let { diensten, sluit, melding: eerste = '' }: { diensten: SchermDiensten; sluit: () => void; melding?: string } = $props();
+  let { diensten: bron, sluit, melding: eerste = '' }: { diensten: SchermDiensten; sluit: () => void; melding?: string } = $props();
+
+  // Screens with test cases load again after a test run (DM-048).
+  // svelte-ignore state_referenced_locally
+  const { diensten, opTestRun } = metTestRuns(bron);
 
   const NAVIGATIE: { scherm: Scherm; naam: string; onderdelen: Onderdeel[] }[] = [
     { scherm: 'overzicht', naam: 'Overzicht', onderdelen: [] },
@@ -42,7 +48,66 @@
   let menuOpen = $state(false);
   let werkvlak = $state<HTMLElement>();
 
-  // svelte-ignore state_referenced_locally
+  // Open forms; leaving one with unsaved input asks the user first (DM-046).
+  // Not reactive: only read when the user leaves a form.
+  let bewakingen: Bewaking[] = [];
+  /** The question shown while the user leaves a form with unsaved input. */
+  let vraag = $state<{ wat: string; bewaking: Bewaking; verder: () => void } | null>(null);
+  let vraagVlak = $state<HTMLElement>();
+  let bewaarBezig = $state(false);
+
+  /** Do `verder` now, or first ask what to do with the unsaved input of the open form. */
+  function verlaat(verder: () => void) {
+    const b = bewakingen.find((x) => x.gewijzigd());
+    if (!b) {
+      vraag = null;
+      verder();
+      return;
+    }
+    vraag = { wat: b.wat(), bewaking: b, verder };
+    menuOpen = false;
+    void tick().then(() => vraagVlak?.querySelector<HTMLElement>('button')?.focus());
+  }
+  // A save that was still running when the user left: once it is done, go on without asking.
+  $effect(() => {
+    const v = vraag;
+    if (v && !bewaarBezig && !v.bewaking.gewijzigd()) {
+      vraag = null;
+      v.verder();
+    }
+  });
+  async function vraagOpslaan() {
+    if (!vraag || bewaarBezig) return;
+    const v = vraag;
+    bewaarBezig = true;
+    try {
+      if (await v.bewaking.bewaar()) {
+        vraag = null;
+        v.verder();
+      }
+    } finally {
+      bewaarBezig = false;
+    }
+  }
+  function vraagNietOpslaan() {
+    if (!vraag) return;
+    const v = vraag;
+    vraag = null;
+    v.bewaking.weggooien();
+    o.meld(`De wijzigingen in ${v.wat} zijn niet opgeslagen.`);
+    v.verder();
+  }
+  function vraagTerug() {
+    vraag = null;
+    void tick().then(() => werkvlak?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus());
+  }
+
+  // Drafts belong to the open specification: the one saved most recently (DM-064).
+  const concepten = maakConcepten(diensten.recenteSpecificaties().then((r) => r[0]?.id ?? null, () => null));
+  let openConcepten = $state<Concept[]>([]);
+  const ververs = () => void concepten.alle().then((c) => (openConcepten = c));
+  ververs();
+
   const o = zetOmgeving({
     diensten,
     gaNaar,
@@ -52,10 +117,23 @@
       melding = '';
       void tick().then(() => (melding = tekst));
     },
+    concepten,
+    opTestRun,
+    bewaak: (b) => {
+      bewakingen = [...bewakingen, b];
+      return () => {
+        bewakingen = bewakingen.filter((x) => x !== b);
+      };
+    },
   });
 
-  async function gaNaar(n: Navigatie) {
+  function gaNaar(n: Navigatie) {
+    verlaat(() => void toon(n));
+  }
+
+  async function toon(n: Navigatie) {
     plek = n;
+    if (n.scherm === 'overzicht') ververs();
     menuOpen = false;
     await tick();
     // Focus the field a message points to once the form has loaded, else the heading.
@@ -67,13 +145,14 @@
       }
       await new Promise((r) => setTimeout(r, 50));
     }
-    werkvlak?.querySelector<HTMLElement>('h2')?.focus();
+    werkvlak?.querySelector<HTMLElement>('h2[tabindex="-1"]')?.focus();
   }
 
   const kop = laadBij(
     (l) => diensten.opWijziging(l),
     () => diensten.kop(),
   );
+  const hoofdletter = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   const tel = (t: Record<Onderdeel, Telling>, delen: Onderdeel[], oordeel: keyof Telling) => delen.reduce((n, d) => n + t[d][oordeel], 0);
 
   let testenBezig = $state(false);
@@ -109,7 +188,7 @@
           {/each}
         </button>
       {/if}
-      <button type="button" class="stil" onclick={sluit}>Specificatie sluiten</button>
+      <button type="button" class="stil" onclick={() => verlaat(sluit)}>Specificatie sluiten</button>
       <button type="button" class="stil menuknop" aria-expanded={menuOpen} aria-controls="navigatie" onclick={() => (menuOpen = !menuOpen)}>Menu</button>
     </div>
   </header>
@@ -143,7 +222,42 @@
     </nav>
 
     <main id="werkvlak" bind:this={werkvlak} tabindex="-1">
+      {#if vraag}
+        <div
+          class="vraag"
+          role="alertdialog"
+          aria-labelledby="vraag-kop"
+          aria-describedby="vraag-tekst"
+          bind:this={vraagVlak}
+          tabindex="-1"
+          onkeydown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              vraagTerug();
+            }
+          }}
+        >
+          <h2 id="vraag-kop">Wijzigingen nog niet opgeslagen</h2>
+          <p id="vraag-tekst">Je hebt {vraag.wat} gewijzigd maar nog niet opgeslagen. Wat wil je met de wijzigingen doen?</p>
+          <div class="knoppen">
+            <button type="button" class="hoofd" aria-disabled={bewaarBezig} onclick={vraagOpslaan}>Opslaan en verder</button>
+            <button type="button" onclick={vraagNietOpslaan}>Niet opslaan</button>
+            <button type="button" onclick={vraagTerug}>Terug naar het formulier</button>
+          </div>
+        </div>
+      {/if}
       {#if plek.scherm === 'overzicht'}
+        {#if openConcepten.length}
+          <section class="concepten" aria-labelledby="concepten-kop">
+            <h2 id="concepten-kop">Niet opgeslagen</h2>
+            <p>Deze formulieren heb je gewijzigd maar niet opgeslagen. Open er een om de wijzigingen te herstellen of weg te gooien.</p>
+            <ul>
+              {#each openConcepten as c (c.sleutel)}
+                <li><a href="#{c.plek.scherm}" onclick={(e) => { e.preventDefault(); gaNaar(c.plek); }}>{hoofdletter(c.wat)}</a> <span class="uitleg-inline">({wanneer(c.tijd)})</span></li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
         <Overzicht />
       {:else if plek.scherm === 'afspraak'}
         <AfspraakScherm />
@@ -160,7 +274,7 @@
       {:else if plek.scherm === 'testgevallen'}
         {#key `${plek.soort ?? ''}${plek.id ?? ''}${plek.nieuw ? 'nieuw' : ''}`}<TestgevalScherm {plek} />{/key}
       {:else if plek.scherm === 'controle'}
-        <Controle {diensten} gaNaar={o.gaNaarPlek} />
+        <Controle {diensten} {opTestRun} gaNaar={o.gaNaarPlek} />
       {:else}
         <ExportScherm />
       {/if}
@@ -295,6 +409,29 @@
   }
   .menuknop {
     display: none;
+  }
+  .concepten {
+    margin-bottom: var(--app-ruimte-l);
+    padding: var(--app-ruimte-xs) var(--app-ruimte-l) var(--app-ruimte-s);
+    border-left: var(--app-rand-accent) solid var(--app-waarschuwing-lijn);
+    border-radius: 0 var(--app-hoek) var(--app-hoek) 0;
+    background: var(--app-waarschuwing-vlak);
+  }
+  .concepten h2 {
+    font-size: var(--basis-text-font-size-lg);
+    margin: var(--app-ruimte-xs) 0;
+  }
+  .vraag {
+    margin-bottom: var(--app-ruimte-l);
+    padding: var(--app-ruimte-s) var(--app-ruimte-l) var(--app-ruimte-m);
+    border: var(--app-rand-dik) solid var(--app-waarschuwing-lijn);
+    border-left-width: var(--app-rand-accent);
+    border-radius: var(--app-hoek);
+    background: var(--app-waarschuwing-vlak);
+  }
+  .vraag h2 {
+    margin: var(--app-ruimte-xs) 0;
+    font-size: var(--basis-text-font-size-lg);
   }
   /* A tablet held upright: the navigation becomes a row of tabs above the work, so the
      forms get the full width (ADR 0014). */

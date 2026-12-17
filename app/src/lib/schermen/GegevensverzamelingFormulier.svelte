@@ -1,9 +1,11 @@
 <!-- Form of a data collection (API 3.4): name and definition, with its attributes. -->
 <script lang="ts">
-  import type { Gegevensverzameling, GegevensverzamelingInvoer, Melding } from '../diensten';
+  import type { Gegevensverzameling, GegevensverzamelingInvoer, Id, Melding } from '../diensten';
+  import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
-  import { algemeen, bekijkBij, samen } from './formulier.svelte';
+  import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
+  import NietOpgeslagen from './NietOpgeslagen.svelte';
   import Tekstveld from './Tekstveld.svelte';
   import Verwijderen from './Verwijderen.svelte';
   import Verwijzingen from './Verwijzingen.svelte';
@@ -34,29 +36,49 @@
   );
   const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, opgeslagen));
 
-  async function opslaan(e: SubmitEvent) {
-    e.preventDefault();
+  /** Save the input; the id of the data collection, or null if it did not succeed. */
+  async function bewaar(): Promise<Id | null> {
     try {
       const v = $state.snapshot(invoer);
       const r = id ? await d.wijzigGegevensverzameling(id, v) : await d.maakGegevensverzameling(v);
+      wacht.opgeslagen();
       o.meld(r.samenvatting);
       if (id) {
         opgeslagen = r.meldingen;
         await laad(false);
-      } else o.gaNaar({ scherm: 'gegevens', soort: 'gegevensverzameling', id: r.id });
+      }
+      return r.id;
     } catch (fout) {
       o.meld(foutTekst(fout));
+      return null;
     }
+  }
+  const wacht = bewaakInvoer(o, {
+    wat: () => (id ? `gegevensverzameling ${gv?.invoer.naam ?? ''}` : 'de nieuwe gegevensverzameling'),
+    invoer: () => invoer,
+    bewaar: async () => (await bewaar()) !== null,
+    sleutel: `gegevensverzameling:${id ?? 'nieuw'}`,
+    // svelte-ignore state_referenced_locally
+    plek: plek,
+    herstel: (v) => (invoer = v as GegevensverzamelingInvoer),
+  });
+  async function opslaan(e: SubmitEvent) {
+    e.preventDefault();
+    const nieuw = await bewaar();
+    if (nieuw && !id) o.gaNaar({ scherm: 'gegevens', soort: 'gegevensverzameling', id: nieuw });
   }
   async function verwijder() {
     if (!id) return;
-    o.meld((await d.verwijderGegevensverzameling(id)).samenvatting);
+    const r = await d.verwijderGegevensverzameling(id);
+    wacht.opgeslagen();
+    o.meld(r.samenvatting);
     o.gaNaar({ scherm: 'gegevens' });
   }
 </script>
 
-<section aria-labelledby="gv-kop">
+<section aria-labelledby="gv-kop" {@attach wacht.volg}>
   <h2 id="gv-kop" tabindex="-1">{id ? `Gegevensverzameling ${gv?.invoer.naam ?? ''}` : 'Nieuwe gegevensverzameling'}</h2>
+  <ConceptMelding {wacht} />
   <p><a href="#gegevens" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'gegevens' }); }}>Alle gegevens</a></p>
   <form onsubmit={opslaan} aria-labelledby="gv-kop">
     <Tekstveld label="Naam" bind:waarde={invoer.naam} vorm={V} veld="naam" {meldingen} />
@@ -65,6 +87,7 @@
     <Meldingenlijst meldingen={algemeen(meldingen, ['naam', 'definitie'])} />
     <div class="knoppen">
       <button type="submit" class="hoofd">Opslaan</button>
+      <NietOpgeslagen gewijzigd={wacht.gewijzigd} />
       {#if id}<Verwijderen wat="Gegevensverzameling" {verwijder} />{/if}
     </div>
   </form>

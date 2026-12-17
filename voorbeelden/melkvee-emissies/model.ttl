@@ -1,0 +1,178 @@
+# Gegevensverzamelingen en attributen, met hun definities als property shapes.
+# Gemaakt met de DataModeller.
+
+@prefix ex: <https://example.org/melkvee#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix qudt: <http://qudt.org/schema/qudt/> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix quantitykind: <http://qudt.org/vocab/quantitykind/> .
+
+<>
+    a owl:Ontology ;
+    rdfs:label "Gegevensmodel Specificatie Emissie-KPI melkvee"@nl .
+
+ex:Melkveebedrijf
+    a rdfs:Class ;
+    skos:prefLabel "Melkveebedrijf"@nl ;
+    skos:definition "Een melkveebedrijf in één rapportagejaar."@nl .
+
+ex:aantal_melkkoeien
+    a rdf:Property ;
+    skos:prefLabel "Aantal melkkoeien"@nl ;
+    skos:definition "Het gemiddeld aantal melk- en kalfkoeien van 2 jaar en ouder op het bedrijf in het rapportagejaar, afgerond op een heel dier."@nl .
+
+ex:def-aantal_melkkoeien
+    a sh:PropertyShape ;
+    sh:path ex:aantal_melkkoeien ;
+    sh:datatype xsd:integer ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:severity sh:Violation .
+
+ex:ammoniakemissie
+    a rdf:Property ;
+    skos:prefLabel "Ammoniakemissie"@nl ;
+    skos:definition "De ammoniakemissie uit de stal in het rapportagejaar, in kg NH3."@nl ;
+    qudt:hasQuantityKind quantitykind:Mass ;
+    qudt:unit unit:KiloGM .
+
+ex:def-ammoniakemissie
+    a sh:PropertyShape ;
+    sh:path ex:ammoniakemissie ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:ammoniakemissie_per_hectare
+    a rdf:Property ;
+    skos:prefLabel "Ammoniakemissie per hectare"@nl ;
+    skos:definition "De ammoniakemissie uit de stal gedeeld door de oppervlakte cultuurgrond, in kg NH3 per hectare (KPI)."@nl ;
+    qudt:hasQuantityKind quantitykind:MassPerArea ;
+    qudt:unit unit:KiloGM-PER-HA .
+
+ex:def-ammoniakemissie_per_hectare
+    a sh:PropertyShape ;
+    sh:path ex:ammoniakemissie_per_hectare ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:emissiefactor_ammoniak
+    a rdf:Property ;
+    skos:prefLabel "Emissiefactor ammoniak"@nl ;
+    skos:definition "De ammoniakemissie uit de stal in kg NH3 per dierplaats per jaar volgens bijlage V van de Omgevingsregeling, voor het huisvestingssysteem van het bedrijf."@nl ;
+    qudt:hasQuantityKind quantitykind:MassFlowRate ;
+    qudt:unit unit:KiloGM-PER-YR .
+
+ex:def-emissiefactor_ammoniak
+    a sh:PropertyShape ;
+    sh:path ex:emissiefactor_ammoniak ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:severity sh:Violation .
+
+ex:emissiefactor_methaan
+    a rdf:Property ;
+    skos:prefLabel "Emissiefactor methaan"@nl ;
+    skos:definition "De methaanemissie uit pensfermentatie in kg CH4 per melkkoe per jaar."@nl ;
+    qudt:hasQuantityKind quantitykind:MassFlowRate ;
+    qudt:unit unit:KiloGM-PER-YR .
+
+ex:def-emissiefactor_methaan
+    a sh:PropertyShape ;
+    sh:path ex:emissiefactor_methaan ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:severity sh:Violation .
+
+ex:melkproductie
+    a rdf:Property ;
+    skos:prefLabel "Melkproductie"@nl ;
+    skos:definition "De hoeveelheid melk die het bedrijf in het rapportagejaar heeft geleverd."@nl ;
+    qudt:hasQuantityKind quantitykind:Mass ;
+    qudt:unit unit:KiloGM .
+
+ex:def-melkproductie
+    a sh:PropertyShape ;
+    sh:path ex:melkproductie ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:severity sh:Violation .
+
+ex:melkproductie_per_koe
+    a rdf:Property ;
+    skos:prefLabel "Melkproductie per koe"@nl ;
+    skos:definition "De melkproductie gedeeld door het aantal melkkoeien, in kg melk per koe per jaar."@nl ;
+    qudt:hasQuantityKind quantitykind:Mass ;
+    qudt:unit unit:KiloGM .
+
+ex:def-melkproductie_per_koe
+    a sh:PropertyShape ;
+    sh:path ex:melkproductie_per_koe ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:methaanemissie
+    a rdf:Property ;
+    skos:prefLabel "Methaanemissie"@nl ;
+    skos:definition "De methaanemissie uit pensfermentatie in het rapportagejaar, in kg CH4."@nl ;
+    qudt:hasQuantityKind quantitykind:Mass ;
+    qudt:unit unit:KiloGM .
+
+ex:def-methaanemissie
+    a sh:PropertyShape ;
+    sh:path ex:methaanemissie ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:methaanvoetafdruk_per_kg_melk
+    a rdf:Property ;
+    skos:prefLabel "Methaanvoetafdruk per kg melk"@nl ;
+    skos:definition "De methaanemissie uit pensfermentatie omgerekend naar CO2-equivalenten (GWP100 = 28) per kg geleverde melk, in kg CO2-eq per kg melk (KPI)."@nl ;
+    qudt:hasQuantityKind quantitykind:MassRatio ;
+    qudt:unit unit:KiloGM-PER-KiloGM .
+
+ex:def-methaanvoetafdruk_per_kg_melk
+    a sh:PropertyShape ;
+    sh:path ex:methaanvoetafdruk_per_kg_melk ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:severity sh:Violation .
+
+ex:oppervlakte_cultuurgrond
+    a rdf:Property ;
+    skos:prefLabel "Oppervlakte cultuurgrond"@nl ;
+    skos:definition "De oppervlakte cultuurgrond die het bedrijf in het rapportagejaar in gebruik had."@nl ;
+    qudt:hasQuantityKind quantitykind:Area ;
+    qudt:unit unit:HA .
+
+ex:def-oppervlakte_cultuurgrond
+    a sh:PropertyShape ;
+    sh:path ex:oppervlakte_cultuurgrond ;
+    sh:datatype xsd:decimal ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:severity sh:Violation .
+
+ex:ubn
+    a rdf:Property ;
+    skos:prefLabel "UBN"@nl ;
+    skos:definition "Het uniek bedrijfsnummer waaronder het bedrijf is geregistreerd."@nl .
+
+ex:def-ubn
+    a sh:PropertyShape ;
+    sh:path ex:ubn ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:minCount 1 ;
+    sh:severity sh:Violation .

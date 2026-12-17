@@ -1,0 +1,311 @@
+# Testgevallen in het manifestformaat van de W3C SHACL-testsuite.
+
+@prefix ex: <https://example.org/melkvee#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix mf: <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
+@prefix sht: <http://www.w3.org/ns/shacl-test#> .
+
+<>
+    a mf:Manifest ;
+    mf:entries ( <#een-bedrijf-met-100-melkkoeien> <#een-bedrijf-zonder-melkkoeien> <#een-ubn-van-7-cijfers> <#een-ubn-met-letters> <#een-bedrijf-met-50-ha> <#een-bedrijf-zonder-grond> <#een-emissiefactor-uit-de-omgevingsregeling> <#een-emissiefactor-van-25-kg> <#9000-kg-melk-per-koe-is-plausibel> <#20000-kg-melk-per-koe-wijst-op-een-invoerfout> <#zonder-melkkoeien-is-de-melkproductie-per-koe-niet-vast-te-stellen> <#26-kg-ammoniak-per-hectare-is-plausibel> <#130-kg-ammoniak-per-hectare-wijst-op-een-invoerfout> <#zonder-grond-wordt-de-ammoniakemissie-per-hectare-niet-berekend> <#100-koeien-met-factor-13-op-50-ha-geeft-26-kg-per-hectare> <#100-koeien-met-factor-126-en-900000-kg-melk-geeft-0-392-kg-co2-eq-per-kg> ) .
+
+<#100-koeien-met-factor-126-en-900000-kg-melk-geeft-0-392-kg-co2-eq-per-kg>
+    a sht:Validate ;
+    rdfs:label "100 koeien met factor 126 en 900000 kg melk geeft 0,392 kg CO2-eq per kg"@nl ;
+    dct:subject ex:afl-methaanvoetafdruk-per-kg-melk ;
+    mf:action [
+        sht:dataGraph <data/gemiddeld-bedrijf.ttl> ;
+        sht:shapesGraph <verwacht/100-koeien-met-factor-126-en-900000-kg-melk-geeft-0-392-kg-co2-eq-per-kg.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms true
+    ] ;
+    mf:status sht:approved .
+
+<#100-koeien-met-factor-13-op-50-ha-geeft-26-kg-per-hectare>
+    a sht:Validate ;
+    rdfs:label "100 koeien met factor 13 op 50 ha geeft 26 kg per hectare"@nl ;
+    dct:subject ex:afl-ammoniakemissie-per-hectare ;
+    mf:action [
+        sht:dataGraph <data/gemiddeld-bedrijf.ttl> ;
+        sht:shapesGraph <verwacht/100-koeien-met-factor-13-op-50-ha-geeft-26-kg-per-hectare.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms true
+    ] ;
+    mf:status sht:approved .
+
+<#130-kg-ammoniak-per-hectare-wijst-op-een-invoerfout>
+    a sht:Validate ;
+    rdfs:label "130 kg ammoniak per hectare wijst op een invoerfout"@nl ;
+    dct:subject ex:eis-ammoniakemissie-per-hectare-plausibel ;
+    mf:action [
+        sht:dataGraph <data/intensief-bedrijf.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [
+            a sh:ValidationResult ;
+            sh:focusNode ex:b7 ;
+            sh:resultPath ex:oppervlakte_cultuurgrond ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:sourceShape ex:eis-ammoniakemissie-per-hectare-plausibel ;
+            sh:value "40"^^xsd:decimal
+        ]
+    ] ;
+    mf:status sht:approved .
+
+<#20000-kg-melk-per-koe-wijst-op-een-invoerfout>
+    a sht:Validate ;
+    rdfs:label "20000 kg melk per koe wijst op een invoerfout"@nl ;
+    dct:subject ex:eis-melkproductie-per-koe-plausibel ;
+    mf:action [
+        sht:dataGraph <data/melkproductie-te-hoog.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [
+            a sh:ValidationResult ;
+            sh:focusNode ex:b6 ;
+            sh:resultPath ex:melkproductie ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceConstraintComponent sh:SPARQLConstraintComponent ;
+            sh:sourceShape ex:eis-melkproductie-per-koe-plausibel ;
+            sh:value "2000000"^^xsd:decimal
+        ]
+    ] ;
+    mf:status sht:approved .
+
+<#26-kg-ammoniak-per-hectare-is-plausibel>
+    a sht:Validate ;
+    rdfs:label "26 kg ammoniak per hectare is plausibel"@nl ;
+    dct:subject ex:eis-ammoniakemissie-per-hectare-plausibel ;
+    mf:action [
+        sht:dataGraph <data/gemiddeld-bedrijf.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms true
+    ] ;
+    mf:status sht:approved .
+
+<#9000-kg-melk-per-koe-is-plausibel>
+    a sht:Validate ;
+    rdfs:label "9000 kg melk per koe is plausibel"@nl ;
+    dct:subject ex:eis-melkproductie-per-koe-plausibel ;
+    mf:action [
+        sht:dataGraph <data/gemiddeld-bedrijf.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms true
+    ] ;
+    mf:status sht:approved .
+
+<#een-bedrijf-met-100-melkkoeien>
+    a sht:Validate ;
+    rdfs:label "Een bedrijf met 100 melkkoeien"@nl ;
+    dct:subject ex:eis-aantal-melkkoeien-binnen-bereik ;
+    mf:action [
+        sht:dataGraph <data/gemiddeld-bedrijf.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms true
+    ] ;
+    mf:status sht:approved .
+
+<#een-bedrijf-met-50-ha>
+    a sht:Validate ;
+    rdfs:label "Een bedrijf met 50 ha"@nl ;
+    dct:subject ex:eis-oppervlakte-groter-dan-nul ;
+    mf:action [
+        sht:dataGraph <data/gemiddeld-bedrijf.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms true
+    ] ;
+    mf:status sht:approved .
+
+<#een-bedrijf-zonder-grond>
+    a sht:Validate ;
+    rdfs:label "Een bedrijf zonder grond"@nl ;
+    dct:subject ex:eis-oppervlakte-groter-dan-nul ;
+    mf:action [
+        sht:dataGraph <data/bedrijf-zonder-grond.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [
+            a sh:ValidationResult ;
+            sh:focusNode ex:b4 ;
+            sh:resultPath ex:oppervlakte_cultuurgrond ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceConstraintComponent sh:MinExclusiveConstraintComponent ;
+            sh:sourceShape ex:eis-oppervlakte-groter-dan-nul ;
+            sh:value "0"^^xsd:decimal
+        ]
+    ] ;
+    mf:status sht:approved .
+
+<#een-bedrijf-zonder-melkkoeien>
+    a sht:Validate ;
+    rdfs:label "Een bedrijf zonder melkkoeien"@nl ;
+    dct:subject ex:eis-aantal-melkkoeien-binnen-bereik ;
+    mf:action [
+        sht:dataGraph <data/bedrijf-zonder-koeien.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [
+            a sh:ValidationResult ;
+            sh:focusNode ex:b2 ;
+            sh:resultPath ex:aantal_melkkoeien ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceConstraintComponent sh:MinInclusiveConstraintComponent ;
+            sh:sourceShape ex:eis-aantal-melkkoeien-binnen-bereik ;
+            sh:value 0
+        ]
+    ] ;
+    mf:status sht:approved .
+
+<#een-emissiefactor-uit-de-omgevingsregeling>
+    a sht:Validate ;
+    rdfs:label "Een emissiefactor uit de Omgevingsregeling"@nl ;
+    dct:subject ex:eis-emissiefactor-ammoniak-volgens-de-omgevingsregeling ;
+    mf:action [
+        sht:dataGraph <data/gemiddeld-bedrijf.ttl> ;
+        sht:shapesGraph <../shapes-extern.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms true
+    ] ;
+    mf:status sht:approved .
+
+<#een-emissiefactor-van-25-kg>
+    a sht:Validate ;
+    rdfs:label "Een emissiefactor van 25 kg"@nl ;
+    dct:subject ex:eis-emissiefactor-ammoniak-volgens-de-omgevingsregeling ;
+    mf:action [
+        sht:dataGraph <data/emissiefactor-te-hoog.ttl> ;
+        sht:shapesGraph <../shapes-extern.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [
+            a sh:ValidationResult ;
+            sh:focusNode ex:b5 ;
+            sh:resultPath ex:emissiefactor_ammoniak ;
+            sh:resultSeverity sh:Warning ;
+            sh:sourceConstraintComponent sh:MaxInclusiveConstraintComponent ;
+            sh:sourceShape ex:eis-emissiefactor-ammoniak-volgens-de-omgevingsregeling ;
+            sh:value "25"^^xsd:decimal
+        ]
+    ] ;
+    mf:status sht:approved .
+
+<#een-ubn-met-letters>
+    a sht:Validate ;
+    rdfs:label "Een UBN met letters"@nl ;
+    dct:subject ex:eis-ubn-bestaat-uit-cijfers ;
+    mf:action [
+        sht:dataGraph <data/ubn-met-letters.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [
+            a sh:ValidationResult ;
+            sh:focusNode ex:b3 ;
+            sh:resultPath ex:ubn ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceConstraintComponent sh:PatternConstraintComponent ;
+            sh:sourceShape ex:eis-ubn-bestaat-uit-cijfers ;
+            sh:value "NL12345"
+        ]
+    ] ;
+    mf:status sht:approved .
+
+<#een-ubn-van-7-cijfers>
+    a sht:Validate ;
+    rdfs:label "Een UBN van 7 cijfers"@nl ;
+    dct:subject ex:eis-ubn-bestaat-uit-cijfers ;
+    mf:action [
+        sht:dataGraph <data/gemiddeld-bedrijf.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms true
+    ] ;
+    mf:status sht:approved .
+
+<#zonder-grond-wordt-de-ammoniakemissie-per-hectare-niet-berekend>
+    a sht:Validate ;
+    rdfs:label "Zonder grond wordt de ammoniakemissie per hectare niet berekend"@nl ;
+    rdfs:comment "De Blokkade-eis op de oppervlakte faalt, dus de afleiding per hectare draait niet en deze eis is niet vast te stellen."@nl ;
+    dct:subject ex:eis-ammoniakemissie-per-hectare-plausibel ;
+    mf:action [
+        sht:dataGraph <data/bedrijf-zonder-grond.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [
+            a sh:ValidationResult ;
+            sh:focusNode ex:b4 ;
+            sh:resultPath ex:oppervlakte_cultuurgrond ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceConstraintComponent sh:MinExclusiveConstraintComponent ;
+            sh:sourceShape ex:eis-oppervlakte-groter-dan-nul ;
+            sh:value "0"^^xsd:decimal
+        ]
+    ] ;
+    mf:status sht:approved .
+
+<#zonder-melkkoeien-is-de-melkproductie-per-koe-niet-vast-te-stellen>
+    a sht:Validate ;
+    rdfs:label "Zonder melkkoeien is de melkproductie per koe niet vast te stellen"@nl ;
+    rdfs:comment "Bij 0 koeien faalt de Blokkade-eis op het aantal, dus de afleiding van de melkproductie per koe draait niet en deze eis is niet vast te stellen."@nl ;
+    dct:subject ex:eis-melkproductie-per-koe-plausibel ;
+    mf:action [
+        sht:dataGraph <data/bedrijf-zonder-koeien.ttl> ;
+        sht:shapesGraph <../shapes.ttl>
+    ] ;
+    mf:result [
+        a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result [
+            a sh:ValidationResult ;
+            sh:focusNode ex:b2 ;
+            sh:resultPath ex:aantal_melkkoeien ;
+            sh:resultSeverity sh:Violation ;
+            sh:sourceConstraintComponent sh:MinInclusiveConstraintComponent ;
+            sh:sourceShape ex:eis-aantal-melkkoeien-binnen-bereik ;
+            sh:value 0
+        ]
+    ] ;
+    mf:status sht:approved .
