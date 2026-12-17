@@ -50,7 +50,8 @@ test('een stored eis: alleen passende soorten, en een soort die niet meer past b
   const soort = veld(page, '2. Soort controle');
   await expect(soort.locator('option:checked')).toHaveText('Referentiecontrole');
   await expect(werkvlak(page).getByText('Alleen de soorten die bij Diernummer passen.')).toBeVisible();
-  await expect(soortOpties(page)).toHaveText(['Formaatcontrole', 'Lengtecontrole', 'Bereikcontrole', 'Consistentiecontrole', 'Referentiecontrole']);
+  // Diernummer is text: no Bereikcontrole (DM-074).
+  await expect(soortOpties(page)).toHaveText(['Formaatcontrole', 'Lengtecontrole', 'Consistentiecontrole', 'Referentiecontrole']);
   await expect(zin(page)).toContainText('Als bij een dier diernummer niet in het register voorkomt, volgt een blokkade');
 
   // Another attribute: only the external check fits; the stored kind stays, with a warning.
@@ -65,7 +66,7 @@ test('een stored eis: alleen passende soorten, en een soort die niet meer past b
 
   // Back to the stored attribute: the warning is gone.
   await veld(page, '1. Getoetst attribuut').selectOption({ label: 'Diernummer' });
-  await expect(soortOpties(page)).toHaveCount(5);
+  await expect(soortOpties(page)).toHaveCount(4);
   await expect(werkvlak(page).getByText(/Deze soort past niet/)).toHaveCount(0);
   expect(fouten).toEqual([]);
 });

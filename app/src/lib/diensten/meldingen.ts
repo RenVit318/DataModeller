@@ -13,6 +13,7 @@ import { kringloopTekst, leesAfhankelijkheidsinvoer, leidAfhankelijkhedenAf } fr
 import { valideer } from '../kern/valideren';
 import { controleerFormule } from './formules';
 import { slug } from './schrijven';
+import { waaromPastNiet } from './soortpast';
 import { lokaleNaam, type Specificatie } from './specificatie';
 import { NS, t } from './termen';
 import type { Melding, Onderdeel, Oordeel, Telling } from './typen';
@@ -187,6 +188,14 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
     controleerFormule(s, tekst ?? '', 'voorwaarde').analyse.fouten.forEach((f, i) =>
       uit.push({ sleutel: sleutelVan('voorwaarde', lokaleNaam(eis), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: eis, veld: `parameters.${param.sleutel}`, blokkeertExport: f.oordeel === 'Blokkade' }),
     );
+  }
+  // A saved kind of check that does not fit the tested attribute (DM-074). From the services,
+  // not a metashape: the chosen kind (dct:type) is in the working file, which the metashapes
+  // do not see, and a kind without parameters leaves no trace in the package.
+  for (const [eis, info] of s.eisen) {
+    if (!mag(eis) || !info.soort || !info.pad) continue;
+    const reden = waaromPastNiet(s, info.pad, info.soort);
+    if (reden) uit.push({ sleutel: sleutelVan('soort-past-niet', lokaleNaam(eis)), oordeel: 'Waarschuwing', tekst: reden, over: eis, veld: 'soort', blokkeertExport: false });
   }
   for (const regel of s.regels) {
     if (!mag(regel)) continue;

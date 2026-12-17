@@ -7,7 +7,7 @@
 // choice lists (grootheden, eenheden, waardelijsten, dimensies) from the app configuration;
 // the NORA dimensions there are the full framework with NORA's IRIs (DM-025, ADR 0013).
 import { FUNCTIENAMEN } from '../kern/formule';
-import { alsSoortControle, type CatalogusSoort, leesCatalogus } from './catalogus';
+import { alsSoortControle, leesCatalogus } from './catalogus';
 import { blokkadeTekst, exportBlokkades, exportStatus, testBlokkades, versieBlokkade } from './export';
 import { dienstFout } from './fout';
 import { genereerPakket } from './genereren';
@@ -17,6 +17,7 @@ import { bepaalMeldingen, eigenMeldingen, parameterMeldingen, telTekst } from '.
 import { momentopname } from './momentopname';
 import { type Opslag, standaardOpslag } from './opslag';
 import { bewaarOpSchijf, leesBestanden } from './schijf';
+import { past } from './soortpast';
 import { getypt, slug, zet } from './schrijven';
 import { DataFactory } from 'n3';
 import { lokaleNaam, Specificatie } from './specificatie';
@@ -561,21 +562,6 @@ function vulAan(s: Specificatie, tekst: string, cursor: number): Aanvulling[] {
   }
   if ('pi'.startsWith(begin)) uit.push({ invoegen: 'pi', naam: 'pi', uitleg: 'Het getal pi.', vanaf, tot });
   return uit;
-}
-
-/**
- * Whether a kind of check fits the tested attribute (ADR 0004, dm:stroomtype). A kind runs
- * on the stream named by its stream types. Most test an attribute of that stream itself
- * (Bericht kinds, Externe beoordeling). A kind that reads an attribute of an external stream
- * (a parameter for an attribute, such as the requested yes/no of a Referentiecontrole) tests
- * a value from the message against that stream: it fits an attribute that comes in through a
- * message, when the specification has such an external stream (DM-055).
- */
-function past(s: Specificatie, attribuut: Id, k: CatalogusSoort): boolean {
-  const kanalen = new Set(s.attributen.get(attribuut)?.input.map((x) => x.kanaal ?? 'Bericht') ?? []);
-  const leestExtern = !k.stroomtypen.includes('Bericht') && k.parameters.some((p) => p.soort === 'attribuut');
-  if (!leestExtern) return k.stroomtypen.some((st) => kanalen.has(st));
-  return kanalen.has('Bericht') && s.stromen.some((x) => x.kanaal !== null && k.stroomtypen.includes(x.kanaal));
 }
 
 /** The form per node for test data (API 3.8, PSA 8.6). */

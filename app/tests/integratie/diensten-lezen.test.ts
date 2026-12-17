@@ -312,9 +312,8 @@ describe('3.4 gegevens', () => {
 describe('3.5 eisen', () => {
   it('soortenControle: zonder Definitie, en per getoetst attribuut naar zijn stroom', async () => {
     expect((await d.soortenControle()).map((s) => s.naam)).not.toContain('Definitie');
+    // DM-074: aantal_dieren is a whole number, so no Formaatcontrole or Lengtecontrole.
     expect((await d.soortenControle(ex('aantal_dieren'))).map((s) => s.naam)).toEqual([
-      'Formaatcontrole',
-      'Lengtecontrole',
       'Bereikcontrole',
       'Consistentiecontrole',
       'Referentiecontrole',
