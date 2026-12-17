@@ -4,15 +4,16 @@
   The conditions under which it runs and its position come as derived data.
 -->
 <script lang="ts">
-  import type { Afleidingsregel, AfleidingsregelInvoer, Melding } from '../diensten';
+  import type { Afleidingsregel, AfleidingsregelInvoer, Id, Melding } from '../diensten';
   import Afgeleid from './Afgeleid.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import FormuleVeld from './FormuleVeld.svelte';
-  import { algemeen, bekijkBij, samen } from './formulier.svelte';
+  import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
   import { VERWACHTING } from './labels';
   import { laadBij } from './laden.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
+  import NietOpgeslagen from './NietOpgeslagen.svelte';
   import OordeelLabel from './OordeelLabel.svelte';
   import Tekstveld from './Tekstveld.svelte';
   import Verwijderen from './Verwijderen.svelte';
@@ -59,23 +60,38 @@
   // Until the preview of the form is there, the stored derived data.
   const bron = $derived(voorbeeld.waarde ?? regel);
 
-  async function opslaan(e: SubmitEvent) {
-    e.preventDefault();
+  /** Save the input; the id of the rule, or null if it did not succeed. */
+  async function bewaar(): Promise<Id | null> {
     try {
       const v = $state.snapshot(invoer);
       const r = id ? await d.wijzigAfleidingsregel(id, v) : await d.maakAfleidingsregel(v);
+      wacht.opgeslagen();
       o.meld(r.samenvatting);
       if (id) {
         opgeslagen = r.meldingen;
         await laad(false);
-      } else o.gaNaar({ scherm: 'afleidingsregels', soort: 'afleidingsregel', id: r.id });
+      }
+      return r.id;
     } catch (fout) {
       o.meld(foutTekst(fout));
+      return null;
     }
+  }
+  const wacht = bewaakInvoer(o, {
+    wat: () => (id ? `afleidingsregel ${regel?.invoer.naam ?? ''}` : 'de nieuwe afleidingsregel'),
+    invoer: () => invoer,
+    bewaar: async () => (await bewaar()) !== null,
+  });
+  async function opslaan(e: SubmitEvent) {
+    e.preventDefault();
+    const nieuw = await bewaar();
+    if (nieuw && !id) o.gaNaar({ scherm: 'afleidingsregels', soort: 'afleidingsregel', id: nieuw });
   }
   async function verwijder() {
     if (!id) return;
-    o.meld((await d.verwijderAfleidingsregel(id)).samenvatting);
+    const r = await d.verwijderAfleidingsregel(id);
+    wacht.opgeslagen();
+    o.meld(r.samenvatting);
     o.gaNaar({ scherm: 'afleidingsregels' });
   }
 </script>
@@ -101,7 +117,7 @@
     {/if}
   </section>
 {:else}
-  <section aria-labelledby="regel-kop">
+  <section aria-labelledby="regel-kop" {@attach wacht.volg}>
     <h2 id="regel-kop" tabindex="-1">{id ? `Afleidingsregel ${regel?.invoer.naam ?? ''}` : 'Nieuwe afleidingsregel'}</h2>
     <p><a href="#afleidingsregels" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'afleidingsregels' }); }}>Alle afleidingsregels</a></p>
     <div class="twee">
@@ -122,6 +138,7 @@
         <Meldingenlijst meldingen={algemeen(meldingen, ['berekendAttribuut', 'formule', 'naam'])} />
         <div class="knoppen">
           <button type="submit" class="hoofd">Opslaan</button>
+          <NietOpgeslagen gewijzigd={wacht.gewijzigd} />
           {#if id}<Verwijderen wat="Afleidingsregel" {verwijder} />{/if}
         </div>
       </form>

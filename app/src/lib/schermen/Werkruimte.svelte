@@ -9,7 +9,7 @@
   import AfleidingsregelScherm from './AfleidingsregelScherm.svelte';
   import AfspraakScherm from './AfspraakScherm.svelte';
   import './basis.css';
-  import { foutTekst, naarPlek, zetOmgeving, type Navigatie, type Scherm, type SchermDiensten } from './context';
+  import { foutTekst, naarPlek, zetOmgeving, type Bewaking, type Navigatie, type Scherm, type SchermDiensten } from './context';
   import Controle from './Controle.svelte';
   import EisScherm from './EisScherm.svelte';
   import ExportScherm from './ExportScherm.svelte';
@@ -40,6 +40,59 @@
   let menuOpen = $state(false);
   let werkvlak = $state<HTMLElement>();
 
+  // Open forms; leaving one with unsaved input asks the user first (DM-046).
+  // Not reactive: only read when the user leaves a form.
+  let bewakingen: Bewaking[] = [];
+  /** The question shown while the user leaves a form with unsaved input. */
+  let vraag = $state<{ wat: string; bewaking: Bewaking; verder: () => void } | null>(null);
+  let vraagVlak = $state<HTMLElement>();
+  let bewaarBezig = $state(false);
+
+  /** Do `verder` now, or first ask what to do with the unsaved input of the open form. */
+  function verlaat(verder: () => void) {
+    const b = bewakingen.find((x) => x.gewijzigd());
+    if (!b) {
+      vraag = null;
+      verder();
+      return;
+    }
+    vraag = { wat: b.wat(), bewaking: b, verder };
+    menuOpen = false;
+    void tick().then(() => vraagVlak?.querySelector<HTMLElement>('button')?.focus());
+  }
+  // A save that was still running when the user left: once it is done, go on without asking.
+  $effect(() => {
+    const v = vraag;
+    if (v && !bewaarBezig && !v.bewaking.gewijzigd()) {
+      vraag = null;
+      v.verder();
+    }
+  });
+  async function vraagOpslaan() {
+    if (!vraag || bewaarBezig) return;
+    const v = vraag;
+    bewaarBezig = true;
+    try {
+      if (await v.bewaking.bewaar()) {
+        vraag = null;
+        v.verder();
+      }
+    } finally {
+      bewaarBezig = false;
+    }
+  }
+  function vraagNietOpslaan() {
+    if (!vraag) return;
+    const v = vraag;
+    vraag = null;
+    o.meld(`De wijzigingen in ${v.wat} zijn niet opgeslagen.`);
+    v.verder();
+  }
+  function vraagTerug() {
+    vraag = null;
+    void tick().then(() => werkvlak?.querySelector<HTMLElement>('h2')?.focus());
+  }
+
   // svelte-ignore state_referenced_locally
   const o = zetOmgeving({
     diensten,
@@ -50,9 +103,19 @@
       melding = '';
       void tick().then(() => (melding = tekst));
     },
+    bewaak: (b) => {
+      bewakingen = [...bewakingen, b];
+      return () => {
+        bewakingen = bewakingen.filter((x) => x !== b);
+      };
+    },
   });
 
-  async function gaNaar(n: Navigatie) {
+  function gaNaar(n: Navigatie) {
+    verlaat(() => void toon(n));
+  }
+
+  async function toon(n: Navigatie) {
     plek = n;
     menuOpen = false;
     await tick();
@@ -106,7 +169,7 @@
           {/each}
         </button>
       {/if}
-      <button type="button" onclick={sluit}>Specificatie sluiten</button>
+      <button type="button" onclick={() => verlaat(sluit)}>Specificatie sluiten</button>
       <button type="button" class="menuknop" aria-expanded={menuOpen} aria-controls="navigatie" onclick={() => (menuOpen = !menuOpen)}>Menu</button>
     </div>
   </header>
@@ -140,6 +203,30 @@
     </nav>
 
     <main id="werkvlak" bind:this={werkvlak} tabindex="-1">
+      {#if vraag}
+        <div
+          class="vraag"
+          role="alertdialog"
+          aria-labelledby="vraag-kop"
+          aria-describedby="vraag-tekst"
+          bind:this={vraagVlak}
+          tabindex="-1"
+          onkeydown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              vraagTerug();
+            }
+          }}
+        >
+          <h2 id="vraag-kop">Wijzigingen nog niet opgeslagen</h2>
+          <p id="vraag-tekst">Je hebt {vraag.wat} gewijzigd maar nog niet opgeslagen. Wat wil je met de wijzigingen doen?</p>
+          <div class="knoppen">
+            <button type="button" class="hoofd" aria-disabled={bewaarBezig} onclick={vraagOpslaan}>Opslaan en verder</button>
+            <button type="button" onclick={vraagNietOpslaan}>Niet opslaan</button>
+            <button type="button" onclick={vraagTerug}>Terug naar het formulier</button>
+          </div>
+        </div>
+      {/if}
       {#if plek.scherm === 'overzicht'}
         <Overzicht />
       {:else if plek.scherm === 'afspraak'}
@@ -234,6 +321,17 @@
   }
   .menuknop {
     display: none;
+  }
+  .vraag {
+    margin-bottom: 1em;
+    padding: 0.5em 1em 0.8em;
+    border: 2px solid #8a5a00;
+    border-left-width: 0.5em;
+    background: #fff8e6;
+  }
+  .vraag h2 {
+    margin: 0.2em 0;
+    font-size: 1.15em;
   }
   /* On a narrow screen the navigation collapses to a menu button (PSA 8.2). */
   @media (max-width: 40em) {

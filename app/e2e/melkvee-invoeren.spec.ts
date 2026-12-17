@@ -264,6 +264,9 @@ test('het voorbeeld Melkvee-emissies is via de UI in te voeren, te testen en te 
   await werkvlak(page).getByRole('button', { name: 'Eis toevoegen' }).click();
   await veld(page, '1. Getoetst attribuut').selectOption({ label: 'Emissiefactor methaan' });
   await foto(page, 'eis-opgevraagd-attribuut');
+  // Leaving the half-filled form asks first (DM-046): this one is not kept.
+  await page.getByRole('navigation', { name: 'Onderdelen' }).getByRole('link', { name: /^Afleidingsregels( |$)/ }).click();
+  await page.getByRole('alertdialog', { name: 'Wijzigingen nog niet opgeslagen' }).getByRole('button', { name: 'Niet opslaan' }).click();
 
   await afleidingsregel(page, 'Ammoniakemissie', 'Ammoniakemissie', 'aantal_melkkoeien * emissiefactor_ammoniak');
   await afleidingsregel(page, 'Ammoniakemissie per hectare', 'Ammoniakemissie per hectare', 'ammoniakemissie / oppervlakte_cultuurgrond');

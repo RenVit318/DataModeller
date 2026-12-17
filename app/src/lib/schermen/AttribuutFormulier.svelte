@@ -6,15 +6,16 @@
 -->
 <script lang="ts">
   import { tick } from 'svelte';
-  import type { Attribuut, AttribuutInvoer, DatatypeKeuze, Keuze, Melding, Oordeel } from '../diensten';
+  import type { Attribuut, AttribuutInvoer, DatatypeKeuze, Id, Keuze, Melding, Oordeel } from '../diensten';
   import Afgeleid from './Afgeleid.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
-  import { algemeen, bekijkBij, beschrevenDoor, samen, veldId } from './formulier.svelte';
+  import { algemeen, bekijkBij, beschrevenDoor, bewaakInvoer, samen, veldId } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
   import { KANAAL, OORDELEN, VERWACHTING } from './labels';
   import { laadBij } from './laden.svelte';
   import Lijstkeuze from './Lijstkeuze.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
+  import NietOpgeslagen from './NietOpgeslagen.svelte';
   import OpnemenInStroom from './OpnemenInStroom.svelte';
   import OordeelLabel from './OordeelLabel.svelte';
   import RolLabel from './RolLabel.svelte';
@@ -90,38 +91,63 @@
   let naamMeldingen = $state<Melding[]>([]);
   const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, naamMeldingen, opgeslagen));
 
-  async function opslaan(e: SubmitEvent) {
-    e.preventDefault();
+  /** Save the input; the id of the attribute, or null if it did not succeed. */
+  async function bewaar(): Promise<Id | null> {
     try {
       const v = schoon($state.snapshot(invoer));
       const r = id ? await d.wijzigAttribuut(id, v) : await d.maakAttribuut(v);
+      wacht.opgeslagen();
       o.meld(r.samenvatting);
       if (id) {
         opgeslagen = r.meldingen;
         await laad(false);
-      } else o.gaNaar({ scherm: 'gegevens', soort: 'attribuut', id: r.id });
+      }
+      return r.id;
     } catch (fout) {
       o.meld(foutTekst(fout));
+      return null;
     }
   }
+  async function opslaan(e: SubmitEvent) {
+    e.preventDefault();
+    const nieuw = await bewaar();
+    if (nieuw && !id) o.gaNaar({ scherm: 'gegevens', soort: 'attribuut', id: nieuw });
+  }
 
-  async function naamWijzigen() {
-    if (!id) return;
+  /** Rename the variable; its (possibly new) id, or null if the name was not changed. */
+  async function hernoem(): Promise<Id | null> {
+    if (!id) return null;
     try {
       const check = await d.bekijkVariabelenaam(id, variabelenaam);
       naamMeldingen = check.meldingen;
       if (!check.geldig) {
         o.meld('De variabelenaam is niet gewijzigd.');
-        return;
+        return null;
       }
       const r = await d.wijzigVariabelenaam(id, variabelenaam);
       o.meld(r.aangepast.length ? `${r.samenvatting}. Aangepast: ${r.aangepast.map((a) => a.naam).join(', ')}.` : r.samenvatting);
-      // The id may follow the variable name: show the attribute under its new id.
-      o.gaNaar({ scherm: 'gegevens', soort: 'attribuut', id: r.id });
+      return r.id;
     } catch (fout) {
       o.meld(foutTekst(fout));
+      return null;
     }
   }
+  async function naamWijzigen() {
+    // Saves the other fields too: the screen opens anew under the attribute's new id.
+    if (wacht.gewijzigd && !(await bewaar())) return;
+    const nieuw = await hernoem();
+    // The id may follow the variable name: show the attribute under its new id.
+    if (nieuw) {
+      wacht.opgeslagen();
+      o.gaNaar({ scherm: 'gegevens', soort: 'attribuut', id: nieuw });
+    }
+  }
+  const wacht = bewaakInvoer(o, {
+    wat: () => (id ? `attribuut ${attribuut?.invoer.naam ?? ''}` : 'het nieuwe attribuut'),
+    invoer: () => ({ invoer, variabelenaam }),
+    // A changed variable name is renamed too, as with the button next to it.
+    bewaar: async () => (await bewaar()) !== null && (!attribuut || variabelenaam === attribuut.variabelenaam || (await hernoem()) !== null),
+  });
 
   /** After the attribute joined a stream: reload, then put focus on the button that adds a requirement (N3). */
   let eisKnop = $state<HTMLButtonElement | null>(null);
@@ -133,7 +159,9 @@
 
   async function verwijder() {
     if (!id) return;
-    o.meld((await d.verwijderAttribuut(id)).samenvatting);
+    const r = await d.verwijderAttribuut(id);
+    wacht.opgeslagen();
+    o.meld(r.samenvatting);
     o.gaNaar({ scherm: 'gegevens' });
   }
 
@@ -148,7 +176,7 @@
   const oordeelNaam = (x: Oordeel) => x;
 </script>
 
-<section aria-labelledby="attribuut-kop">
+<section aria-labelledby="attribuut-kop" {@attach wacht.volg}>
   <h2 id="attribuut-kop" tabindex="-1">{id ? `Attribuut ${attribuut?.invoer.naam ?? ''}` : 'Nieuw attribuut'}</h2>
   <p><a href="#gegevens" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'gegevens' }); }}>Alle gegevens</a></p>
   {#if attribuut}
@@ -201,6 +229,7 @@
       <Meldingenlijst meldingen={algemeen(meldingen, VELDEN)} />
       <div class="knoppen">
         <button type="submit" class="hoofd">Opslaan</button>
+        <NietOpgeslagen gewijzigd={wacht.gewijzigd} />
         {#if id}<Verwijderen wat="Attribuut" {verwijder} />{/if}
       </div>
 

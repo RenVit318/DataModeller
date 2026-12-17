@@ -4,15 +4,16 @@
   catalogue in the app's configuration, not from this screen (PSA 8.1).
 -->
 <script lang="ts">
-  import type { DimensieGroep, Eis, EisInvoer, Keuze, Melding, Oordeel, Parameter, SoortControle, Verwijzing } from '../diensten';
+  import type { DimensieGroep, Eis, EisInvoer, Id, Keuze, Melding, Oordeel, Parameter, SoortControle, Verwijzing } from '../diensten';
   import Afgeleid from './Afgeleid.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import FormuleVeld from './FormuleVeld.svelte';
-  import { algemeen, bekijkBij, beschrevenDoor, samen, veldId } from './formulier.svelte';
+  import { algemeen, bekijkBij, beschrevenDoor, bewaakInvoer, samen, veldId } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
   import { OORDELEN, VERWACHTING } from './labels';
   import { laadBij } from './laden.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
+  import NietOpgeslagen from './NietOpgeslagen.svelte';
   import OordeelLabel from './OordeelLabel.svelte';
   import Tekstveld from './Tekstveld.svelte';
   import VeldMeldingen from './VeldMeldingen.svelte';
@@ -157,19 +158,32 @@
     invoer.parameters = { ...invoer.parameters, [p.sleutel]: w };
   }
 
-  async function opslaan(e: SubmitEvent) {
-    e.preventDefault();
+  /** Save the input; the id of the requirement, or null if it did not succeed. */
+  async function bewaar(): Promise<Id | null> {
     try {
       const v = $state.snapshot(invoer);
       const r = id ? await d.wijzigEis(id, v) : await d.maakEis(v);
+      wacht.opgeslagen();
       o.meld(r.samenvatting);
       if (id) {
         opgeslagen = r.meldingen;
         await laad(false);
-      } else o.gaNaar({ scherm: 'eisen', soort: 'eis', id: r.id });
+      }
+      return r.id;
     } catch (fout) {
       o.meld(foutTekst(fout));
+      return null;
     }
+  }
+  const wacht = bewaakInvoer(o, {
+    wat: () => (id ? `kwaliteitseis ${eis?.invoer.naam ?? ''}` : 'de nieuwe kwaliteitseis'),
+    invoer: () => invoer,
+    bewaar: async () => (await bewaar()) !== null,
+  });
+  async function opslaan(e: SubmitEvent) {
+    e.preventDefault();
+    const nieuw = await bewaar();
+    if (nieuw && !id) o.gaNaar({ scherm: 'eisen', soort: 'eis', id: nieuw });
   }
   async function bevestig(b: boolean) {
     if (!id) return;
@@ -182,7 +196,9 @@
   }
   async function verwijder() {
     if (!id) return;
-    o.meld((await d.verwijderEis(id)).samenvatting);
+    const r = await d.verwijderEis(id);
+    wacht.opgeslagen();
+    o.meld(r.samenvatting);
     o.gaNaar({ scherm: 'eisen' });
   }
 
@@ -225,7 +241,7 @@
     {/if}
   </section>
 {:else}
-  <section aria-labelledby="eis-kop">
+  <section aria-labelledby="eis-kop" {@attach wacht.volg}>
     <h2 id="eis-kop" tabindex="-1">{id ? `Kwaliteitseis ${eis?.invoer.naam ?? ''}` : 'Nieuwe kwaliteitseis'}</h2>
     <p><a href="#eisen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'eisen' }); }}>Alle eisen</a></p>
     <div class="twee">
@@ -365,6 +381,7 @@
         <Meldingenlijst meldingen={algemeen(meldingen, VELDEN)} />
         <div class="knoppen">
           <button type="submit" class="hoofd">Opslaan</button>
+          <NietOpgeslagen gewijzigd={wacht.gewijzigd} />
           {#if id}<Verwijderen wat="Eis" {verwijder} />{/if}
         </div>
       </form>
