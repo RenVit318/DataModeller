@@ -4,7 +4,7 @@
   catalogue in the app's configuration, not from this screen (PSA 8.1).
 -->
 <script lang="ts">
-  import type { DimensieGroep, Eis, EisInvoer, Keuze, Melding, Oordeel, Parameter, SoortControle, Verwijzing } from '../diensten';
+  import type { DimensieGroep, Eis, EisInvoer, Keuze, Melding, Oordeel, Parameter, SoortControle, Verwijzing, VoorbereideEis } from '../diensten';
   import Afgeleid from './Afgeleid.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import FormuleVeld from './FormuleVeld.svelte';
@@ -55,11 +55,34 @@
     soort: null,
     parameters: {},
     oordeel: 'Blokkade',
-    dimensie: null,
+    dimensie: vooraf.dimensie || null,
     naam: '',
     doel: '',
     melding: '',
   });
+  /**
+   * A prepared requirement from the Kwaliteit screen (DM-065): kind, prefilled fields, judgement,
+   * quality attribute, name, goal and message come from it; the user picks the tested attribute
+   * and fills in what is between ‹ ›.
+   */
+  let voorbereideEis = $state<VoorbereideEis | null>(null);
+  $effect(() => {
+    if (id || !vooraf.voorbereid) return;
+    void Promise.all([d.soortenControle(), d.voorbereideEisen()]).then(([soortenLijst, lijstVoorbereid]) => {
+      const v = lijstVoorbereid.find((x) => x.id === vooraf.voorbereid);
+      if (!v) return;
+      voorbereideEis = v;
+      const s = soortenLijst.find((x) => x.id === v.soort);
+      const parameters: Record<string, string | boolean> = {};
+      for (const p of s?.parameters ?? []) if (p.standaard !== undefined) parameters[p.sleutel] = p.soort === 'janee' ? p.standaard === 'true' : p.standaard;
+      Object.assign(parameters, v.parameters);
+      invoer = { ...invoer, soort: v.soort, parameters, oordeel: v.oordeel ?? invoer.oordeel, dimensie: v.kwaliteitsattribuut, naam: v.naam, doel: v.doel, melding: v.melding };
+    });
+  });
+  function naarKwaliteit(v: VoorbereideEis) {
+    const g = (dimensies ?? []).find((x) => x.kwaliteitsattributen.some((k) => k.id === v.kwaliteitsattribuut));
+    void o.gaNaar({ scherm: 'kwaliteit', nora: { dimensie: g?.hoofddimensie.id ?? '', kwaliteitsattribuut: v.kwaliteitsattribuut } });
+  }
   let eis = $state<Eis | null>(null);
   let opgeslagen = $state<Melding[]>([]);
   async function laad(eerste: boolean) {
@@ -228,6 +251,17 @@
   <section aria-labelledby="eis-kop">
     <h2 id="eis-kop" tabindex="-1">{id ? `Kwaliteitseis ${eis?.invoer.naam ?? ''}` : 'Nieuwe kwaliteitseis'}</h2>
     <p><a href="#eisen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'eisen' }); }}>Alle eisen</a></p>
+    {#if voorbereideEis}
+      {@const v = voorbereideEis}
+      <div class="paneel voorbereid" role="note" aria-label="Voorbereide eis {v.code}">
+        <p><strong>Voorbereide eis {v.code}:</strong> {v.zin}</p>
+        <p class="uitleg">
+          Soort controle, oordeel, dimensie, naam, doel en melding zijn al ingevuld. Kies het getoetste attribuut en vul in wat tussen ‹ › staat.
+          {#if v.voorbeeld}<strong>Zo:</strong> {v.voorbeeld}{/if}
+        </p>
+        <p><a href="#kwaliteit" onclick={(e) => { e.preventDefault(); naarKwaliteit(v); }}>Terug naar de voorbeelden</a></p>
+      </div>
+    {/if}
     <div class="twee">
       <form onsubmit={opslaan} aria-labelledby="eis-kop">
         <Keuzelijst
@@ -421,6 +455,14 @@
 <style>
   .keuze {
     display: block;
+  }
+  .voorbereid {
+    margin: 0 0 var(--app-ruimte-l);
+    border-color: var(--app-accent-lijn);
+    background: var(--app-accent-heel-zacht);
+  }
+  .voorbereid p {
+    margin: 0 0 var(--app-ruimte-xs);
   }
   .eisen li {
     margin-bottom: var(--app-ruimte-xs);

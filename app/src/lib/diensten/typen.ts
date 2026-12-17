@@ -335,6 +335,43 @@ export interface SoortControle {
   minstensEenVan?: string[];
 }
 
+/** Level of a requirement (eisencatalogus, DM-065): what it is about and who tests it. */
+export type Niveau = 'attribuut' | 'levering' | 'stroom' | 'afspraak';
+
+/**
+ * A prepared requirement for a NORA quality attribute (DM-065, ADR 0015): a help to fill in the
+ * requirement form, from app/configuratie/voorbereide-eisen.ttl. Not part of the package.
+ */
+export interface VoorbereideEis {
+  id: Id;
+  /** Short and stable per dimension, like CO-4. */
+  code: string;
+  /** The NORA quality attribute (dqv:Dimension) it belongs to. */
+  kwaliteitsattribuut: Id;
+  /** The requirement in plain language; the parts between ‹ › are for the user to fill in. */
+  zin: string;
+  /** Suggested name, goal and message of the requirement. */
+  naam: string;
+  doel: string;
+  melding: string;
+  /** Advice for the judgement; null for an agreement. */
+  oordeel: Oordeel | null;
+  niveau: Niveau;
+  /** The kind of check it can be made with now, or null. */
+  soort: Id | null;
+  /**
+   * 'eis': opens a filled-in requirement form; 'attribuut': part of the attribute definition
+   * (kind Definitie), set on the attribute; 'nog-niet': the app cannot do it yet, see `ontbreekt`.
+   */
+  uitvoering: 'eis' | 'attribuut' | 'nog-niet';
+  /** Prefilled form fields, keyed like `EisInvoer.parameters`. */
+  parameters: Record<string, string>;
+  /** How it looks in one of the examples; may be empty. */
+  voorbeeld: string;
+  /** What is missing, when the app cannot do it yet; may be empty. */
+  ontbreekt: string;
+}
+
 export interface DimensieGroep {
   hoofddimensie: Keuze;
   kwaliteitsattributen: Keuze[];
@@ -376,7 +413,7 @@ export interface Eis extends EisVoorbeeld {
 
 export interface EisGroep {
   stroom: Verwijzing;
-  eisen: { eis: Verwijzing; getoetstAttribuut: Verwijzing | null; oordeel: Oordeel; meldingen: Telling }[];
+  eisen: { eis: Verwijzing; getoetstAttribuut: Verwijzing | null; oordeel: Oordeel; meldingen: Telling; dimensie: Id | null }[];
 }
 
 /** 'formule' is a number (level `som`), 'voorwaarde' is true or false (level `expressie`), Vocabulaire 4.1. */
@@ -669,6 +706,8 @@ export interface Diensten {
   // 3.5 Eisen
   soortenControle(getoetstAttribuut?: Id): Promise<SoortControle[]>;
   dimensies(): Promise<DimensieGroep[]>;
+  /** Prepared requirements per NORA quality attribute (DM-065). */
+  voorbereideEisen(): Promise<VoorbereideEis[]>;
   lijstEisen(): Promise<EisGroep[]>;
   leesEis(id: Id): Promise<Eis>;
   bekijkEis(invoer: EisInvoer, id?: Id): Promise<EisVoorbeeld>;

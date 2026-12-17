@@ -42,6 +42,7 @@ import type {
   Verwijzing,
   Wijziging,
 } from './typen';
+import { voorbereideEisen } from './voorbereid';
 import * as w from './wijzigen';
 
 export type * from './typen';
@@ -377,6 +378,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
 
     // 3.5 ------------------------------------------------------------------------------------
     dimensies: async () => kl.dimensies(),
+    voorbereideEisen: async () => voorbereideEisen(),
     async soortenControle(getoetstAttribuut) {
       const kinds = catalogus.filter((k) => k.stroomtypen.length > 0);
       return (getoetstAttribuut ? kinds.filter((k) => past(huidig(), getoetstAttribuut, k)) : kinds).map(alsSoortControle);

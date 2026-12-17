@@ -14,6 +14,7 @@
   import EisScherm from './EisScherm.svelte';
   import ExportScherm from './ExportScherm.svelte';
   import GegevensScherm from './GegevensScherm.svelte';
+  import KwaliteitScherm from './KwaliteitScherm.svelte';
   import { OORDEEL_ICOON, OORDELEN } from './labels';
   import { laadBij } from './laden.svelte';
   import Overzicht from './Overzicht.svelte';
@@ -27,6 +28,7 @@
     { scherm: 'afspraak', naam: 'Afspraak', onderdelen: ['afspraak'] },
     { scherm: 'stromen', naam: 'Stromen', onderdelen: ['stroom'] },
     { scherm: 'gegevens', naam: 'Gegevens', onderdelen: ['gegevensverzameling', 'attribuut'] },
+    { scherm: 'kwaliteit', naam: 'Kwaliteit', onderdelen: [] },
     { scherm: 'eisen', naam: 'Eisen', onderdelen: ['eis'] },
     { scherm: 'afleidingsregels', naam: 'Afleidingsregels', onderdelen: ['afleidingsregel'] },
     { scherm: 'testgevallen', naam: 'Testgevallen', onderdelen: ['testgeval', 'testgegevens'] },
@@ -149,6 +151,8 @@
         {#key `${plek.id ?? ''}${plek.nieuw ? 'nieuw' : ''}`}<StroomScherm {plek} />{/key}
       {:else if plek.scherm === 'gegevens'}
         {#key `${plek.soort ?? ''}${plek.id ?? ''}${plek.nieuw?.soort ?? ''}`}<GegevensScherm {plek} />{/key}
+      {:else if plek.scherm === 'kwaliteit'}
+        {#key `${plek.nora?.dimensie ?? ''}${plek.nora?.kwaliteitsattribuut ?? ''}`}<KwaliteitScherm {plek} />{/key}
       {:else if plek.scherm === 'eisen'}
         {#key `${plek.id ?? ''}${plek.nieuw ? 'nieuw' : ''}`}<EisScherm {plek} />{/key}
       {:else if plek.scherm === 'afleidingsregels'}

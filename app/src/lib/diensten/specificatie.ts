@@ -948,6 +948,7 @@ export class Specificatie {
         getoetstAttribuut: this.eisen.get(e)?.pad ? this.verwijzing(this.eisen.get(e)?.pad ?? '') : null,
         oordeel: OORDELEN[this.object(e, t('sh', 'severity'))?.value ?? ''] ?? 'Blokkade',
         meldingen: this.telling(e),
+        dimensie: this.object(e, t('dqv', 'inDimension'))?.value ?? null,
       })),
     }));
   }
