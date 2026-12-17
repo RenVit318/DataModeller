@@ -52,6 +52,22 @@ quantitykind:DimensionlessRatio a qudt:QuantityKind ;
     skos:prefLabel "Verhouding"@nl ;
     skos:definition "Een deel van een geheel, zoals een percentage."@nl .
 
+quantitykind:MassPerArea a qudt:QuantityKind ;
+    skos:prefLabel "Massa per oppervlakte"@nl ;
+    skos:definition "Hoeveel massa er op een oppervlakte komt, zoals kg ammoniak per hectare."@nl .
+
+quantitykind:MassPerAreaTime a qudt:QuantityKind ;
+    skos:prefLabel "Massa per oppervlakte per tijd"@nl ;
+    skos:definition "Hoeveel massa er in een tijdsduur op een oppervlakte komt, zoals kg per hectare per jaar."@nl .
+
+quantitykind:MassFlowRate a qudt:QuantityKind ;
+    skos:prefLabel "Massa per tijd"@nl ;
+    skos:definition "Hoeveel massa er in een tijdsduur ontstaat of verplaatst wordt, zoals een uitstoot in kg per jaar."@nl .
+
+quantitykind:MassRatio a qudt:QuantityKind ;
+    skos:prefLabel "Massaverhouding"@nl ;
+    skos:definition "Een massa gedeeld door een andere massa, zoals kg CO2-equivalent per kg melk."@nl .
+
 quantitykind:Currency a qudt:QuantityKind ;
     skos:prefLabel "Valuta"@nl ;
     skos:definition "Geld, in een munteenheid (B30). Hoort bij het datatype Bedrag."@nl .
@@ -65,6 +81,7 @@ unit:M        a qudt:Unit ; qudt:hasQuantityKind quantitykind:Length ; skos:pref
 unit:KiloM    a qudt:Unit ; qudt:hasQuantityKind quantitykind:Length ; skos:prefLabel "kilometer (km)"@nl .
 unit:CentiM   a qudt:Unit ; qudt:hasQuantityKind quantitykind:Length ; skos:prefLabel "centimeter (cm)"@nl .
 unit:M2       a qudt:Unit ; qudt:hasQuantityKind quantitykind:Area ; skos:prefLabel "vierkante meter (m²)"@nl .
+unit:HA       a qudt:Unit ; qudt:hasQuantityKind quantitykind:Area ; skos:prefLabel "hectare (ha)"@nl .
 unit:M3       a qudt:Unit ; qudt:hasQuantityKind quantitykind:Volume ; skos:prefLabel "kubieke meter (m³)"@nl .
 unit:L        a qudt:Unit ; qudt:hasQuantityKind quantitykind:Volume ; skos:prefLabel "liter (l)"@nl .
 unit:SEC      a qudt:Unit ; qudt:hasQuantityKind quantitykind:Time ; skos:prefLabel "seconde (s)"@nl .
@@ -72,6 +89,12 @@ unit:MIN      a qudt:Unit ; qudt:hasQuantityKind quantitykind:Time ; skos:prefLa
 unit:HR       a qudt:Unit ; qudt:hasQuantityKind quantitykind:Time ; skos:prefLabel "uur"@nl .
 unit:DAY      a qudt:Unit ; qudt:hasQuantityKind quantitykind:Time ; skos:prefLabel "dag"@nl .
 unit:DEG_C    a qudt:Unit ; qudt:hasQuantityKind quantitykind:Temperature ; skos:prefLabel "graad Celsius (°C)"@nl .
+unit:KiloGM-PER-HA     a qudt:Unit ; qudt:hasQuantityKind quantitykind:MassPerArea ; skos:prefLabel "kilogram per hectare (kg/ha)"@nl .
+unit:KiloGM-PER-HA-YR  a qudt:Unit ; qudt:hasQuantityKind quantitykind:MassPerAreaTime ; skos:prefLabel "kilogram per hectare per jaar (kg/ha/jaar)"@nl .
+unit:KiloGM-PER-DAY    a qudt:Unit ; qudt:hasQuantityKind quantitykind:MassFlowRate ; skos:prefLabel "kilogram per dag (kg/dag)"@nl .
+unit:KiloGM-PER-YR     a qudt:Unit ; qudt:hasQuantityKind quantitykind:MassFlowRate ; skos:prefLabel "kilogram per jaar (kg/jaar)"@nl .
+unit:TONNE-PER-YR      a qudt:Unit ; qudt:hasQuantityKind quantitykind:MassFlowRate ; skos:prefLabel "ton per jaar (t/jaar)"@nl .
+unit:KiloGM-PER-KiloGM a qudt:Unit ; qudt:hasQuantityKind quantitykind:MassRatio ; skos:prefLabel "kilogram per kilogram (kg/kg)"@nl .
 unit:PERCENT  a qudt:Unit ; qudt:hasQuantityKind quantitykind:DimensionlessRatio ; skos:prefLabel "procent (%)"@nl .
 unit:PPM      a qudt:Unit ; qudt:hasQuantityKind quantitykind:DimensionlessRatio ; skos:prefLabel "deeltjes per miljoen (ppm)"@nl .
 unit:CCY_EUR  a qudt:Unit ; qudt:hasQuantityKind quantitykind:Currency ; skos:prefLabel "euro"@nl .

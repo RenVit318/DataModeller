@@ -51,7 +51,9 @@ ex:def-ammoniakemissie
 ex:ammoniakemissie_per_hectare
     a rdf:Property ;
     skos:prefLabel "Ammoniakemissie per hectare"@nl ;
-    skos:definition "De ammoniakemissie uit de stal gedeeld door de oppervlakte cultuurgrond, in kg NH3 per hectare (KPI)."@nl .
+    skos:definition "De ammoniakemissie uit de stal gedeeld door de oppervlakte cultuurgrond, in kg NH3 per hectare (KPI)."@nl ;
+    qudt:hasQuantityKind quantitykind:MassPerArea ;
+    qudt:unit unit:KiloGM-PER-HA .
 
 ex:def-ammoniakemissie_per_hectare
     a sh:PropertyShape ;
@@ -63,7 +65,9 @@ ex:def-ammoniakemissie_per_hectare
 ex:emissiefactor_ammoniak
     a rdf:Property ;
     skos:prefLabel "Emissiefactor ammoniak"@nl ;
-    skos:definition "De ammoniakemissie uit de stal in kg NH3 per dierplaats per jaar volgens bijlage V van de Omgevingsregeling, voor het huisvestingssysteem van het bedrijf."@nl .
+    skos:definition "De ammoniakemissie uit de stal in kg NH3 per dierplaats per jaar volgens bijlage V van de Omgevingsregeling, voor het huisvestingssysteem van het bedrijf."@nl ;
+    qudt:hasQuantityKind quantitykind:MassFlowRate ;
+    qudt:unit unit:KiloGM-PER-YR .
 
 ex:def-emissiefactor_ammoniak
     a sh:PropertyShape ;
@@ -76,7 +80,9 @@ ex:def-emissiefactor_ammoniak
 ex:emissiefactor_methaan
     a rdf:Property ;
     skos:prefLabel "Emissiefactor methaan"@nl ;
-    skos:definition "De methaanemissie uit pensfermentatie in kg CH4 per melkkoe per jaar."@nl .
+    skos:definition "De methaanemissie uit pensfermentatie in kg CH4 per melkkoe per jaar."@nl ;
+    qudt:hasQuantityKind quantitykind:MassFlowRate ;
+    qudt:unit unit:KiloGM-PER-YR .
 
 ex:def-emissiefactor_methaan
     a sh:PropertyShape ;
@@ -132,7 +138,9 @@ ex:def-methaanemissie
 ex:methaanvoetafdruk_per_kg_melk
     a rdf:Property ;
     skos:prefLabel "Methaanvoetafdruk per kg melk"@nl ;
-    skos:definition "De methaanemissie uit pensfermentatie omgerekend naar CO2-equivalenten (GWP100 = 28) per kg geleverde melk, in kg CO2-eq per kg melk (KPI)."@nl .
+    skos:definition "De methaanemissie uit pensfermentatie omgerekend naar CO2-equivalenten (GWP100 = 28) per kg geleverde melk, in kg CO2-eq per kg melk (KPI)."@nl ;
+    qudt:hasQuantityKind quantitykind:MassRatio ;
+    qudt:unit unit:KiloGM-PER-KiloGM .
 
 ex:def-methaanvoetafdruk_per_kg_melk
     a sh:PropertyShape ;
@@ -144,7 +152,9 @@ ex:def-methaanvoetafdruk_per_kg_melk
 ex:oppervlakte_cultuurgrond
     a rdf:Property ;
     skos:prefLabel "Oppervlakte cultuurgrond"@nl ;
-    skos:definition "De oppervlakte cultuurgrond die het bedrijf in het rapportagejaar in gebruik had."@nl .
+    skos:definition "De oppervlakte cultuurgrond die het bedrijf in het rapportagejaar in gebruik had."@nl ;
+    qudt:hasQuantityKind quantitykind:Area ;
+    qudt:unit unit:HA .
 
 ex:def-oppervlakte_cultuurgrond
     a sh:PropertyShape ;

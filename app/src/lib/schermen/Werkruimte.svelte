@@ -20,8 +20,13 @@
   import Overzicht from './Overzicht.svelte';
   import StroomScherm from './StroomScherm.svelte';
   import TestgevalScherm from './TestgevalScherm.svelte';
+  import { metTestRuns } from './testruns';
 
-  let { diensten, sluit, melding: eerste = '' }: { diensten: SchermDiensten; sluit: () => void; melding?: string } = $props();
+  let { diensten: bron, sluit, melding: eerste = '' }: { diensten: SchermDiensten; sluit: () => void; melding?: string } = $props();
+
+  // Screens with test cases load again after a test run (DM-048).
+  // svelte-ignore state_referenced_locally
+  const { diensten, opTestRun } = metTestRuns(bron);
 
   const NAVIGATIE: { scherm: Scherm; naam: string; onderdelen: Onderdeel[] }[] = [
     { scherm: 'overzicht', naam: 'Overzicht', onderdelen: [] },
@@ -96,13 +101,11 @@
   }
 
   // Drafts belong to the open specification (DM-064, DM-076).
-  // svelte-ignore state_referenced_locally
   const concepten = maakConcepten(diensten.huidigeId().catch(() => null));
   let openConcepten = $state<Concept[]>([]);
   const ververs = () => void concepten.alle().then((c) => (openConcepten = c));
   ververs();
 
-  // svelte-ignore state_referenced_locally
   const o = zetOmgeving({
     diensten,
     gaNaar,
@@ -113,6 +116,7 @@
       void tick().then(() => (melding = tekst));
     },
     concepten,
+    opTestRun,
     bewaak: (b) => {
       bewakingen = [...bewakingen, b];
       return () => {
@@ -266,7 +270,7 @@
       {:else if plek.scherm === 'testgevallen'}
         {#key `${plek.soort ?? ''}${plek.id ?? ''}${plek.nieuw ? 'nieuw' : ''}`}<TestgevalScherm {plek} />{/key}
       {:else if plek.scherm === 'controle'}
-        <Controle {diensten} gaNaar={o.gaNaarPlek} />
+        <Controle {diensten} {opTestRun} gaNaar={o.gaNaarPlek} />
       {:else}
         <ExportScherm />
       {/if}

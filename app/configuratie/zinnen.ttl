@@ -268,6 +268,7 @@ unit:M         rdfs:label "m"@nl .
 unit:KiloM     rdfs:label "km"@nl .
 unit:CentiM    rdfs:label "cm"@nl .
 unit:M2        rdfs:label "m²"@nl .
+unit:HA        rdfs:label "ha"@nl .
 unit:M3        rdfs:label "m³"@nl .
 unit:L         rdfs:label "l"@nl .
 unit:SEC       rdfs:label "s"@nl .
@@ -275,6 +276,12 @@ unit:MIN       rdfs:label "min"@nl .
 unit:HR        rdfs:label "uur"@nl .
 unit:DAY       rdfs:label "dagen"@nl .
 unit:DEG_C     rdfs:label "°C"@nl .
+unit:KiloGM-PER-HA     rdfs:label "kg/ha"@nl .
+unit:KiloGM-PER-HA-YR  rdfs:label "kg/ha per jaar"@nl .
+unit:KiloGM-PER-DAY    rdfs:label "kg per dag"@nl .
+unit:KiloGM-PER-YR     rdfs:label "kg per jaar"@nl .
+unit:TONNE-PER-YR      rdfs:label "t per jaar"@nl .
+unit:KiloGM-PER-KiloGM rdfs:label "kg/kg"@nl .
 unit:PERCENT   rdfs:label "%"@nl .
 unit:PPM       rdfs:label "ppm"@nl .
 unit:CCY_EUR   rdfs:label "euro"@nl .

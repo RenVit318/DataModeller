@@ -97,9 +97,9 @@ const GEMIDDELD: Bedrijf = {
   UBN: '1234567',
   'Aantal melkkoeien': '100',
   'Melkproductie (kg)': '900000',
-  'Oppervlakte cultuurgrond': '50',
-  'Emissiefactor ammoniak': '13',
-  'Emissiefactor methaan': '126',
+  'Oppervlakte cultuurgrond (ha)': '50',
+  'Emissiefactor ammoniak (kg per jaar)': '13',
+  'Emissiefactor methaan (kg per jaar)': '126',
 };
 
 interface TestgevalInvoer {
@@ -196,18 +196,18 @@ test('het voorbeeld Melkvee-emissies is via de UI in te voeren, te testen en te 
   await attribuut(page, { naam: 'UBN', definitie: 'Het uniek bedrijfsnummer waaronder het bedrijf is geregistreerd.', datatype: 'Tekst' });
   await attribuut(page, { naam: 'Aantal melkkoeien', definitie: 'Het gemiddeld aantal melk- en kalfkoeien van 2 jaar en ouder op het bedrijf in het rapportagejaar, afgerond op een heel dier.', datatype: 'Geheel getal' });
   await attribuut(page, { naam: 'Melkproductie', definitie: 'De hoeveelheid melk die het bedrijf in het rapportagejaar heeft geleverd.', datatype: 'Hoeveelheid', grootheid: 'Massa', eenheid: 'kilogram (kg)' });
-  await attribuut(page, { naam: 'Oppervlakte cultuurgrond', definitie: 'De oppervlakte cultuurgrond die het bedrijf in het rapportagejaar in gebruik had.', datatype: 'Hoeveelheid' });
-  await attribuut(page, { naam: 'Emissiefactor ammoniak', definitie: 'De ammoniakemissie uit de stal in kg NH3 per dierplaats per jaar volgens bijlage V van de Omgevingsregeling, voor het huisvestingssysteem van het bedrijf.', datatype: 'Hoeveelheid' });
-  await attribuut(page, { naam: 'Emissiefactor methaan', definitie: 'De methaanemissie uit pensfermentatie in kg CH4 per melkkoe per jaar.', datatype: 'Hoeveelheid' });
+  await attribuut(page, { naam: 'Oppervlakte cultuurgrond', definitie: 'De oppervlakte cultuurgrond die het bedrijf in het rapportagejaar in gebruik had.', datatype: 'Hoeveelheid', grootheid: 'Oppervlakte', eenheid: 'hectare (ha)' });
+  await attribuut(page, { naam: 'Emissiefactor ammoniak', definitie: 'De ammoniakemissie uit de stal in kg NH3 per dierplaats per jaar volgens bijlage V van de Omgevingsregeling, voor het huisvestingssysteem van het bedrijf.', datatype: 'Hoeveelheid', grootheid: 'Massa per tijd', eenheid: 'kilogram per jaar (kg/jaar)' });
+  await attribuut(page, { naam: 'Emissiefactor methaan', definitie: 'De methaanemissie uit pensfermentatie in kg CH4 per melkkoe per jaar.', datatype: 'Hoeveelheid', grootheid: 'Massa per tijd', eenheid: 'kilogram per jaar (kg/jaar)' });
   await attribuut(page, { naam: 'Ammoniakemissie', definitie: 'De ammoniakemissie uit de stal in het rapportagejaar, in kg NH3.', datatype: 'Hoeveelheid', grootheid: 'Massa', eenheid: 'kilogram (kg)', verplicht: false });
-  await attribuut(page, { naam: 'Ammoniakemissie per hectare', definitie: 'De ammoniakemissie uit de stal gedeeld door de oppervlakte cultuurgrond, in kg NH3 per hectare (KPI).', datatype: 'Hoeveelheid', verplicht: false });
+  await attribuut(page, { naam: 'Ammoniakemissie per hectare', definitie: 'De ammoniakemissie uit de stal gedeeld door de oppervlakte cultuurgrond, in kg NH3 per hectare (KPI).', datatype: 'Hoeveelheid', grootheid: 'Massa per oppervlakte', eenheid: 'kilogram per hectare (kg/ha)', verplicht: false });
   await attribuut(page, { naam: 'Melkproductie per koe', definitie: 'De melkproductie gedeeld door het aantal melkkoeien, in kg melk per koe per jaar.', datatype: 'Hoeveelheid', grootheid: 'Massa', eenheid: 'kilogram (kg)', verplicht: false });
   await attribuut(page, { naam: 'Methaanemissie', definitie: 'De methaanemissie uit pensfermentatie in het rapportagejaar, in kg CH4.', datatype: 'Hoeveelheid', grootheid: 'Massa', eenheid: 'kilogram (kg)', verplicht: false });
-  await attribuut(page, { naam: 'Methaanvoetafdruk per kg melk', definitie: 'De methaanemissie uit pensfermentatie omgerekend naar CO2-equivalenten (GWP100 = 28) per kg geleverde melk, in kg CO2-eq per kg melk (KPI).', datatype: 'Hoeveelheid', verplicht: false });
+  await attribuut(page, { naam: 'Methaanvoetafdruk per kg melk', definitie: 'De methaanemissie uit pensfermentatie omgerekend naar CO2-equivalenten (GWP100 = 28) per kg geleverde melk, in kg CO2-eq per kg melk (KPI).', datatype: 'Hoeveelheid', grootheid: 'Massaverhouding', eenheid: 'kilogram per kilogram (kg/kg)', verplicht: false });
   klaar('gegevens');
   await naar(page, 'Gegevens');
   await page.getByRole('link', { name: 'Emissiefactor ammoniak', exact: true }).click();
-  await foto(page, 'attribuut-zonder-eenheid');
+  await foto(page, 'attribuut-met-eenheid');
 
   await naar(page, 'Afspraak');
   await veld(page, 'Opgesteld door').selectOption({ label: 'Datamodelleur' });
@@ -288,9 +288,9 @@ test('het voorbeeld Melkvee-emissies is via de UI in te voeren, te testen en te 
   await testgeval(page, { naam: 'Een UBN van 7 cijfers', test: E(UBN), gegevens: 'Gemiddeld bedrijf', verwachting: 'Slaagt' });
   await testgeval(page, { naam: 'Een UBN met letters', test: E(UBN), gegevens: bedrijf('UBN met letters', 'b3', { UBN: 'NL12345' }), verwachting: { soort: 'Faalt', eis: UBN, knoop: 'b3' } });
   await testgeval(page, { naam: 'Een bedrijf met 50 ha', test: E(OPP), gegevens: 'Gemiddeld bedrijf', verwachting: 'Slaagt' });
-  await testgeval(page, { naam: 'Een bedrijf zonder grond', test: E(OPP), gegevens: bedrijf('Bedrijf zonder grond', 'b4', { 'Oppervlakte cultuurgrond': '0' }), verwachting: { soort: 'Faalt', eis: OPP, knoop: 'b4' } });
+  await testgeval(page, { naam: 'Een bedrijf zonder grond', test: E(OPP), gegevens: bedrijf('Bedrijf zonder grond', 'b4', { 'Oppervlakte cultuurgrond (ha)': '0' }), verwachting: { soort: 'Faalt', eis: OPP, knoop: 'b4' } });
   await testgeval(page, { naam: 'Een emissiefactor uit de Omgevingsregeling', test: E(FACTOR), gegevens: 'Gemiddeld bedrijf', verwachting: 'Slaagt' });
-  await testgeval(page, { naam: 'Een emissiefactor van 25 kg', test: E(FACTOR), gegevens: bedrijf('Emissiefactor te hoog', 'b5', { 'Emissiefactor ammoniak': '25' }), verwachting: { soort: 'Faalt', eis: FACTOR, knoop: 'b5' } });
+  await testgeval(page, { naam: 'Een emissiefactor van 25 kg', test: E(FACTOR), gegevens: bedrijf('Emissiefactor te hoog', 'b5', { 'Emissiefactor ammoniak (kg per jaar)': '25' }), verwachting: { soort: 'Faalt', eis: FACTOR, knoop: 'b5' } });
   await testgeval(page, { naam: '9000 kg melk per koe is plausibel', test: E(MELK), gegevens: 'Gemiddeld bedrijf', verwachting: 'Slaagt' });
   await testgeval(page, { naam: '20000 kg melk per koe wijst op een invoerfout', test: E(MELK), gegevens: bedrijf('Melkproductie te hoog', 'b6', { 'Melkproductie (kg)': '2000000' }), verwachting: { soort: 'Faalt', eis: MELK, knoop: 'b6' } });
   await testgeval(page, {
@@ -299,7 +299,7 @@ test('het voorbeeld Melkvee-emissies is via de UI in te voeren, te testen en te 
     toelichting: 'Bij 0 koeien faalt de Blokkade-eis op het aantal, dus de afleiding van de melkproductie per koe draait niet en deze eis is niet vast te stellen.',
   });
   await testgeval(page, { naam: '26 kg ammoniak per hectare is plausibel', test: E(NH3HA), gegevens: 'Gemiddeld bedrijf', verwachting: 'Slaagt' });
-  await testgeval(page, { naam: '130 kg ammoniak per hectare wijst op een invoerfout', test: E(NH3HA), gegevens: bedrijf('Intensief bedrijf', 'b7', { 'Aantal melkkoeien': '400', 'Melkproductie (kg)': '3600000', 'Oppervlakte cultuurgrond': '40' }), verwachting: { soort: 'Faalt', eis: NH3HA, knoop: 'b7' } });
+  await testgeval(page, { naam: '130 kg ammoniak per hectare wijst op een invoerfout', test: E(NH3HA), gegevens: bedrijf('Intensief bedrijf', 'b7', { 'Aantal melkkoeien': '400', 'Melkproductie (kg)': '3600000', 'Oppervlakte cultuurgrond (ha)': '40' }), verwachting: { soort: 'Faalt', eis: NH3HA, knoop: 'b7' } });
   await testgeval(page, {
     naam: 'Zonder grond wordt de ammoniakemissie per hectare niet berekend', test: E(NH3HA), gegevens: 'Bedrijf zonder grond',
     verwachting: { soort: 'Niet vastgesteld', eis: OPP, knoop: 'b4' },

@@ -11,7 +11,7 @@
   import FormuleVeld from './FormuleVeld.svelte';
   import { algemeen, bekijkBij, beschrevenDoor, bewaakInvoer, samen, veldId } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
-  import { OORDELEN, VERWACHTING } from './labels';
+  import { OORDELEN } from './labels';
   import { laadBij } from './laden.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
   import NietOpgeslagen from './NietOpgeslagen.svelte';
@@ -19,6 +19,7 @@
   import Tekstveld from './Tekstveld.svelte';
   import VeldMeldingen from './VeldMeldingen.svelte';
   import Verwijderen from './Verwijderen.svelte';
+  import TestgevalRegels from './TestgevalRegels.svelte';
   import Verwijzingen from './Verwijzingen.svelte';
   import Zin from './Zin.svelte';
 
@@ -73,6 +74,8 @@
   $effect(() => {
     void laad(true);
   });
+  // The outcomes of the test cases follow every test run (DM-048).
+  $effect(() => o.opTestRun(() => void laad(false)));
 
   const voorbeeld = bekijkBij(
     () => invoer,
@@ -425,15 +428,7 @@
         {/if}
         {#if id && eis}
           <h3>7. Testgevallen</h3>
-          {#if eis.testgevallen.length}
-            <ul class="kaal">
-              {#each eis.testgevallen as t (t.testgeval.id)}
-                <li><Verwijzingen lijst={[t.testgeval]} /> {VERWACHTING[t.verwachting]}: {t.uitkomst}{t.verouderd ? ' (van vóór de laatste wijziging)' : ''}</li>
-              {/each}
-            </ul>
-          {:else}
-            <p>Nog geen testgevallen.</p>
-          {/if}
+          <TestgevalRegels regels={eis.testgevallen} />
           <button type="button" onclick={() => o.gaNaar({ scherm: 'testgevallen', nieuw: { soort: 'testgeval', vooraf: { onderwerp: id ?? '' } } })}>Testgeval toevoegen</button>
         {/if}
       </div>
