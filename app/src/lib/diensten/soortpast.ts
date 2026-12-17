@@ -7,7 +7,7 @@
 import type { CatalogusSoort } from './catalogus';
 import { lokaleNaam, type Specificatie } from './specificatie';
 import { NS } from './termen';
-import type { DatatypeCode } from './typen';
+import type { DatatypeCode, Kanaal } from './typen';
 
 const TEKST: DatatypeCode[] = ['tekst', 'webadres'];
 const ORDENBAAR: DatatypeCode[] = ['geheelGetal', 'decimaal', 'hoeveelheid', 'bedrag', 'datum', 'datumTijd'];
@@ -72,8 +72,34 @@ export function waaromPastNiet(s: Specificatie, attribuut: string, k: CatalogusS
     const nodig = datatypenVoor(k) === TEKST ? 'alleen bij een tekst of webadres' : 'alleen bij een getal, hoeveelheid, bedrag of datum';
     return `${k.naam} past niet bij ${naam}: dat is ${wat}, en ${k.naam} past ${nodig}. Kies een andere soort controle.`;
   }
-  if (!pastBijStroom(s, attribuut, k)) {
-    return `${k.naam} past niet bij ${naam}: die soort hoort bij een andere stroom dan waarlangs ${naam} binnenkomt. Kies een andere soort controle.`;
-  }
+  if (!pastBijStroom(s, attribuut, k)) return waaromAndereStroom(s, naam, info.input, k);
   return null;
+}
+
+/** What a stream of a channel brings, in plain words (DM-085). */
+const OVER: Record<Kanaal, string> = {
+  Bericht: 'een bericht van de leverancier',
+  Opvraging: 'een opvraging bij een andere partij',
+  Deskundigenbeoordeling: 'het oordeel van een deskundige',
+};
+const opsomming = (xs: string[], en = 'en'): string => (xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} ${en} ${xs[xs.length - 1]}`);
+
+/**
+ * Why a kind belongs to another stream (DM-085): the streams the attribute comes in through,
+ * what they bring, and what the kind is about, so the user sees which choice would fit.
+ */
+function waaromAndereStroom(s: Specificatie, naam: string, input: { iri: string; kanaal: Kanaal | null }[], k: CatalogusSoort): string {
+  const stromen = input.map((x) => `‘${s.naam(x.iri) || lokaleNaam(x.iri)}’ (${OVER[x.kanaal ?? 'Bericht']})`);
+  const via = `${naam} komt binnen via ${stromen.length > 1 ? 'de stromen' : 'de stroom'} ${opsomming(stromen)}`;
+  const extern = k.stroomtypen.filter((st): st is Exclude<Kanaal, 'Bericht'> => st !== 'Bericht');
+  const leestExtern = !k.stroomtypen.includes('Bericht') && k.parameters.some((p) => p.soort === 'attribuut');
+  if (leestExtern) {
+    const viaBericht = input.some((x) => (x.kanaal ?? 'Bericht') === 'Bericht');
+    const wat = opsomming(extern.map((st) => OVER[st]), 'of');
+    return viaBericht
+      ? `${k.naam} past niet bij ${naam}: ${k.naam} toetst een waarde uit het bericht tegen ${wat}, en die stroom is er nog niet. Neem eerst een stroom op voor ${wat}.`
+      : `${k.naam} past niet bij ${naam}: ${via}, en ${k.naam} toetst een waarde uit een bericht van de leverancier. Kies een attribuut uit het bericht, of een andere soort controle.`;
+  }
+  const over = opsomming(k.stroomtypen.map((st) => OVER[st]), 'of');
+  return `${k.naam} past niet bij ${naam}: ${via}, en ${k.naam} gaat over ${over}. Kies een andere soort controle.`;
 }
