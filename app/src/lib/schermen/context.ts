@@ -13,6 +13,7 @@ export type Scherm =
   | 'afspraak'
   | 'stromen'
   | 'gegevens'
+  | 'kwaliteit'
   | 'eisen'
   | 'afleidingsregels'
   | 'testgevallen'
@@ -27,6 +28,8 @@ export interface Navigatie {
   id?: Id;
   /** A new part of this kind, with values filled in beforehand (e.g. the tested attribute). */
   nieuw?: { soort: Onderdeel; vooraf?: Record<string, string> };
+  /** On the Kwaliteit screen: the chosen NORA dimension and quality attribute (DM-065). */
+  nora?: { dimensie: Id; kwaliteitsattribuut?: Id };
   /** Field to focus, from a message (PSA 8.9). */
   veld?: string;
 }

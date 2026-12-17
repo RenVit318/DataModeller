@@ -404,8 +404,9 @@ export interface Attribuut {
 | Functie | Invoer | Uitvoer | Scherm | Bouw |
 | --- | --- | --- | --- | --- |
 | `soortenControle` | `getoetstAttribuut?: Id` (alleen de soorten die bij dat attribuut passen: naar zijn stroom en zijn datatype, DM-074) | `SoortControle[]` | Eis: keuzelijst Soort controle | Diensten (catalogus DM-004) |
-| `dimensies` | — | `DimensieGroep[]` | Eis: keuzelijst dimensie (F2) | Diensten (O1) |
-| `lijstEisen` | — | `EisGroep[]` | Eisen, gegroepeerd per stroom | Diensten |
+| `dimensies` | — | `DimensieGroep[]` | Eis: keuzelijst dimensie (F2); Kwaliteit: knoppen | Diensten (O1) |
+| `voorbereideEisen` | — | `VoorbereideEis[]` | Kwaliteit: voorbeelden per kwaliteitsattribuut; Eis: ingevuld formulier | Diensten (DM-065, ADR 0015) |
+| `lijstEisen` | — | `EisGroep[]` (per eis ook `dimensie`) | Eisen, gegroepeerd per stroom; Kwaliteit: eisen per kwaliteitsattribuut | Diensten |
 | `leesEis` | `id: Id` | `Eis` | Formulier kwaliteitseis | Diensten |
 | `bekijkEis` | `invoer: EisInvoer, id?: Id` | `EisVoorbeeld` | Formulier, tijdens het typen | DM-005, DM-007, DM-013 |
 | `maakEis` | `EisInvoer` | `Opgeslagen` | Formulier | Diensten, DM-006 |
@@ -486,7 +487,29 @@ export interface Eis extends EisVoorbeeld {
 
 export interface EisGroep {
   stroom: Verwijzing;
-  eisen: { eis: Verwijzing; getoetstAttribuut: Verwijzing | null; oordeel: Oordeel; meldingen: Telling }[];
+  /** dimensie: het NORA-kwaliteitsattribuut van de eis (dqv:inDimension), voor het scherm Kwaliteit. */
+  eisen: { eis: Verwijzing; getoetstAttribuut: Verwijzing | null; oordeel: Oordeel; meldingen: Telling; dimensie: Id | null }[];
+}
+
+export type Niveau = 'attribuut' | 'levering' | 'stroom' | 'afspraak';
+
+/** Voorbereide eis uit app/configuratie/voorbereide-eisen.ttl (DM-065, ADR 0015); gaat niet mee in het pakket. */
+export interface VoorbereideEis {
+  id: Id;
+  code: string; // zoals CO-4
+  kwaliteitsattribuut: Id;
+  zin: string; // met ‹ › om wat de gebruiker invult
+  naam: string;
+  doel: string;
+  melding: string;
+  oordeel: Oordeel | null;
+  niveau: Niveau;
+  soort: Id | null;
+  /** eis: opent een ingevuld eisformulier; attribuut: in de attribuutdefinitie; nog-niet: zie ontbreekt. */
+  uitvoering: 'eis' | 'attribuut' | 'nog-niet';
+  parameters: Record<string, string>;
+  voorbeeld: string;
+  ontbreekt: string;
 }
 ```
 
@@ -869,6 +892,7 @@ export interface Diensten {
   // 3.5 Eisen
   soortenControle(getoetstAttribuut?: Id): Promise<SoortControle[]>;
   dimensies(): Promise<DimensieGroep[]>;
+  voorbereideEisen(): Promise<VoorbereideEis[]>;
   lijstEisen(): Promise<EisGroep[]>;
   leesEis(id: Id): Promise<Eis>;
   bekijkEis(invoer: EisInvoer, id?: Id): Promise<EisVoorbeeld>;

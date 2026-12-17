@@ -1,0 +1,460 @@
+# Voorbereide eisen per NORA-kwaliteitsattribuut (DM-065, ADR 0015): configuratie van de app.
+# Een voorbereide eis is een invulhulp, net als een soort controle (PSA 4.5). Hij gaat NIET mee
+# in het specificatiepakket; wat de gebruiker ervan maakt wel, als gewone kwaliteitseis.
+# Inhoud volgt de werkversie van de eisencatalogus (architect, 16-12-2026); codes zoals daar.
+#
+# Opbouw per voorbereide eis:
+#   skos:notation        code, kort en stabiel per dimensie (AC-1, CO-4)
+#   dqv:inDimension      het NORA-kwaliteitsattribuut (keuzelijsten.ttl); wordt dqv:inDimension van de eis
+#   skos:prefLabel       de eis in gewone taal; tussen ‹ › staat wat de gebruiker invult
+#   skos:altLabel        voorgestelde naam van de eis
+#   skos:definition      voorgesteld doel
+#   sh:message           voorgestelde melding aan de leverancier
+#   sh:severity          advies voor het oordeel
+#   dm:niveau            attribuut, levering, stroom of afspraak (eisencatalogus, "Vier niveaus")
+#   dm:soortControle     de soort controle uit soorten-controle.ttl waarmee het nu kan; ontbreekt
+#                        als de app het nog niet kan
+#   sh:parameter         vooraf ingevulde velden: sh:path zoals in de catalogus, sh:defaultValue
+#   skos:example         hoe het eruitziet in een van de voorbeelden
+#   skos:scopeNote       bij een eis die nog niet kan: wat ontbreekt
+# Geometrie (positionele juistheid, geometrische precisie en validiteit, topologische
+# consistentie) komt later (eisencatalogus, vraag 6).
+
+@prefix eis:      <https://w3id.org/datamodeller/voorbereide-eis#> .
+@prefix niveau:   <https://w3id.org/datamodeller/niveau#> .
+@prefix soort:    <https://w3id.org/datamodeller/soort-controle#> .
+@prefix dm:       <https://w3id.org/datamodeller#> .
+@prefix nora:     <http://www.noraonline.nl/wiki/> .
+@prefix dqv:      <http://www.w3.org/ns/dqv#> .
+@prefix skos:     <http://www.w3.org/2004/02/skos/core#> .
+@prefix sh:       <http://www.w3.org/ns/shacl#> .
+
+eis: a skos:ConceptScheme ;
+    skos:prefLabel "Voorbereide eisen"@nl ;
+    skos:definition "Eisen per NORA-kwaliteitsattribuut die de app als voorbeeld aanbiedt."@nl .
+
+# --- Niveaus ----------------------------------------------------------------------------------
+
+niveau: a skos:ConceptScheme ;
+    skos:prefLabel "Niveaus van een eis"@nl ;
+    skos:hasTopConcept niveau:Attribuut , niveau:Levering , niveau:Stroom , niveau:Afspraak .
+
+niveau:Attribuut a skos:Concept ; skos:inScheme niveau: ; skos:notation "1" ;
+    skos:prefLabel "Attribuut"@nl ;
+    skos:definition "Elke waarde van één attribuut, eventueel samen met andere attributen van hetzelfde record. Getoetst per record."@nl .
+niveau:Levering a skos:Concept ; skos:inScheme niveau: ; skos:notation "2" ;
+    skos:prefLabel "Levering"@nl ;
+    skos:definition "Eén aanlevering als geheel: aantallen, uniek, totalen, aandelen. Getoetst per levering."@nl .
+niveau:Stroom a skos:Concept ; skos:inScheme niveau: ; skos:notation "3" ;
+    skos:prefLabel "Stroom"@nl ;
+    skos:definition "De reeks leveringen in de tijd: frequentie en tijdigheid. Getoetst over leveringen heen."@nl .
+niveau:Afspraak a skos:Concept ; skos:inScheme niveau: ; skos:notation "4" ;
+    skos:prefLabel "Afspraak"@nl ;
+    skos:definition "Wat geen controle op gegevens is, zoals de bron of de methode. Beoordeeld door mensen."@nl .
+
+# --- Juistheid --------------------------------------------------------------------------------
+
+eis:JU-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "JU-1" ;
+    dqv:inDimension nora:KwantitatieveJuistheid ;
+    skos:prefLabel "‹Gewicht› wijkt ten hoogste ‹5%› af van ‹de controleweging›"@nl ;
+    skos:altLabel "Gewicht klopt met controleweging"@nl ;
+    skos:definition "Een opgegeven hoeveelheid moet overeenkomen met een onafhankelijke meting."@nl ;
+    sh:message "De opgegeven waarde wijkt te veel af van de controlemeting."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Consistentiecontrole ;
+    skos:example "Voorwaarde: abs(totaalgewicht - controlegewicht) <= 0.05 * controlegewicht"@nl .
+
+eis:JU-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "JU-2" ;
+    dqv:inDimension nora:ThematischeJuistheid ;
+    skos:prefLabel "Het ‹oordeel van de deskundige› over ‹de dieren› is ‹geschikt voor transport›"@nl ;
+    skos:altLabel "Oordeel deskundige"@nl ;
+    skos:definition "Een beschrijvend gegeven wordt bevestigd door een deskundige of laboratorium."@nl ;
+    sh:message "Het oordeel van de deskundige staat dit niet toe."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:ExterneBeoordeling ;
+    skos:example "Het oordeel komt van een deskundige; de vereiste waarde is geschikt."@nl .
+
+eis:JU-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "JU-3" ;
+    dqv:inDimension nora:ClassificatieJuistheid ;
+    skos:prefLabel "‹Het dier› staat in ‹het register› als het juiste soort object"@nl ;
+    skos:altLabel "Juiste soort volgens register"@nl ;
+    skos:definition "Wat als een bepaald soort object wordt aangeleverd, is dat volgens de bron ook."@nl ;
+    sh:message "Het object staat niet als dit soort object in het register."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Referentiecontrole ;
+    skos:example "Diertransport: elk dier staat in het I&R-register."@nl .
+
+# --- Compleetheid -----------------------------------------------------------------------------
+
+eis:CO-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-1" ;
+    dqv:inDimension nora:AttribuutCompleetheid ;
+    skos:prefLabel "‹Emissie› is altijd ingevuld"@nl ;
+    skos:altLabel "Altijd ingevuld"@nl ;
+    skos:definition "Zonder deze waarde is het record niet bruikbaar."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Definitie ;
+    skos:example "Bij het attribuut: zet Verplicht aan."@nl .
+
+eis:CO-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-2" ;
+    dqv:inDimension nora:AttribuutCompleetheid ;
+    skos:prefLabel "‹Emissie› is bij ten minste ‹95%› van de records ingevuld"@nl ;
+    skos:altLabel "Meestal ingevuld"@nl ;
+    skos:definition "Een enkel ontbrekend gegeven mag, te veel ontbrekende niet."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Levering ;
+    skos:scopeNote "De app kan nog geen eisen stellen aan een levering als geheel. Aandeel ingevuld komt als eerste."@nl .
+
+eis:CO-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-3" ;
+    dqv:inDimension nora:DatasetCompleetheid ;
+    skos:prefLabel "De levering bevat ten minste ‹100› ‹bedrijven›"@nl ;
+    skos:altLabel "Genoeg records"@nl ;
+    skos:definition "Een levering met te weinig records is waarschijnlijk niet compleet."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Levering ;
+    skos:scopeNote "De app kan nog geen eisen stellen aan een levering als geheel."@nl .
+
+eis:CO-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-4" ;
+    dqv:inDimension nora:DatasetCompleetheid ;
+    skos:prefLabel "Elk ‹bedrijf› uit ‹de referentielijst› komt in de levering voor"@nl ;
+    skos:altLabel "Iedereen uit de referentielijst"@nl ;
+    skos:definition "Alle objecten waarvan bekend is dat ze bestaan, zijn aangeleverd."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Levering ;
+    skos:scopeNote "De app kan nog geen eisen stellen aan een levering als geheel."@nl .
+
+eis:CO-5 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-5" ;
+    dqv:inDimension nora:Identificeerbaarheid ;
+    skos:prefLabel "‹Bedrijfsnummer› is uniek binnen de levering"@nl ;
+    skos:altLabel "Uniek nummer"@nl ;
+    skos:definition "Elk object is één keer aangeleverd en eenduidig aan te wijzen."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Levering ;
+    skos:scopeNote "De app kan nog niet controleren of iets uniek is in een levering; dat staat gepland."@nl .
+
+eis:CO-6 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-6" ;
+    dqv:inDimension nora:Overcompleetheid ;
+    skos:prefLabel "Geen ‹bedrijf› dat niet in ‹de referentielijst› staat"@nl ;
+    skos:altLabel "Alleen bekende objecten"@nl ;
+    skos:definition "Er zitten geen objecten in de levering die er niet in horen."@nl ;
+    sh:message "Dit object staat niet in de referentielijst."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Referentiecontrole ;
+    skos:example "Diertransport: elk dier staat in het I&R-register."@nl .
+
+eis:CO-7 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-7" ;
+    dqv:inDimension nora:HistorieCompleetheid ;
+    skos:prefLabel "Voor elke ‹maand› van de afgelopen ‹3 jaar› is er een levering"@nl ;
+    skos:altLabel "Geen gaten in de reeks"@nl ;
+    skos:definition "De reeks leveringen is in de tijd dekkend."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Stroom ;
+    skos:scopeNote "De app kan nog geen afspraken maken over de reeks leveringen in de tijd."@nl .
+
+eis:CO-8 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-8" ;
+    dqv:inDimension nora:MetadataCompleetheid ;
+    skos:prefLabel "Elk attribuut heeft een definitie en, bij een hoeveelheid, een eenheid"@nl ;
+    skos:altLabel "Volledige metadata"@nl ;
+    skos:definition "Wie de gegevens gebruikt, weet wat elk attribuut betekent."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Afspraak ;
+    skos:scopeNote "De app controleert dit zelf bij elk attribuut (onder Controle); een eigen eis is niet nodig."@nl .
+
+# --- Validiteit -------------------------------------------------------------------------------
+
+eis:VA-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "VA-1" ;
+    dqv:inDimension nora:Formaatvaliditeit ;
+    skos:prefLabel "‹Postcode› heeft de vorm ‹1234AB›"@nl ;
+    skos:altLabel "Vorm van de postcode"@nl ;
+    skos:definition "Een waarde met een vaste vorm is alleen bruikbaar als hij die vorm heeft."@nl ;
+    sh:message "De waarde heeft niet de afgesproken vorm."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Formaatcontrole ;
+    sh:parameter [ sh:path sh:pattern ; sh:defaultValue "^[1-9][0-9]{3}[A-Z]{2}$" ] ;
+    skos:example "Diertransport: diernummer volgt het patroon van een I&R-nummer."@nl .
+
+eis:VA-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "VA-2" ;
+    dqv:inDimension nora:Formaatvaliditeit ;
+    skos:prefLabel "‹Omschrijving› heeft ten hoogste ‹200› tekens"@nl ;
+    skos:altLabel "Niet te lang"@nl ;
+    skos:definition "Een tekst past in het systeem dat hem ontvangt."@nl ;
+    sh:message "De tekst is te lang."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Lengtecontrole ;
+    sh:parameter [ sh:path sh:maxLength ; sh:defaultValue "200" ] .
+
+eis:VA-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "VA-3" ;
+    dqv:inDimension nora:Domeinvaliditeit ;
+    skos:prefLabel "‹Aantal dieren› ligt tussen ‹1› en ‹500›"@nl ;
+    skos:altLabel "Binnen het bereik"@nl ;
+    skos:definition "Een waarde buiten het bereik kan niet kloppen."@nl ;
+    sh:message "De waarde ligt buiten het toegestane bereik."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Bereikcontrole ;
+    skos:example "Diertransport: aantal_dieren is ten minste 1."@nl .
+
+eis:VA-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "VA-4" ;
+    dqv:inDimension nora:Domeinvaliditeit ;
+    skos:prefLabel "‹Diersoort› komt uit ‹de waardelijst›"@nl ;
+    skos:altLabel "Uit de waardelijst"@nl ;
+    skos:definition "Alleen afgesproken codes zijn bruikbaar."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Definitie ;
+    skos:example "Bij het attribuut: kies de waardelijst."@nl .
+
+eis:VA-5 a skos:Concept ; skos:inScheme eis: ; skos:notation "VA-5" ;
+    dqv:inDimension <http://www.noraonline.nl/wiki/Referenti%C3%ABleIntegriteit> ;
+    skos:prefLabel "‹UBN› staat in ‹het register›"@nl ;
+    skos:altLabel "Bestaat in het register"@nl ;
+    skos:definition "Een verwijzing naar een object in een register wijst naar iets dat bestaat."@nl ;
+    sh:message "Dit nummer staat niet in het register."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Referentiecontrole ;
+    skos:example "Diertransport: elk dier staat in het I&R-register."@nl .
+
+# --- Consistentie -----------------------------------------------------------------------------
+
+eis:CS-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "CS-1" ;
+    dqv:inDimension nora:LogischeConsistentie ;
+    skos:prefLabel "‹Totaalgewicht› is gelijk aan ‹aantal dieren› maal ‹gemiddeld gewicht›, met een marge van ‹1 kg›"@nl ;
+    skos:altLabel "Rekenkundig consistent"@nl ;
+    skos:definition "Waarden die bij elkaar horen, spreken elkaar niet tegen."@nl ;
+    sh:message "De waarden kloppen niet met elkaar."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Consistentiecontrole ;
+    skos:example "Voorwaarde: abs(totaalgewicht - aantal_dieren * gemiddeld_gewicht_per_dier) <= 1"@nl .
+
+eis:CS-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "CS-2" ;
+    dqv:inDimension nora:LogischeConsistentie ;
+    skos:prefLabel "‹Gemiddeld gewicht per dier› is ten hoogste ‹1000 kg›"@nl ;
+    skos:altLabel "Logische grens"@nl ;
+    skos:definition "Een combinatie van waarden moet logisch kunnen."@nl ;
+    sh:message "Deze combinatie van waarden kan niet."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Consistentiecontrole ;
+    skos:example "Diertransport: gemiddeld_gewicht_per_dier <= 1000"@nl .
+
+eis:CS-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "CS-3" ;
+    dqv:inDimension nora:Homogeniteit ;
+    skos:prefLabel "Alle records in de levering gaan over ‹hetzelfde jaar›"@nl ;
+    skos:altLabel "Gelijksoortige records"@nl ;
+    skos:definition "Records in één levering zijn onderling vergelijkbaar."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Levering ;
+    skos:scopeNote "De app kan nog geen eisen stellen aan een levering als geheel."@nl .
+
+# --- Actualiteit ------------------------------------------------------------------------------
+
+eis:AC-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-1" ;
+    dqv:inDimension nora:Updatefrequentie ;
+    skos:prefLabel "De leverancier levert ‹elke maand› een nieuwe levering"@nl ;
+    skos:altLabel "Vaste frequentie"@nl ;
+    skos:definition "Gebruikers kunnen rekenen op verse gegevens."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Stroom ;
+    skos:scopeNote "De app kan nog geen afspraak over de leverfrequentie vastleggen."@nl .
+
+eis:AC-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-2" ;
+    dqv:inDimension nora:Updatefrequentie ;
+    skos:prefLabel "Een levering over ‹een periode› komt binnen ‹30 dagen› na het einde van die periode"@nl ;
+    skos:altLabel "Op tijd geleverd"@nl ;
+    skos:definition "Gegevens komen binnen de afgesproken tijd."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Levering ;
+    skos:scopeNote "De app kan nog niet rekenen met datums en termijnen."@nl .
+
+eis:AC-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-3" ;
+    dqv:inDimension nora:Versheid ;
+    skos:prefLabel "De ‹peildatum› ligt niet na de ‹aanmaakdatum›"@nl ;
+    skos:altLabel "Peildatum niet in de toekomst"@nl ;
+    skos:definition "Een gegeven kan niet over een moment na zijn eigen aanmaak gaan."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    skos:scopeNote "De app kan twee datums nog niet met elkaar vergelijken; dat is een kleine uitbreiding."@nl .
+
+eis:AC-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-4" ;
+    dqv:inDimension nora:Versheid ;
+    skos:prefLabel "De ‹peildatum› is ten hoogste ‹1 jaar› ouder dan de ‹aanmaakdatum›"@nl ;
+    skos:altLabel "Niet verouderd"@nl ;
+    skos:definition "Gegevens die te oud zijn, geven de werkelijkheid niet meer goed weer."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Attribuut ;
+    skos:scopeNote "De app kan nog niet rekenen met datums en termijnen."@nl .
+
+eis:AC-5 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-5" ;
+    dqv:inDimension nora:Versheid ;
+    skos:prefLabel "Het ‹peiljaar› is ‹2025› of later"@nl ;
+    skos:altLabel "Recent peiljaar"@nl ;
+    skos:definition "Gegevens over een te oud jaar zijn niet meer bruikbaar. Een vaste grens; pas hem elk jaar aan, tot de app met datums kan rekenen (AC-4)."@nl ;
+    sh:message "Het peiljaar is te oud."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Bereikcontrole ;
+    skos:example "Bereikcontrole op een geheel getal peiljaar, ondergrens 2025."@nl .
+
+# --- Precisie ---------------------------------------------------------------------------------
+
+eis:PR-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "PR-1" ;
+    dqv:inDimension nora:StatistischePrecisie ;
+    skos:prefLabel "Bij elke ‹emissie› staat de onzekerheid als ‹standaardafwijking›"@nl ;
+    skos:altLabel "Onzekerheid meegeleverd"@nl ;
+    skos:definition "Wie de waarde gebruikt, weet hoe zeker hij is."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Definitie ;
+    skos:example "Per waarde: een attribuut emissie_sd naast emissie, met dezelfde grootheid en eenheid, verplicht. Bij een berekende uitkomst heeft elke invoer zijn eigen onzekerheid."@nl .
+
+eis:PR-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "PR-2" ;
+    dqv:inDimension nora:StatistischePrecisie ;
+    skos:prefLabel "De onzekerheid van ‹emissie› is ten hoogste ‹20%› van de waarde"@nl ;
+    skos:altLabel "Onzekerheid niet te groot"@nl ;
+    skos:definition "Een waarde met te veel onzekerheid is niet bruikbaar voor de KPI."@nl ;
+    sh:message "De onzekerheid is groter dan afgesproken."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Consistentiecontrole ;
+    skos:example "Getoetst attribuut emissie_sd; voorwaarde: emissie_sd <= 0.2 * emissie"@nl .
+
+eis:PR-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "PR-3" ;
+    dqv:inDimension nora:Opslagprecisie ;
+    skos:prefLabel "‹Emissie› heeft ten hoogste ‹2› decimalen"@nl ;
+    skos:altLabel "Aantal decimalen"@nl ;
+    skos:definition "Waarden zijn niet preciezer opgegeven dan de meting kan."@nl ;
+    sh:message "De waarde heeft te veel decimalen."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Formaatcontrole ;
+    sh:parameter [ sh:path sh:pattern ; sh:defaultValue "^-?[0-9]+(\\.[0-9]{1,2})?$" ] .
+
+eis:PR-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "PR-4" ;
+    dqv:inDimension nora:StatistischePrecisie ;
+    skos:prefLabel "De methode heeft een onzekerheid van ten hoogste ‹15%›"@nl ;
+    skos:altLabel "Precieze methode"@nl ;
+    skos:definition "De waarden komen uit een methode die precies genoeg is."@nl ;
+    dm:niveau niveau:Afspraak ;
+    skos:scopeNote "Dit is een afspraak over de methode, geen controle op de gegevens. De app kan zulke afspraken nog niet vastleggen."@nl .
+
+# --- Plausibiliteit ---------------------------------------------------------------------------
+
+eis:PL-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-1" ;
+    dqv:inDimension nora:Waarschijnlijkheid ;
+    skos:prefLabel "‹Melkproductie per koe› ligt tussen ‹5.000› en ‹15.000 kg› per jaar"@nl ;
+    skos:altLabel "Waarschijnlijke waarde"@nl ;
+    skos:definition "Een waarde buiten dit bereik kan, maar is onwaarschijnlijk en verdient een blik."@nl ;
+    sh:message "Deze waarde is ongebruikelijk. Controleer hem."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Bereikcontrole ;
+    skos:example "Op een waarde die de leverancier aanlevert; op een berekende uitkomst kan het nog niet (zie PL-2)."@nl .
+
+eis:PL-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-2" ;
+    dqv:inDimension nora:Waarschijnlijkheid ;
+    skos:prefLabel "De ‹emissie per koe› (berekend) ligt tussen ‹a› en ‹b›"@nl ;
+    skos:altLabel "Waarschijnlijke uitkomst"@nl ;
+    skos:definition "Losse invoer kan redelijk zijn terwijl de uitkomst dat niet is."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Attribuut ;
+    skos:scopeNote "De app kan nog geen eis stellen aan een uitkomst die zij zelf berekent. Wel aan de invoer (zie PL-1)."@nl .
+
+eis:PL-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-3" ;
+    dqv:inDimension nora:Waarschijnlijkheid ;
+    skos:prefLabel "‹Emissie› wijkt niet meer dan ‹25%› af van ‹vorig jaar›"@nl ;
+    skos:altLabel "Geen grote sprong"@nl ;
+    skos:definition "Een grote verandering ten opzichte van vorig jaar is opvallend."@nl ;
+    sh:message "De waarde verschilt veel van vorig jaar. Controleer hem."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Consistentiecontrole ;
+    skos:example "De waarde van vorig jaar wordt opgevraagd; voorwaarde: abs(emissie - emissie_vorig_jaar) <= 0.25 * emissie_vorig_jaar"@nl .
+
+eis:PL-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-4" ;
+    dqv:inDimension nora:Representativiteit ;
+    skos:prefLabel "De bedrijven in de levering hebben samen ten minste ‹90%› van ‹alle melkkoeien in Nederland›"@nl ;
+    skos:altLabel "Representatieve levering"@nl ;
+    skos:definition "De levering geeft een goed beeld van het geheel."@nl ;
+    sh:severity sh:Warning ;
+    dm:niveau niveau:Levering ;
+    skos:scopeNote "De app kan nog geen eisen stellen aan een levering als geheel."@nl .
+
+eis:PL-5 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-5" ;
+    dqv:inDimension nora:Authenticiteit ;
+    skos:prefLabel "De levering komt aantoonbaar van ‹de leverancier›"@nl ;
+    skos:altLabel "Bekende afzender"@nl ;
+    skos:definition "De identiteit van de bron is vast te stellen."@nl ;
+    dm:niveau niveau:Afspraak ;
+    skos:scopeNote "Dit is een afspraak tussen partijen, zoals ondertekening of eHerkenning. De app legt de leverancier al vast bij de stroom; de afspraak zelf nog niet."@nl .
+
+eis:PL-6 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-6" ;
+    dqv:inDimension nora:Reputatie ;
+    skos:prefLabel "‹De bron› is een erkende bron"@nl ;
+    skos:altLabel "Erkende bron"@nl ;
+    skos:definition "Gegevens worden vertrouwd vanwege hun bron."@nl ;
+    dm:niveau niveau:Afspraak ;
+    skos:scopeNote "Dit is een afspraak tussen partijen, geen controle op de gegevens. De app kan zulke afspraken nog niet vastleggen."@nl .
+
+eis:PL-7 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-7" ;
+    dqv:inDimension nora:Bewijsbaarheid ;
+    skos:prefLabel "De juistheid van ‹de emissie› is aan te tonen met ‹het bedrijfsrapport›"@nl ;
+    skos:altLabel "Aantoonbaar juist"@nl ;
+    skos:definition "Bij twijfel is er een stuk dat de waarde onderbouwt."@nl ;
+    dm:niveau niveau:Afspraak ;
+    skos:scopeNote "Dit is een afspraak tussen partijen, geen controle op de gegevens. De app kan zulke afspraken nog niet vastleggen."@nl .
+
+# --- Traceerbaarheid --------------------------------------------------------------------------
+
+eis:TR-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "TR-1" ;
+    dqv:inDimension nora:Herleidbaarheid ;
+    skos:prefLabel "Bij elke ‹meting› staat ‹de methode› waarmee hij is bepaald"@nl ;
+    skos:altLabel "Methode meegeleverd"@nl ;
+    skos:definition "Van elke waarde is na te gaan hoe hij tot stand kwam."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Definitie ;
+    skos:example "Bij de gegevens: een attribuut methode, verplicht, met een waardelijst van methoden."@nl .
+
+eis:TR-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "TR-2" ;
+    dqv:inDimension nora:Reproduceerbaarheid ;
+    skos:prefLabel "De rekenregel van ‹de KPI› staat in de specificatie"@nl ;
+    skos:altLabel "Rekenregel bekend"@nl ;
+    skos:definition "Wie de uitkomst wil narekenen, kan dat."@nl ;
+    dm:niveau niveau:Afspraak ;
+    skos:scopeNote "Hiervoor is geen eis nodig: een afleidingsregel legt de berekening vast in de afspraak."@nl .
+
+eis:TR-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "TR-3" ;
+    dqv:inDimension nora:Gebruiksinzicht ;
+    skos:prefLabel "Bekend is wie ‹de KPI› gebruikt en waarvoor"@nl ;
+    skos:altLabel "Gebruik bekend"@nl ;
+    skos:definition "Bij een wijziging is te zien wie erdoor geraakt wordt."@nl ;
+    dm:niveau niveau:Afspraak ;
+    skos:scopeNote "Dit is een afspraak in de gegevensdeelovereenkomst, geen controle op de gegevens. De app kan zulke afspraken nog niet vastleggen."@nl .
+
+# --- Begrijpelijkheid -------------------------------------------------------------------------
+
+eis:BE-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "BE-1" ;
+    dqv:inDimension nora:Duidelijkheid ;
+    skos:prefLabel "Codes in ‹status› komen uit een waardelijst met een uitleg per code"@nl ;
+    skos:altLabel "Codes met uitleg"@nl ;
+    skos:definition "Een gebruiker hoeft niet te raden wat een code betekent."@nl ;
+    sh:severity sh:Violation ;
+    dm:niveau niveau:Attribuut ;
+    dm:soortControle soort:Definitie ;
+    skos:example "Bij het attribuut: kies een waardelijst waarin elk begrip een definitie heeft."@nl .
+
+eis:BE-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "BE-2" ;
+    dqv:inDimension nora:Duidelijkheid ;
+    skos:prefLabel "Elk attribuut heeft een definitie in gewone taal"@nl ;
+    skos:altLabel "Begrijpelijke definities"@nl ;
+    skos:definition "Iedereen leest hetzelfde in een attribuut."@nl ;
+    dm:niveau niveau:Afspraak ;
+    skos:scopeNote "De app vraagt bij elk attribuut een definitie en leest elke eis terug in gewone taal; een eigen eis is niet nodig."@nl .

@@ -383,7 +383,8 @@ body {
   font-size: var(--basis-text-font-size-md);
   border-block: var(--app-rand) solid var(--app-lijn);
 }
-.dm-scherm .twee > * > h3:first-child,
+/* :not() as above, else the band rule wins on specificity for a heading directly in the block. */
+.dm-scherm .twee > * > h3:first-child:not(.zin h3, .meldingen h3),
 .dm-scherm .twee > * > :first-child > h3:first-child {
   margin-top: calc(-1 * var(--app-ruimte-l));
   border-top: 0;
