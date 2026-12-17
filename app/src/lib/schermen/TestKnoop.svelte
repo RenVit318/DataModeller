@@ -5,7 +5,8 @@
   have been requested.
 -->
 <script lang="ts">
-  import type { Id, Knoop, TestFormulier, TestgegevensInvoer, TestVeld, Waarde } from '../diensten';
+  import type { Id, TestFormulier, TestgegevensInvoer, TestVeld, Waarde } from '../diensten';
+  import { beginWaarden, knoopNaam, vrijeSleutel, type BezetteKnoop } from './knopen';
   import TestKnoop from './TestKnoop.svelte';
 
   let {
@@ -14,12 +15,15 @@
     formulier,
     vorm,
     verwijder,
+    bezet = [],
   }: {
     invoer: TestgegevensInvoer;
     sleutel: string;
     formulier: TestFormulier;
     vorm: string;
     verwijder?: () => void;
+    /** Node names used in the other test data of the specification (DM-053). */
+    bezet?: BezetteKnoop[];
   } = $props();
 
   const knoop = $derived(invoer.knopen.find((k) => k.sleutel === sleutel));
@@ -53,17 +57,10 @@
     zet(v.attribuut.id, begrip ? [{ soort: 'begrip', waarde: begrip }] : []);
   }
 
-  /** A free local name such as "d2" for a new node of a data collection. */
-  function vrijeSleutel(knopen: Knoop[], naam: string): string {
-    const begin = (naam.match(/[a-z]/i)?.[0] ?? 'k').toLowerCase();
-    let n = 1;
-    while (knopen.some((k) => k.sleutel === `${begin}${n}`)) n++;
-    return `${begin}${n}`;
-  }
   function kindToevoegen(v: TestVeld) {
     if (!v.kindGegevensverzameling) return;
-    const nieuw = vrijeSleutel(invoer.knopen, naamVan(v.kindGegevensverzameling));
-    invoer.knopen.push({ sleutel: nieuw, gegevensverzameling: v.kindGegevensverzameling, waarden: [] });
+    const nieuw = vrijeSleutel([...bezet, ...invoer.knopen], v.kindGegevensverzameling, naamVan(v.kindGegevensverzameling));
+    invoer.knopen.push({ sleutel: nieuw, gegevensverzameling: v.kindGegevensverzameling, waarden: beginWaarden(formulier, v.kindGegevensverzameling) });
     zet(v.attribuut.id, [...waarden(v.attribuut.id), { soort: 'knoop', waarde: nieuw }]);
   }
   function kindVerwijderen(v: TestVeld, kind: string) {
@@ -73,24 +70,12 @@
     );
     invoer.knopen = invoer.knopen.filter((k) => k.sleutel !== kind);
   }
-  function hernoem(nieuw: string) {
-    const schoon = nieuw.trim();
-    if (!schoon || invoer.knopen.some((k) => k.sleutel === schoon)) return;
-    for (const k of invoer.knopen)
-      for (const w of k.waarden) w.waarden = w.waarden.map((x) => (x.soort === 'knoop' && x.waarde === sleutel ? { soort: 'knoop', waarde: schoon } : x));
-    const k = invoer.knopen.find((x) => x.sleutel === sleutel);
-    if (k) k.sleutel = schoon;
-  }
+  const naam = $derived(knoop ? knoopNaam(naamVan(knoop.gegevensverzameling), sleutel) : sleutel);
 </script>
 
 {#if knoop}
   <fieldset class="knoop">
-    <legend>{naamVan(knoop.gegevensverzameling)} {sleutel}</legend>
-    <div class="veld">
-      <label for={id('sleutel')}>Naam van de knoop</label>
-      <span class="uitleg" id="{id('sleutel')}-uitleg">Kort en uniek, zoals t1; een verwachte melding noemt deze naam.</span>
-      <input id={id('sleutel')} type="text" value={sleutel} aria-describedby="{id('sleutel')}-uitleg" onchange={(e) => hernoem(e.currentTarget.value)} />
-    </div>
+    <legend>{naam}</legend>
     {#each groep?.velden ?? [] as v (v.attribuut.id)}
       {@const vid = id(v.attribuut.id)}
       {@const lijst = waarden(v.attribuut.id)}
@@ -104,11 +89,11 @@
           <span class="label">{v.attribuut.naam}{v.verplicht ? '' : ' (niet verplicht)'}</span>
           {#each lijst as w (w.waarde)}
             {#if w.soort === 'knoop'}
-              <TestKnoop bind:invoer sleutel={w.waarde} {formulier} {vorm} verwijder={() => kindVerwijderen(v, w.waarde)} />
+              <TestKnoop bind:invoer sleutel={w.waarde} {formulier} {vorm} {bezet} verwijder={() => kindVerwijderen(v, w.waarde)} />
             {/if}
           {/each}
           {#if v.meerdereWaarden || !lijst.length}
-            <button type="button" onclick={() => kindToevoegen(v)}>{naamVan(v.kindGegevensverzameling)} toevoegen<span class="sr"> bij {sleutel}</span></button>
+            <button type="button" onclick={() => kindToevoegen(v)}>{naamVan(v.kindGegevensverzameling)} toevoegen<span class="sr"> bij {naam}</span></button>
           {/if}
         </div>
       {:else}
@@ -120,14 +105,14 @@
           {#if v.soort === 'janee'}
             {@const w = lijst[0]}
             <select id={vid} aria-describedby={v.alsofOpgevraagdBij ? `${vid}-extern` : undefined} value={w?.soort === 'janee' ? (w.waarde ? 'ja' : 'nee') : ''} onchange={(e) => zetJaNee(v, e.currentTarget.value)}>
-              <option value="">Leeg</option>
+              <option value="">Niet ingevuld</option>
               <option value="ja">Ja</option>
               <option value="nee">Nee</option>
             </select>
           {:else if v.keuzes}
             {@const w = lijst[0]}
             <select id={vid} aria-describedby={v.alsofOpgevraagdBij ? `${vid}-extern` : undefined} value={w?.soort === 'begrip' ? w.waarde : ''} onchange={(e) => zetBegrip(v, e.currentTarget.value)}>
-              <option value="">Leeg</option>
+              <option value="">Niet ingevuld</option>
               {#each v.keuzes as k (k.id)}<option value={k.id}>{k.naam}</option>{/each}
             </select>
           {:else}
@@ -146,7 +131,7 @@
         </div>
       {/if}
     {/each}
-    {#if verwijder}<button type="button" onclick={verwijder}>Knoop {sleutel} verwijderen</button>{/if}
+    {#if verwijder}<button type="button" onclick={verwijder}>{naam} verwijderen</button>{/if}
   </fieldset>
 {/if}
 

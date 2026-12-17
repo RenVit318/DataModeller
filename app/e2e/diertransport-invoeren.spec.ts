@@ -115,22 +115,24 @@ async function eis(page: Page, e: EisInvoer) {
 
 type Waarden = Record<string, string>;
 interface KnoopInvoer {
-  sleutel: string;
   waarden: Waarden;
   janee?: Waarden;
   /** Child nodes under the attribute Dier. */
   dieren?: KnoopInvoer[];
 }
-/** Fill a node; `groep` is the fieldset of the node, named "<data collection> <key>". */
-async function vulKnoop(page: Page, groep: Locator, k: KnoopInvoer, gv: string) {
-  await groep.getByLabel('Naam van de knoop', { exact: true }).first().fill(k.sleutel);
-  await groep.getByLabel('Naam van de knoop', { exact: true }).first().press('Tab');
-  const nu = page.getByRole('group', { name: `${gv} ${k.sleutel}`, exact: true });
+/**
+ * Fill a node; `groep` is the fieldset of a new node. The app names nodes itself (DM-053): the
+ * legend reads like "Diertransport 2", and no name is typed.
+ */
+async function vulKnoop(page: Page, groep: Locator, k: KnoopInvoer) {
+  const naam = ((await groep.locator('> legend').textContent()) ?? '').trim();
+  expect(naam).toMatch(/^(Diertransport|Dier) \d+$/);
+  const nu = page.getByRole('group', { name: naam, exact: true });
   for (const [label, waarde] of Object.entries(k.waarden)) await nu.getByLabel(label, { exact: true }).first().fill(waarde);
   for (const [label, waarde] of Object.entries(k.janee ?? {})) await nu.getByLabel(label, { exact: true }).first().selectOption({ label: waarde });
   for (const kind of k.dieren ?? []) {
-    await nu.getByRole('button', { name: `Dier toevoegen bij ${k.sleutel}` }).click();
-    await vulKnoop(page, nu.getByRole('group', { name: /^Dier [a-z]\d+$/ }).last(), kind, 'Dier');
+    await nu.getByRole('button', { name: `Dier toevoegen bij ${naam}` }).click();
+    await vulKnoop(page, nu.getByRole('group', { name: /^Dier \d+$/ }).last(), kind);
   }
 }
 
@@ -153,34 +155,34 @@ async function testgeval(page: Page, t: TestgevalInvoer) {
   } else {
     await veld(page, 'Naam van de testgegevens').fill(t.gegevens.naam);
     for (const { gv, knoop } of t.gegevens.knopen) {
-      await veld(page, 'Knoop toevoegen van').selectOption({ label: gv });
-      await page.getByRole('button', { name: 'Knoop toevoegen', exact: true }).click();
-      await vulKnoop(page, page.getByRole('group', { name: new RegExp(`^${gv} [a-z]\\d+$`) }).last(), knoop, gv);
+      await veld(page, 'Nieuw gegeven van').selectOption({ label: gv });
+      await page.getByRole('button', { name: 'Gegeven toevoegen', exact: true }).click();
+      await vulKnoop(page, page.getByRole('group', { name: new RegExp(`^${gv} \\d+$`) }).last(), knoop);
     }
   }
   const v = t.verwachting;
   if (v === 'Slaagt') await page.getByRole('radio', { name: 'Slaagt' }).check();
   else if (v.soort === 'Uitkomst') {
     await expect(page.getByRole('radio', { name: 'Uitkomst' })).toBeChecked();
-    await veld(page, 'Bij knoop').selectOption({ label: v.knoop });
+    await veld(page, 'Bij gegeven').selectOption({ label: v.knoop });
     await veld(page, 'Verwachte uitkomst').fill(v.waarde);
     await veld(page, 'Tolerantie').fill(v.tolerantie);
   } else {
     await page.getByRole('radio', { name: v.soort }).check();
     await veld(page, 'Eis').selectOption({ label: v.eis });
-    await veld(page, 'Bij knoop').selectOption({ label: v.knoop });
+    await veld(page, 'Bij gegeven').selectOption({ label: v.knoop });
   }
   if (t.toelichting) await veld(page, 'Toelichting').fill(t.toelichting);
   await opslaan(page, `Testgeval ${t.naam}`);
 }
 
-const transport = (naam: string, t: string, dieren: string, gewicht: string, d: string) => ({
+const transport = (naam: string, dieren: string, gewicht: string) => ({
   naam,
-  knopen: [{ gv: 'Diertransport', knoop: { sleutel: t, waarden: { 'Aantal dieren': dieren, 'Totaalgewicht (kg)': gewicht }, dieren: [{ sleutel: d, waarden: { Diernummer: 'NL123456789012' } }] } }],
+  knopen: [{ gv: 'Diertransport', knoop: { waarden: { 'Aantal dieren': dieren, 'Totaalgewicht (kg)': gewicht }, dieren: [{ waarden: { Diernummer: 'NL123456789012' } }] } }],
 });
-const dier = (naam: string, k: string, nummer: string, bekend: string) => ({
+const dier = (naam: string, nummer: string, bekend: string) => ({
   naam,
-  knopen: [{ gv: 'Dier', knoop: { sleutel: k, waarden: { Diernummer: nummer }, janee: { 'Dier bestaat in register': bekend } } }],
+  knopen: [{ gv: 'Dier', knoop: { waarden: { Diernummer: nummer }, janee: { 'Dier bestaat in register': bekend } } }],
 });
 
 test('het voorbeeld Diertransport is volledig via de UI in te voeren (DM-012)', async ({ page, baseURL }) => {
@@ -293,25 +295,25 @@ test('het voorbeeld Diertransport is volledig via de UI in te voeren (DM-012)', 
   const AANTAL = 'Eis: Aantal dieren binnen bereik';
   const GEWICHT = 'Eis: Gewicht per dier plausibel';
   const BESTAAT = 'Eis: Diernummer bestaat in het register';
-  await testgeval(page, { naam: 'Een transport met 25 dieren', test: AANTAL, gegevens: transport('Transport 25 dieren', 't1', '25', '12500,0', 'd1'), verwachting: 'Slaagt' });
-  await testgeval(page, { naam: 'Een transport zonder dieren', test: AANTAL, gegevens: transport('Transport 0 dieren', 't2', '0', '12500,0', 'd2'), verwachting: { soort: 'Faalt', eis: 'Aantal dieren binnen bereik', knoop: 't2' } });
+  await testgeval(page, { naam: 'Een transport met 25 dieren', test: AANTAL, gegevens: transport('Transport 25 dieren', '25', '12500,0'), verwachting: 'Slaagt' });
+  await testgeval(page, { naam: 'Een transport zonder dieren', test: AANTAL, gegevens: transport('Transport 0 dieren', '0', '12500,0'), verwachting: { soort: 'Faalt', eis: 'Aantal dieren binnen bereik', knoop: 'Diertransport 2' } });
   await testgeval(page, { naam: '500 kg per dier is plausibel', test: GEWICHT, gegevens: 'Transport 25 dieren', verwachting: 'Slaagt' });
-  await testgeval(page, { naam: '2000 kg per dier wijst op een invoerfout', test: GEWICHT, gegevens: transport('Transport 2000 kg per dier', 't3', '10', '20000,0', 'd3'), verwachting: { soort: 'Faalt', eis: 'Gewicht per dier plausibel', knoop: 't3' } });
+  await testgeval(page, { naam: '2000 kg per dier wijst op een invoerfout', test: GEWICHT, gegevens: transport('Transport 2000 kg per dier', '10', '20000,0'), verwachting: { soort: 'Faalt', eis: 'Gewicht per dier plausibel', knoop: 'Diertransport 3' } });
   await testgeval(page, {
     naam: 'Zonder dieren wordt het gemiddeld gewicht niet berekend', test: GEWICHT, gegevens: 'Transport 0 dieren',
-    verwachting: { soort: 'Niet vastgesteld', eis: 'Aantal dieren binnen bereik', knoop: 't2' },
+    verwachting: { soort: 'Niet vastgesteld', eis: 'Aantal dieren binnen bereik', knoop: 'Diertransport 2' },
     toelichting: 'De Blokkade-eis op het aantal faalt, dus de afleiding draait niet (sh:condition) en de eis op het gewicht geeft geen resultaat. Omdat die eis via dct:requires steunt op de gefaalde eis, is zijn meting Niet vastgesteld.',
   });
   await testgeval(page, {
-    naam: 'Boven het maximum aantal dieren draait de afleiding niet', test: GEWICHT, gegevens: transport('Transport 600 dieren', 't5', '600', '12000000,0', 'd7'),
-    verwachting: { soort: 'Niet vastgesteld', eis: 'Aantal dieren binnen bereik', knoop: 't5' },
+    naam: 'Boven het maximum aantal dieren draait de afleiding niet', test: GEWICHT, gegevens: transport('Transport 600 dieren', '600', '12000000,0'),
+    verwachting: { soort: 'Niet vastgesteld', eis: 'Aantal dieren binnen bereik', knoop: 'Diertransport 4' },
     toelichting: 'De deling zou hier wel lukken (20000 kg per dier), maar sh:condition houdt de afleiding tegen omdat de Blokkade-eis op het aantal faalt. Daardoor geeft de eis op het gewicht geen tweede, misleidende melding.',
   });
-  await testgeval(page, { naam: 'Een diernummer dat in het register staat', test: BESTAAT, gegevens: dier('Dier bekend', 'd4', 'NL123456789012', 'Ja'), verwachting: 'Slaagt' });
-  await testgeval(page, { naam: 'Een diernummer dat niet in het register staat', test: BESTAAT, gegevens: dier('Dier onbekend', 'd5', 'NL999999999999', 'Nee'), verwachting: { soort: 'Faalt', eis: 'Diernummer bestaat in het register', knoop: 'd5' } });
+  await testgeval(page, { naam: 'Een diernummer dat in het register staat', test: BESTAAT, gegevens: dier('Dier bekend', 'NL123456789012', 'Ja'), verwachting: 'Slaagt' });
+  await testgeval(page, { naam: 'Een diernummer dat niet in het register staat', test: BESTAAT, gegevens: dier('Dier onbekend', 'NL999999999999', 'Nee'), verwachting: { soort: 'Faalt', eis: 'Diernummer bestaat in het register', knoop: 'Dier 6' } });
   await testgeval(page, {
-    naam: '1200 kg verdeeld over 4 dieren geeft 300 kg per dier', test: 'Afleidingsregel: Gemiddeld gewicht per dier', gegevens: transport('Transport 4 dieren 1200 kg', 't4', '4', '1200,0', 'd6'),
-    verwachting: { soort: 'Uitkomst', knoop: 't4', waarde: '300', tolerantie: '0' },
+    naam: '1200 kg verdeeld over 4 dieren geeft 300 kg per dier', test: 'Afleidingsregel: Gemiddeld gewicht per dier', gegevens: transport('Transport 4 dieren 1200 kg', '4', '1200,0'),
+    verwachting: { soort: 'Uitkomst', knoop: 'Diertransport 5', waarde: '300', tolerantie: '0' },
   });
 
   await foto(page, '6-testgeval');
