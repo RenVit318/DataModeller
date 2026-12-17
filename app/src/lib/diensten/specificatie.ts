@@ -12,6 +12,7 @@ import { ontleedVoorwaarde } from '../kern/formule';
 import { leidNietVastgesteldAf } from '../kern/nietvastgesteld';
 import { namespaceVanIri } from '../kern/prefixen';
 import { type CatalogusSoort, herkenSoort, kanaalVan, leesCatalogus } from './catalogus';
+import { type Decimaal, decimaalTekst, helft, leesDecimaal, plus, verschil } from './decimaal';
 import { dienstFout } from './fout';
 import { controleerFormule } from './formules';
 import { NS, t } from './termen';
@@ -1042,10 +1043,16 @@ export class Specificatie {
     const min = this.object(p, t('sh', 'minInclusive'), store);
     const max = this.object(p, t('sh', 'maxInclusive'), store);
     if (!knoop || min?.termType !== 'Literal' || max?.termType !== 'Literal') return null;
-    const lo = Number(min.value);
-    const hi = Number(max.value);
+    // Exact decimals (DM-073): 0.3915 and 0.3925 read back as 0,392 and 0,0005.
+    const lo = leesDecimaal(min.value);
+    const hi = leesDecimaal(max.value);
+    if (lo && hi) {
+      const tekst = (d: Decimaal) => decimaalTekst(d, ',');
+      return { soort: 'uitkomst', knoop: lokaleNaam(knoop.value), waarde: tekst(helft(plus(lo, hi))), tolerantie: tekst(helft(verschil(hi, lo))) };
+    }
     const fmt = (n: number) => String(n).replace('.', ',');
-    return { soort: 'uitkomst', knoop: lokaleNaam(knoop.value), waarde: fmt((lo + hi) / 2), tolerantie: fmt((hi - lo) / 2) };
+    const [l, h] = [Number(min.value), Number(max.value)];
+    return { soort: 'uitkomst', knoop: lokaleNaam(knoop.value), waarde: fmt((l + h) / 2), tolerantie: fmt((h - l) / 2) };
   }
 
   testgevalRegels(onderwerpen: string[]): TestgevalRegel[] {
