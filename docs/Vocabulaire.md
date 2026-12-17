@@ -27,10 +27,11 @@ Dit document beschrijft hoe een specificatie van de DataModeller in RDF wordt va
 | `quantitykind` | `http://qudt.org/vocab/quantitykind/` |
 | `iop` | `https://w3id.org/iadopt/ont/` (I-ADOPT, voor de Aquo-kenmerken) |
 | `math` | `http://www.w3.org/2005/xpath-functions/math#` |
+| `nora` | `http://www.noraonline.nl/wiki/` (NORA Raamwerk gegevenskwaliteit, zoals NORA het exporteert; PSA B32, ADR 0013) |
 | `stroom` | `https://w3id.org/datamodeller/stroomtype#` (waardelijst, zie `waardelijsten/stroomtype.ttl`) |
 | `dm` | `https://w3id.org/datamodeller#` (alleen in het werkbestand en de configuratie van de app, paragraaf 6) |
 
-In de voorbeelden staat `nora:` voor de NORA-dimensies; de echte IRI's zijn die van NORA zelf (PSA B32, open punt O1). `ex:` is een voorbeeldnamespace.
+`nora:` is de namespace van NORA zelf. De lokale naam is de naam van de wikipagina, zoals `nora:Domeinvaliditeit`. Referentiële integriteit staat in de NORA-export procent-gecodeerd en wordt als volledige IRI geschreven: `<http://www.noraonline.nl/wiki/Referenti%C3%ABleIntegriteit>`. `ex:` is een voorbeeldnamespace.
 
 Niet gebruiken: `http://qudt.org/vocab/currency/` (`cur:`), dat QUDT heeft vervangen door `unit:CCY_...` (PSA B30), en `dprod:` (PSA B33).
 
@@ -52,7 +53,7 @@ Niet gebruiken: `http://qudt.org/vocab/currency/` (`cur:`), dat QUDT heeft verva
 | Kwaliteitseis | `sh:PropertyShape` en `dqv:Metric`, met `sh:name`, `sh:path`, constraint met parameters, `sh:severity`, `sh:message`, `dct:description`, `dqv:inDimension`, `dct:requires` | `shapes.ttl`, `shapes-extern.ttl` |
 | Afleidingsregel | `sh:SPARQLRule` met `rdfs:label`, `rdfs:comment` (formule ter lezing), `sh:order`, `sh:condition`, `sh:prefixes`, `sh:construct`; aan een node shape via `sh:rule` | `shapes.ttl` |
 | Prefixen voor SPARQL | `sh:declare` met `sh:prefix` en `sh:namespace` | `shapes*.ttl` |
-| Dimensies | `dqv:Category` (hoofddimensie), `dqv:Dimension` met `dqv:inCategory` (NORA-kwaliteitsattribuut) | NORA-export |
+| Dimensies | `dqv:Category` (hoofddimensie), `dqv:Dimension` met `dqv:inCategory` en `skos:broader` (NORA-kwaliteitsattribuut) | Configuratie van de app, uit de NORA-export |
 | Testgeval | `sht:Validate` in een `mf:Manifest`, met `rdfs:label`, `rdfs:comment`, `dct:subject`, `mf:action` (`sht:dataGraph`, `sht:shapesGraph`), `mf:result` (`sh:ValidationReport`), `mf:status` | `tests/manifest.ttl` |
 | Meting | `sh:ValidationReport`; desgewenst `dqv:QualityMeasurement` met `dqv:isMeasurementOf` (eis), `dqv:computedOn` (knoop), `dqv:value` | Uitvoer van de controle |
 | Samenhang tussen bestanden | `owl:Ontology` met `owl:imports` | Alle shapesbestanden |
