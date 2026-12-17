@@ -21,12 +21,15 @@
 
 <style>
   .concept {
-    margin: 0.5em 0 1em;
-    padding: 0.3em 1em 0.6em;
-    border-left: 0.4em solid #8a5a00;
-    background: #fff8e6;
+    margin: var(--app-ruimte-s) 0 var(--app-ruimte-l);
+    padding: var(--app-ruimte-xs) var(--app-ruimte-l) var(--app-ruimte-s);
+    border-left: var(--app-rand-accent) solid var(--app-waarschuwing-lijn);
+    border-radius: 0 var(--app-hoek) var(--app-hoek) 0;
+    background: var(--app-waarschuwing-vlak);
+    max-width: var(--app-veldbreedte);
+    box-sizing: border-box;
   }
   .concept p {
-    margin: 0.3em 0;
+    margin: var(--app-ruimte-xs) 0;
   }
 </style>

@@ -168,21 +168,22 @@
   <a class="naar-inhoud" href="#werkvlak">Naar de inhoud</a>
   <header class="kopbalk">
     <div class="titel">
+      <span class="merk" aria-hidden="true">DataModeller</span>
       <strong>{kop.waarde?.naam || 'Naamloze specificatie'}</strong>
       <span class="versie">{kop.waarde?.versie ? `versie ${kop.waarde.versie}` : 'nog niet geëxporteerd'}</span>
     </div>
     <div class="acties">
-      <button type="button" aria-disabled={testenBezig} onclick={testen}>Testen</button>
+      <button type="button" class="hoofd" aria-disabled={testenBezig} onclick={testen}>Testen</button>
       <button type="button" onclick={() => gaNaar({ scherm: 'exporteren' })}>Exporteren</button>
       {#if kop.waarde}
-        <button type="button" class="telling" onclick={() => gaNaar({ scherm: 'controle' })} aria-label="Meldingen: {OORDELEN.map((x) => `${kop.waarde?.meldingen[x]} ${x}`).join(', ')}. Naar het controle-overzicht">
+        <button type="button" class="stil telling" onclick={() => gaNaar({ scherm: 'controle' })} aria-label="Meldingen: {OORDELEN.map((x) => `${kop.waarde?.meldingen[x]} ${x}`).join(', ')}. Naar het controle-overzicht">
           {#each OORDELEN as x (x)}
             <span><span aria-hidden="true">{OORDEEL_ICOON[x]}</span> {kop.waarde.meldingen[x]}</span>
           {/each}
         </button>
       {/if}
-      <button type="button" onclick={() => verlaat(sluit)}>Specificatie sluiten</button>
-      <button type="button" class="menuknop" aria-expanded={menuOpen} aria-controls="navigatie" onclick={() => (menuOpen = !menuOpen)}>Menu</button>
+      <button type="button" class="stil" onclick={() => verlaat(sluit)}>Specificatie sluiten</button>
+      <button type="button" class="stil menuknop" aria-expanded={menuOpen} aria-controls="navigatie" onclick={() => (menuOpen = !menuOpen)}>Menu</button>
     </div>
   </header>
 
@@ -289,98 +290,201 @@
   }
   .naar-inhoud:focus {
     position: static;
-    padding: 0.3em;
+    padding: var(--app-ruimte-s);
   }
   .kopbalk {
+    position: sticky;
+    top: 0;
+    z-index: 2;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-    gap: 0.5em;
-    padding: 0.5em 1em;
-    border-bottom: 1px solid #999;
-    background: #f7f7f7;
+    gap: var(--app-ruimte-s) var(--app-ruimte-l);
+    padding: var(--app-ruimte-m) var(--app-ruimte-xl);
+    border-bottom: var(--app-rand) solid var(--app-lijn);
+    background: var(--app-vlak-zacht);
+  }
+  .titel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--app-ruimte-m);
+  }
+  .titel strong {
+    font-size: var(--basis-text-font-size-lg);
+  }
+  .merk {
+    color: var(--app-accent-tekst);
+    font-weight: var(--basis-text-font-weight-bold);
+    font-size: var(--basis-text-font-size-sm);
+    letter-spacing: 0.02em;
+    padding-right: var(--app-ruimte-m);
+    border-right: var(--app-rand) solid var(--app-lijn);
   }
   .versie {
-    margin-left: 0.5em;
-    color: #444;
+    color: var(--app-tekst-zacht);
+    font-size: var(--basis-text-font-size-sm);
   }
   .acties {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4em;
+    gap: var(--app-ruimte-s);
   }
-  .telling span + span {
-    margin-left: 0.6em;
+  .telling {
+    font-variant-numeric: tabular-nums;
+  }
+  .telling > span + span {
+    margin-left: var(--app-ruimte-m);
   }
   .midden {
     display: flex;
     flex: 1;
   }
   nav {
-    flex: 0 0 12em;
-    padding: 1em;
-    border-right: 1px solid #ccc;
+    flex: 0 0 14rem;
+    box-sizing: border-box;
+    padding: var(--app-ruimte-l) var(--app-ruimte-s);
+    border-right: var(--app-rand) solid var(--app-lijn);
+    background: var(--app-vlak-zacht);
   }
   nav li {
-    margin: 0.2em 0;
+    margin: 0 0 2px;
+  }
+  nav a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--app-ruimte-s);
+    min-height: var(--app-bedieningshoogte);
+    padding: 0 var(--app-ruimte-m);
+    border-left: var(--app-rand-accent) solid transparent;
+    border-radius: 0 var(--app-hoek) var(--app-hoek) 0;
+    color: var(--app-tekst);
+    text-decoration: none;
+  }
+  nav a:hover {
+    background: var(--app-band);
+    color: var(--app-tekst);
   }
   nav a[aria-current='page'] {
-    font-weight: 700;
+    border-left-color: var(--app-accent);
+    background: var(--app-vlak);
+    box-shadow: 0 0 0 var(--app-rand) var(--app-lijn);
+    color: var(--basis-color-accent-1-color-document);
+    font-weight: var(--basis-text-font-weight-bold);
   }
   .aantal {
-    margin-left: 0.3em;
-    font-size: 0.9em;
+    font-size: var(--basis-text-font-size-sm);
+    white-space: nowrap;
   }
   main {
     flex: 1;
     min-width: 0;
-    padding: 1em 1.5em;
+    padding: var(--app-ruimte-xl) var(--app-ruimte-xxl) var(--app-ruimte-xxl);
+    background: var(--app-vlak);
+  }
+  main > :global(*) {
+    max-width: 72rem;
   }
   .meldingenregel {
-    border-top: 1px solid #999;
-    padding: 0 1em;
-    background: #f7f7f7;
+    position: sticky;
+    bottom: 0;
+    border-top: var(--app-rand) solid var(--app-lijn);
+    padding: 0 var(--app-ruimte-xl);
+    background: var(--app-vlak-zacht);
     min-height: 2.5em;
+    color: var(--app-tekst-zacht);
+  }
+  .meldingenregel p {
+    margin: var(--app-ruimte-s) 0;
   }
   .menuknop {
     display: none;
   }
   .concepten {
-    margin-bottom: 1em;
-    padding: 0.3em 1em 0.5em;
-    border-left: 0.4em solid #8a5a00;
-    background: #fff8e6;
+    margin-bottom: var(--app-ruimte-l);
+    padding: var(--app-ruimte-xs) var(--app-ruimte-l) var(--app-ruimte-s);
+    border-left: var(--app-rand-accent) solid var(--app-waarschuwing-lijn);
+    border-radius: 0 var(--app-hoek) var(--app-hoek) 0;
+    background: var(--app-waarschuwing-vlak);
   }
   .concepten h2 {
-    font-size: 1.15em;
-    margin: 0.3em 0;
+    font-size: var(--basis-text-font-size-lg);
+    margin: var(--app-ruimte-xs) 0;
   }
   .vraag {
-    margin-bottom: 1em;
-    padding: 0.5em 1em 0.8em;
-    border: 2px solid #8a5a00;
-    border-left-width: 0.5em;
-    background: #fff8e6;
+    margin-bottom: var(--app-ruimte-l);
+    padding: var(--app-ruimte-s) var(--app-ruimte-l) var(--app-ruimte-m);
+    border: var(--app-rand-dik) solid var(--app-waarschuwing-lijn);
+    border-left-width: var(--app-rand-accent);
+    border-radius: var(--app-hoek);
+    background: var(--app-waarschuwing-vlak);
   }
   .vraag h2 {
-    margin: 0.2em 0;
-    font-size: 1.15em;
+    margin: var(--app-ruimte-xs) 0;
+    font-size: var(--basis-text-font-size-lg);
+  }
+  /* A tablet held upright: the navigation becomes a row of tabs above the work, so the
+     forms get the full width (ADR 0014). */
+  @media (max-width: 62em) and (min-width: 40.01em) {
+    .midden {
+      flex-direction: column;
+    }
+    nav {
+      flex: none;
+      padding: 0 var(--app-ruimte-l);
+      border-right: 0;
+      border-bottom: var(--app-rand) solid var(--app-lijn);
+      overflow-x: auto;
+    }
+    nav ul {
+      display: flex;
+    }
+    nav li {
+      flex: none;
+      margin: 0;
+    }
+    nav a {
+      min-height: 3.25rem;
+      padding: 0 var(--app-ruimte-m);
+      border-left: 0;
+      border-bottom: var(--app-rand-accent) solid transparent;
+      border-radius: 0;
+    }
+    nav a[aria-current='page'] {
+      border-bottom-color: var(--app-accent);
+      box-shadow: none;
+    }
+    main {
+      padding: var(--app-ruimte-xl);
+    }
   }
   /* On a narrow screen the navigation collapses to a menu button (PSA 8.2). */
   @media (max-width: 40em) {
+    .kopbalk {
+      position: static;
+      padding: var(--app-ruimte-s) var(--app-ruimte-l);
+    }
     .midden {
       flex-direction: column;
     }
     .menuknop {
       display: inline-block;
     }
+    .merk {
+      display: none;
+    }
     nav {
       display: none;
       border-right: 0;
-      border-bottom: 1px solid #ccc;
+      border-bottom: var(--app-rand) solid var(--app-lijn);
     }
     nav.open {
       display: block;
+    }
+    main {
+      padding: var(--app-ruimte-l);
     }
   }
 </style>

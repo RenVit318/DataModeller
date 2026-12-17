@@ -10,7 +10,7 @@
 <style>
   .niet-opgeslagen {
     align-self: center;
-    color: #7a4f00;
-    font-weight: 600;
+    color: var(--app-waarschuwing);
+    font-weight: var(--basis-text-font-weight-bold);
   }
 </style>

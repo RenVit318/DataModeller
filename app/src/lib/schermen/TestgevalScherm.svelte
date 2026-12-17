@@ -239,7 +239,7 @@
       {#each groepen.waarde as g (g.onderwerp.id)}
         <h3>{g.onderwerp.naam}</h3>
         <Meldingenlijst meldingen={g.meldingen} />
-        <ul class="kaal testgevallen">
+        <ul class="kaal kaarten testgevallen">
           {#each g.testgevallen as t (t.testgeval.id)}
             <li>
               <a href="#testgevallen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'testgevallen', soort: 'testgeval', id: t.testgeval.id }); }}>{t.testgeval.naam}</a>:
@@ -381,13 +381,13 @@
   .regel {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1em;
+    gap: 0 var(--app-ruimte-l);
     align-items: end;
   }
   .regel > :global(.veld) {
     flex: 1 1 12em;
   }
   .testgevallen li {
-    margin-bottom: 0.3em;
+    margin-bottom: var(--app-ruimte-xs);
   }
 </style>

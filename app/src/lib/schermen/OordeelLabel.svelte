@@ -9,17 +9,17 @@
 
 <style>
   .oordeel {
-    font-weight: 600;
+    font-weight: var(--basis-text-font-weight-bold);
     white-space: nowrap;
   }
-  /* Text colours with a contrast of at least 4.5:1 on white (PSA 8.9). */
+  /* Text colours of the theme's negative, warning and info sets: at least 4.5:1 on every surface of the app (PSA 8.9). */
   .blokkade {
-    color: #9b1c1c;
+    color: var(--app-blokkade);
   }
   .waarschuwing {
-    color: #7a4100;
+    color: var(--app-waarschuwing);
   }
   .informatie {
-    color: #1e4f8a;
+    color: var(--app-informatie);
   }
 </style>

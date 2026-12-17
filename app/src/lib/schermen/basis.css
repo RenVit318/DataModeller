@@ -1,54 +1,248 @@
-/* Shared styles of the screens. Text contrast at least 4.5:1, visible focus (PSA 8.9). */
+/*
+ * Design rules of the app (DM-051, ADR 0014). The values come from the NL Design System
+ * theme "Start" (ontwerp/nlds-start.css, bundled, no network). This file only chooses which
+ * token goes where; screens use the --app-* names below or a --basis-* token directly, never
+ * a colour or size of their own. Text contrast at least 4.5:1, visible focus (PSA 8.9).
+ */
+@import './ontwerp/nlds-start.css';
+
+:root {
+  /* No external fonts (PSA 6): the system font instead of the theme's IBM Plex. */
+  --basis-text-font-family-default: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --basis-text-font-family-monospace: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  /* Surfaces */
+  /* Direction "Licht" (ADR 0014): white page, light blue bands and thin blue-grey lines, after the NORA framework. */
+  --app-achtergrond: #ffffff;
+  --app-vlak: #ffffff;
+  --app-vlak-zacht: var(--basis-color-accent-1-bg-subtle);
+  --app-band: var(--basis-color-accent-1-bg-default);
+  --app-band-tekst: var(--basis-color-accent-1-color-document);
+  --app-lijn: var(--basis-color-accent-1-border-subtle);
+  --app-lijn-sterk: var(--basis-color-default-border-default);
+  --app-veldrand: var(--basis-color-accent-1-border-default);
+
+  /* Text */
+  --app-tekst: var(--basis-color-default-color-document);
+  --app-tekst-zacht: var(--basis-color-default-color-default);
+  --app-link: var(--basis-color-accent-1-color-default);
+  --app-link-hover: var(--basis-color-accent-1-color-active);
+
+  /* Accent (brand colour of the theme) */
+  --app-accent: var(--basis-color-accent-1-inverse-bg-default);
+  --app-accent-hover: var(--basis-color-accent-1-inverse-bg-hover);
+  --app-accent-donker: var(--basis-color-accent-1-inverse-bg-subtle);
+  --app-accent-tekst: var(--basis-color-accent-1-color-default);
+  --app-accent-zacht: #ffffff;
+  --app-accent-heel-zacht: var(--basis-color-accent-1-bg-subtle);
+  --app-accent-lijn: var(--basis-color-accent-1-border-default);
+
+  /* Judgements (PSA 4.6) */
+  --app-blokkade: var(--basis-color-negative-color-default);
+  --app-blokkade-vlak: var(--basis-color-negative-bg-subtle);
+  --app-blokkade-lijn: var(--basis-color-negative-border-default);
+  --app-waarschuwing: var(--basis-color-warning-color-default);
+  --app-waarschuwing-vlak: var(--basis-color-warning-bg-subtle);
+  --app-waarschuwing-lijn: var(--basis-color-warning-border-default);
+  --app-informatie: var(--basis-color-info-color-default);
+  --app-informatie-vlak: var(--basis-color-info-bg-subtle);
+  --app-informatie-lijn: var(--basis-color-info-border-default);
+  --app-geslaagd: var(--basis-color-positive-color-default);
+  --app-geslaagd-tekst: var(--basis-color-positive-color-document);
+  --app-geslaagd-vlak: var(--basis-color-positive-bg-subtle);
+  --app-geslaagd-lijn: var(--basis-color-positive-border-default);
+
+  /* Shape and space */
+  --app-rand: var(--basis-border-width-sm);
+  --app-rand-dik: var(--basis-border-width-md);
+  --app-rand-accent: var(--basis-border-width-lg);
+  --app-hoek: 6px;
+  --app-hoek-groot: 10px;
+  --app-ruimte-xs: var(--basis-space-block-sm);
+  --app-ruimte-s: var(--basis-space-block-md);
+  --app-ruimte-m: var(--basis-space-block-lg);
+  --app-ruimte-l: var(--basis-space-block-xl);
+  --app-ruimte-xl: var(--basis-space-block-3xl);
+  --app-ruimte-xxl: var(--basis-space-block-4xl);
+  --app-veldbreedte: 40rem;
+  /* Touch targets of at least 48 px (theme pointer target), for use on a tablet. */
+  --app-bedieningshoogte: var(--basis-pointer-target-min-block-size);
+  --app-schaduw: none;
+}
+
+body {
+  margin: 0;
+  background: var(--app-achtergrond);
+}
+
 .dm-scherm {
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color: #1a1a1a;
+  font-family: var(--basis-text-font-family-default);
+  font-size: var(--basis-text-font-size-md);
+  line-height: var(--basis-text-line-height-md);
+  color: var(--app-tekst);
+  -webkit-font-smoothing: antialiased;
 }
+
+/* Headings */
+.dm-scherm h1,
+.dm-scherm h2,
+.dm-scherm h3,
+.dm-scherm h4 {
+  font-family: var(--basis-heading-font-family);
+  font-weight: var(--basis-heading-font-weight);
+  color: var(--basis-heading-color);
+  line-height: var(--basis-text-line-height-lg);
+  margin: 0 0 var(--app-ruimte-m);
+}
+.dm-scherm h1 {
+  font-size: var(--basis-text-font-size-3xl);
+}
+.dm-scherm h2 {
+  font-size: var(--basis-text-font-size-2xl);
+  margin-bottom: var(--app-ruimte-l);
+}
+.dm-scherm h3 {
+  font-size: var(--basis-text-font-size-lg);
+  margin-top: var(--app-ruimte-xl);
+}
+.dm-scherm * + h2 {
+  margin-top: var(--app-ruimte-xxl);
+}
+.dm-scherm h4 {
+  font-size: var(--basis-text-font-size-md);
+  margin-top: var(--app-ruimte-l);
+}
+.dm-scherm p {
+  margin: 0 0 var(--app-ruimte-m);
+}
+
+/* Links */
+.dm-scherm a {
+  color: var(--app-link);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.dm-scherm a:hover {
+  color: var(--app-link-hover);
+  text-decoration-thickness: 2px;
+}
+
+/* Focus: the NL Design System focus style, dashed outline in the focus colour (PSA 8.9). */
 .dm-scherm :focus-visible {
-  outline: 3px solid #1e4f8a;
+  outline: var(--basis-focus-outline-width) var(--basis-focus-outline-style) var(--basis-focus-outline-color);
   outline-offset: 2px;
+  box-shadow: 0 0 0 calc(2px + var(--basis-focus-outline-width)) var(--basis-focus-background-color);
 }
+.dm-scherm a:focus-visible {
+  background: var(--basis-focus-background-color);
+  color: var(--basis-focus-color);
+  box-shadow: none;
+}
+.dm-scherm h2:focus {
+  outline: none;
+}
+.dm-scherm h2:focus-visible {
+  outline: var(--basis-focus-outline-width) var(--basis-focus-outline-style) var(--basis-focus-outline-color);
+  box-shadow: none;
+}
+
 .dm-scherm .samenvatting {
-  font-size: 1.1em;
+  font-size: var(--basis-text-font-size-lg);
 }
+
 /* Wide tables may scroll horizontally (PSA 8.9); the region can be scrolled with the keyboard. */
 .dm-scherm .breed {
   overflow-x: auto;
   max-width: 100%;
+  border: var(--app-rand) solid var(--app-lijn);
+  border-radius: var(--app-hoek-groot);
+  background: var(--app-vlak);
 }
 .dm-scherm table {
   border-collapse: collapse;
   min-width: 100%;
+  font-variant-numeric: tabular-nums;
 }
 .dm-scherm caption {
   text-align: left;
-  font-style: italic;
-  padding-bottom: 0.25em;
+  color: var(--app-tekst-zacht);
+  padding: var(--app-ruimte-s) var(--app-ruimte-m);
 }
 .dm-scherm th,
 .dm-scherm td {
   text-align: left;
   vertical-align: top;
-  padding: 0.35em 0.6em;
-  border-bottom: 1px solid #bbb;
+  padding: var(--app-ruimte-s) var(--app-ruimte-m);
+  border-bottom: var(--app-rand) solid var(--app-lijn);
 }
 .dm-scherm thead th {
-  border-bottom: 2px solid #333;
+  background: var(--app-vlak-zacht);
+  border-bottom: var(--app-rand-dik) solid var(--app-lijn-sterk);
+  font-size: var(--basis-text-font-size-sm);
+  font-weight: var(--basis-text-font-weight-bold);
 }
+.dm-scherm tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
 .dm-scherm .kaal {
   list-style: none;
   margin: 0;
   padding: 0;
 }
+.dm-scherm ul:not(.kaal) {
+  padding-left: var(--app-ruimte-xl);
+}
+
+/* Buttons: secondary by default, .hoofd for the primary action of a form. */
 .dm-scherm button {
   font: inherit;
-  padding: 0.15em 0.6em;
-  border: 1px solid #333;
-  border-radius: 0.25em;
-  background: #f4f4f4;
-  color: #1a1a1a;
+  font-weight: var(--basis-text-font-weight-bold);
+  min-height: var(--app-bedieningshoogte);
+  padding: var(--app-ruimte-xs) var(--app-ruimte-l);
+  border: var(--app-rand-dik) solid var(--app-accent);
+  border-radius: var(--app-hoek);
+  background: var(--app-vlak);
+  color: var(--app-accent-tekst);
   cursor: pointer;
+  line-height: 1.25;
 }
+.dm-scherm button:hover {
+  background: var(--app-accent-heel-zacht);
+  border-color: var(--app-accent-hover);
+  color: var(--app-link-hover);
+}
+.dm-scherm button:active {
+  background: var(--app-accent-zacht);
+}
+.dm-scherm button.hoofd {
+  background: var(--app-accent);
+  border-color: var(--app-accent);
+  color: var(--basis-color-accent-1-inverse-color-default);
+}
+.dm-scherm button.hoofd:hover {
+  background: var(--app-accent-hover);
+  border-color: var(--app-accent-hover);
+}
+.dm-scherm button.hoofd:active {
+  background: var(--basis-color-accent-1-inverse-bg-active);
+}
+/* A quiet button: for actions next to the main flow, such as closing or deleting. */
+.dm-scherm button.stil {
+  border-color: var(--app-lijn-sterk);
+  color: var(--app-tekst);
+}
+.dm-scherm button.stil:hover {
+  background: var(--basis-color-default-bg-hover);
+  border-color: var(--basis-color-default-border-hover);
+}
+.dm-scherm button[aria-disabled='true'] {
+  color: var(--basis-color-disabled-color-default);
+  border-color: var(--basis-color-disabled-border-subtle);
+  background: var(--basis-color-disabled-bg-default);
+  cursor: progress;
+}
+
 .dm-scherm .sr {
   position: absolute;
   width: 1px;
@@ -57,64 +251,245 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.dm-scherm button[aria-disabled='true'] {
-  color: #555;
-  cursor: progress;
-}
+
 /* Forms (DM-012): every field has a visible label above it (PSA 8.9). */
 .dm-scherm .veld {
-  margin: 0 0 0.8em;
-  max-width: 40em;
+  margin: 0 0 var(--app-ruimte-l);
+  max-width: var(--app-veldbreedte);
 }
 .dm-scherm .veld > label,
 .dm-scherm fieldset > legend {
   display: block;
-  font-weight: 600;
+  font-weight: var(--basis-text-font-weight-bold);
+  margin-bottom: var(--app-ruimte-xs);
 }
 .dm-scherm .uitleg {
   display: block;
-  color: #444;
-  font-size: 0.95em;
+  color: var(--app-tekst-zacht);
+  font-size: var(--basis-text-font-size-sm);
+  margin-bottom: var(--app-ruimte-xs);
 }
 .dm-scherm input[type='text'],
+.dm-scherm input:not([type]),
 .dm-scherm textarea,
 .dm-scherm select {
   font: inherit;
+  font-family: var(--basis-form-control-font-family);
+  color: var(--basis-form-control-color);
   box-sizing: border-box;
   width: 100%;
-  max-width: 40em;
-  padding: 0.2em 0.3em;
-  border: 1px solid #555;
-  border-radius: 0.2em;
+  max-width: var(--app-veldbreedte);
+  min-height: var(--app-bedieningshoogte);
+  padding: var(--app-ruimte-s) var(--app-ruimte-m);
+  border: var(--basis-form-control-border-width) solid var(--app-veldrand);
+  border-radius: var(--app-hoek);
+  background: var(--app-vlak);
+}
+.dm-scherm input[type='text']:hover,
+.dm-scherm input:not([type]):hover,
+.dm-scherm textarea:hover,
+.dm-scherm select:hover {
+  border-color: var(--basis-form-control-hover-border-color);
+}
+.dm-scherm textarea {
+  line-height: var(--basis-text-line-height-md);
+}
+.dm-scherm [aria-invalid='true'] {
+  border-color: var(--basis-form-control-invalid-border-color);
+  border-width: var(--basis-form-control-invalid-border-width);
+}
+.dm-scherm input[type='checkbox'],
+.dm-scherm input[type='radio'] {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  flex: none;
+  margin: 0 var(--app-ruimte-s) 0 0;
+  vertical-align: -0.2em;
+  accent-color: var(--basis-form-control-accent-color);
+}
+.dm-scherm input[type='file'] {
+  font: inherit;
+}
+.dm-scherm input[type='file']::file-selector-button {
+  font: inherit;
+  font-weight: var(--basis-text-font-weight-bold);
+  min-height: var(--app-bedieningshoogte);
+  margin-right: var(--app-ruimte-m);
+  padding: var(--app-ruimte-xs) var(--app-ruimte-l);
+  border: var(--app-rand-dik) solid var(--app-accent);
+  border-radius: var(--app-hoek);
+  background: var(--app-vlak);
+  color: var(--app-accent-tekst);
+  cursor: pointer;
 }
 .dm-scherm fieldset {
-  border: 1px solid #bbb;
-  margin: 0 0 0.8em;
-  max-width: 40em;
+  border: var(--app-rand) solid var(--app-lijn);
+  border-radius: var(--app-hoek-groot);
+  margin: 0 0 var(--app-ruimte-l);
+  padding: var(--app-ruimte-m) var(--app-ruimte-l);
+  max-width: var(--app-veldbreedte);
+  box-sizing: border-box;
 }
+.dm-scherm fieldset > legend {
+  padding: 0 var(--app-ruimte-xs);
+}
+.dm-scherm details > summary {
+  cursor: pointer;
+  color: var(--app-link);
+  font-weight: var(--basis-text-font-weight-bold);
+  margin-bottom: var(--app-ruimte-s);
+}
+
 .dm-scherm .knoppen {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5em;
-  margin: 1em 0;
-}
-.dm-scherm button.hoofd {
-  background: #1e4f8a;
-  border-color: #1e4f8a;
-  color: #fff;
+  gap: var(--app-ruimte-s);
+  margin: var(--app-ruimte-l) 0;
 }
 .dm-scherm .twee {
   display: flex;
   flex-wrap: wrap;
-  gap: 2em;
+  gap: var(--app-ruimte-xxl);
 }
 .dm-scherm .twee > * {
   flex: 1 1 20em;
   min-width: 0;
 }
-.dm-scherm h2:focus {
-  outline: none;
+
+/* Definition lists: term above its value. */
+.dm-scherm dt {
+  font-weight: var(--basis-text-font-weight-bold);
 }
-.dm-scherm h2:focus-visible {
-  outline: 3px solid #1e4f8a;
+.dm-scherm dd {
+  margin: 0 0 var(--app-ruimte-m);
+}
+
+/*
+ * Blocks, like the NORA framework diagram: the two columns of a form screen are white boxes
+ * with a thin line; a heading inside a box is a light blue band across its width.
+ */
+.dm-scherm .twee > * {
+  border: var(--app-rand) solid var(--app-lijn);
+  border-radius: var(--app-hoek-groot);
+  padding: var(--app-ruimte-l) var(--app-ruimte-xl) var(--app-ruimte-xl);
+  background: var(--app-vlak);
+  overflow: hidden;
+}
+.dm-scherm .twee h3:not(.zin h3, .meldingen h3) {
+  margin: var(--app-ruimte-xl) calc(-1 * var(--app-ruimte-xl)) var(--app-ruimte-l);
+  padding: var(--app-ruimte-s) var(--app-ruimte-xl);
+  background: var(--app-band);
+  color: var(--app-band-tekst);
+  font-size: var(--basis-text-font-size-md);
+  border-block: var(--app-rand) solid var(--app-lijn);
+}
+.dm-scherm .twee > * > h3:first-child,
+.dm-scherm .twee > * > :first-child > h3:first-child {
+  margin-top: calc(-1 * var(--app-ruimte-l));
+  border-top: 0;
+}
+
+/* A panel: a white surface on the grey page, for a group that belongs together. */
+.dm-scherm .paneel {
+  background: var(--app-vlak);
+  border: var(--app-rand) solid var(--app-lijn);
+  border-radius: var(--app-hoek-groot);
+  padding: var(--app-ruimte-l) var(--app-ruimte-xl);
+  box-shadow: var(--app-schaduw);
+}
+
+/* A count or status as a small label. */
+.dm-scherm .label-aantal {
+  display: inline-block;
+  min-width: 1.5em;
+  padding: 0 var(--app-ruimte-s);
+  border-radius: var(--basis-border-radius-round);
+  background: var(--basis-color-default-bg-default);
+  color: var(--app-tekst);
+  font-size: var(--basis-text-font-size-sm);
+  font-weight: var(--basis-text-font-weight-bold);
+  text-align: center;
+}
+
+/*
+ * Lists of parts (streams, requirements, rules, test cases) as cards: the whole card is the
+ * touch target of its first link, other buttons in the card stay usable on top of it.
+ */
+.dm-scherm .kaarten {
+  display: grid;
+  gap: var(--app-ruimte-s);
+  margin: 0 0 var(--app-ruimte-l);
+  max-width: 52rem;
+}
+.dm-scherm .kaarten > li {
+  position: relative;
+  min-height: var(--app-bedieningshoogte);
+  padding: var(--app-ruimte-m) var(--app-ruimte-xxl) var(--app-ruimte-m) var(--app-ruimte-l);
+  border: var(--app-rand) solid var(--app-lijn);
+  border-radius: var(--app-hoek-groot);
+  background: var(--app-vlak);
+  box-shadow: var(--app-schaduw);
+  box-sizing: border-box;
+}
+.dm-scherm .kaarten > li::after {
+  content: '›';
+  position: absolute;
+  right: var(--app-ruimte-l);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--basis-text-font-size-2xl);
+  color: var(--app-tekst-zacht);
+  pointer-events: none;
+}
+.dm-scherm .kaarten > li:hover {
+  border-color: var(--app-accent-lijn);
+  background: var(--app-accent-heel-zacht);
+}
+.dm-scherm .kaarten > li > a:first-of-type {
+  font-weight: var(--basis-text-font-weight-bold);
+  text-decoration: none;
+}
+.dm-scherm .kaarten > li > a:first-of-type::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.dm-scherm .kaarten > li > a:first-of-type:focus-visible {
+  background: none;
+  outline: none;
+  box-shadow: none;
+}
+.dm-scherm .kaarten > li:has(> a:first-of-type:focus-visible) {
+  outline: var(--basis-focus-outline-width) var(--basis-focus-outline-style) var(--basis-focus-outline-color);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 calc(2px + var(--basis-focus-outline-width)) var(--basis-focus-background-color);
+}
+.dm-scherm .kaarten > li :is(button, input, select, details) {
+  position: relative;
+  z-index: 1;
+}
+.dm-scherm .kaarten .uitleg {
+  margin: var(--app-ruimte-xs) 0 0;
+}
+
+/* Choices: the whole row with its label is the touch target. */
+.dm-scherm label:has(> input[type='checkbox']),
+.dm-scherm label:has(> input[type='radio']) {
+  display: flex;
+  align-items: center;
+  gap: var(--app-ruimte-xs);
+  min-height: var(--app-bedieningshoogte);
+  cursor: pointer;
+}
+.dm-scherm label:has(> input[type='checkbox']):hover > input,
+.dm-scherm label:has(> input[type='radio']):hover > input {
+  outline: var(--app-rand-dik) solid var(--app-accent-lijn);
+}
+
+/* Tablet and smaller: a bit more room around everything (PSA 8.2). */
+@media (pointer: coarse) {
+  .dm-scherm {
+    font-size: 1.0625rem;
+  }
 }
