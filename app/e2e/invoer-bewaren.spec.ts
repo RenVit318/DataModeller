@@ -170,14 +170,17 @@ test('niet-opgeslagen invoer: terug, niet opslaan, of opslaan en verder', async 
   await naar(page, 'Afspraak');
   await kop(page, 'Afspraak');
   await veld(page, 'Naam van de specificatie').fill('Specificatie Diertransport');
-  await veld(page, 'Nieuwe partij').fill('Vervoerder');
+  await page.getByRole('button', { name: 'Nieuwe partij als leverancier' }).click();
+  await veld(page, 'Naam van de nieuwe partij (leverancier)').fill('Vervoerder');
   await naar(page, 'Overzicht');
-  await expect(vraag(page)).toContainText('de afspraak');
+  await expect(vraag(page)).toContainText('de nieuwe partij Vervoerder en de afspraak');
   await vraag(page).getByRole('button', { name: 'Opslaan en verder' }).click();
   await kop(page, 'Overzicht');
   await naar(page, 'Afspraak');
   await expect(veld(page, 'Naam van de specificatie')).toHaveValue('Specificatie Diertransport');
   await expect(page.getByRole('region', { name: 'Partijen' }).getByRole('listitem')).toHaveText(['Vervoerder']);
+  // The new party was added first, so the agreement saved it as supplier (DM-049).
+  await expect(veld(page, 'Leverancier').locator('option:checked')).toHaveText('Vervoerder');
 
   // Deleting a changed part asks nothing.
   await naar(page, 'Stromen');

@@ -44,7 +44,9 @@ async function opslaan(page: Page, kop: string) {
 const veld = (plek: Page | Locator, label: string) => plek.getByLabel(label, { exact: true });
 
 async function partij(page: Page, naam: string) {
-  await veld(page, 'Nieuwe partij').fill(naam);
+  // DM-049: a party is added from the choice list that needs it.
+  await page.getByRole('button', { name: 'Nieuwe partij als opgesteld door' }).click();
+  await veld(page, 'Naam van de nieuwe partij (opgesteld door)').fill(naam);
   await page.getByRole('button', { name: 'Partij toevoegen' }).click();
   await expect(page.getByRole('region', { name: 'Partijen' }).getByRole('listitem').filter({ hasText: new RegExp(`^${naam.replace(/[&-]/g, '.')}$`) })).toHaveCount(1);
 }
@@ -205,6 +207,8 @@ test('het voorbeeld Diertransport is volledig via de UI in te voeren (DM-012)', 
   // Afspraak: the parties first, so the forms can choose them.
   await naar(page, 'Afspraak');
   for (const p of ['Vervoerder', 'Toezichthouder', 'I&R-register', 'Datamodelleur']) await partij(page, p);
+  await werkvlak(page).getByRole('button', { name: 'Opslaan', exact: true }).click();
+  await expect(status(page)).toContainText('Opgeslagen');
 
   // Gegevens: data collections and attributes.
   await gegevensverzameling(page, 'Diertransport', 'Eén transport van levende dieren.');

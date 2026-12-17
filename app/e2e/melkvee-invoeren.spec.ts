@@ -31,7 +31,9 @@ async function opslaan(page: Page, kop: string) {
 }
 
 async function partij(page: Page, naam: string) {
-  await veld(page, 'Nieuwe partij').fill(naam);
+  // DM-049: a party is added from the choice list that needs it.
+  await page.getByRole('button', { name: 'Nieuwe partij als opgesteld door' }).click();
+  await veld(page, 'Naam van de nieuwe partij (opgesteld door)').fill(naam);
   await page.getByRole('button', { name: 'Partij toevoegen' }).click();
   await expect(page.getByRole('region', { name: 'Partijen' }).getByRole('listitem').filter({ hasText: new RegExp(`^${naam}$`) })).toHaveCount(1);
 }
@@ -185,6 +187,8 @@ test('het voorbeeld Melkvee-emissies is via de UI in te voeren, te testen en te 
 
   await naar(page, 'Afspraak');
   for (const p of ['Melkveehouder', 'Provincie', 'Emissieregistratie', 'Datamodelleur']) await partij(page, p);
+  await werkvlak(page).getByRole('button', { name: 'Opslaan', exact: true }).click();
+  await expect(status(page)).toContainText('Opgeslagen');
   klaar('partijen');
 
   await naar(page, 'Gegevens');

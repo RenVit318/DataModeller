@@ -7,10 +7,10 @@
   import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving } from './context';
   import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
-  import Keuzelijst from './Keuzelijst.svelte';
   import { laadBij } from './laden.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
   import NietOpgeslagen from './NietOpgeslagen.svelte';
+  import PartijKeuze from './PartijKeuze.svelte';
   import Tekstveld from './Tekstveld.svelte';
   import Zin from './Zin.svelte';
 
@@ -56,8 +56,6 @@
   /** Save the agreement and the output; false if it did not succeed. */
   async function bewaar(): Promise<boolean> {
     try {
-      // A party typed but not yet added is added first, so it is not lost either.
-      if (nieuwePartij.trim() && !(await partijToevoegen())) return false;
       const r = await d.wijzigAfspraak($state.snapshot(invoer));
       const u = await d.zetOutput($state.snapshot(output));
       wacht.opgeslagen();
@@ -75,34 +73,18 @@
     await bewaar();
   }
 
-  let nieuwePartij = $state('');
   const wacht = bewaakInvoer(o, {
     wat: () => 'de afspraak',
-    invoer: () => ({ invoer, output, nieuwePartij }),
+    invoer: () => ({ invoer, output }),
     bewaar,
     sleutel: 'afspraak',
     plek: { scherm: 'afspraak' },
     herstel: (v) => {
-      const c = v as { invoer: AfspraakInvoer; output: Id[]; nieuwePartij: string };
+      const c = v as { invoer: AfspraakInvoer; output: Id[] };
       invoer = c.invoer;
       output = c.output;
-      nieuwePartij = c.nieuwePartij;
     },
   });
-  async function partijToevoegen(): Promise<boolean> {
-    const naam = nieuwePartij.trim();
-    if (!naam) return true;
-    try {
-      const r = await d.maakPartij({ naam });
-      nieuwePartij = '';
-      o.meld(`Partij ${naam} toegevoegd. ${r.samenvatting}`);
-      return true;
-    } catch (fout) {
-      o.meld(foutTekst(fout));
-      return false;
-    }
-  }
-
   const keuzes = $derived<Keuze[]>(partijen.waarde ?? []);
   const VELDEN = ['pakketTitel', 'maker', 'leverancier', 'afnemer', 'titel', 'beschrijving', 'uitgever'];
   const metNaam = (lijst: Verwijzing[] | null) => lijst ?? [];
@@ -114,22 +96,22 @@
   <div class="twee">
     <form onsubmit={opslaan} aria-labelledby="afspraak-kop">
       <Tekstveld label="Naam van de specificatie" bind:waarde={invoer.pakketTitel} vorm={V} veld="pakketTitel" {meldingen} />
-      <Keuzelijst label="Opgesteld door" bind:waarde={invoer.maker} {keuzes} vorm={V} veld="maker" {meldingen} />
+      <PartijKeuze label="Opgesteld door" bind:waarde={invoer.maker} {keuzes} vorm={V} veld="maker" {meldingen} />
 
       <fieldset>
         <legend>Gegevensleveringsovereenkomst</legend>
-        <Keuzelijst label="Leverancier" bind:waarde={invoer.leverancier} {keuzes} vorm={V} veld="leverancier" {meldingen} />
-        <Keuzelijst label="Afnemer" bind:waarde={invoer.afnemer} {keuzes} vorm={V} veld="afnemer" {meldingen} />
+        <PartijKeuze label="Leverancier" bind:waarde={invoer.leverancier} {keuzes} vorm={V} veld="leverancier" {meldingen} />
+        <PartijKeuze label="Afnemer" bind:waarde={invoer.afnemer} {keuzes} vorm={V} veld="afnemer" {meldingen} />
       </fieldset>
 
       <fieldset>
         <legend>Dataproduct</legend>
         <Tekstveld label="Titel" bind:waarde={invoer.titel} vorm={V} veld="titel" {meldingen} />
         <Tekstveld label="Beschrijving" bind:waarde={invoer.beschrijving} vorm={V} veld="beschrijving" regels={3} {meldingen} />
-        <Keuzelijst label="Uitgever" bind:waarde={invoer.uitgever} {keuzes} vorm={V} veld="uitgever" {meldingen} />
+        <PartijKeuze label="Uitgever" bind:waarde={invoer.uitgever} {keuzes} vorm={V} veld="uitgever" {meldingen} />
       </fieldset>
 
-      <fieldset>
+      <fieldset data-veld="output" tabindex="-1">
         <legend>Wat de afnemer ontvangt</legend>
         <span class="uitleg">De attributen in het dataproduct. Hieruit en uit de stromen leidt de app de rol van elk attribuut af.</span>
         {#if metNaam(attributen.waarde).length}
@@ -159,21 +141,7 @@
       {:else}
         <p>Nog geen partijen.</p>
       {/if}
-      <div class="veld">
-        <label for="nieuwe-partij">Nieuwe partij</label>
-        <input
-          id="nieuwe-partij"
-          type="text"
-          bind:value={nieuwePartij}
-          onkeydown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              void partijToevoegen();
-            }
-          }}
-        />
-      </div>
-      <button type="button" onclick={partijToevoegen}>Partij toevoegen</button>
+      <p class="uitleg">Een nieuwe partij voeg je toe met de knop Nieuwe partij bij elke keuze van een partij.</p>
     </section>
   </div>
 </section>

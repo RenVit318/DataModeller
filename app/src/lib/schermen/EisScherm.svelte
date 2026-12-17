@@ -428,7 +428,7 @@
         {/if}
         {#if id && eis}
           <h3>7. Testgevallen</h3>
-          <TestgevalRegels regels={eis.testgevallen} />
+          <TestgevalRegels regels={eis.testgevallen} nodig={['slaagt', 'faalt']} gevolg="Zonder dat kan de export niet." />
           <button type="button" onclick={() => o.gaNaar({ scherm: 'testgevallen', nieuw: { soort: 'testgeval', vooraf: { onderwerp: id ?? '' } } })}>Testgeval toevoegen</button>
         {/if}
       </div>
