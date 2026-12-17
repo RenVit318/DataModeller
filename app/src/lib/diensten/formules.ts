@@ -2,7 +2,7 @@
 // syntax (Vocabulaire 4.1), unknown variable names, and the type check of Vocabulaire 4.3
 // with the datatypes of the attribute definitions (DM-027). Used by `bekijk*`, by the
 // read functions and by the messages after saving, so all three say the same.
-import { controleerType, ontleedFormule, ontleedVoorwaarde, type Ontleding } from '../kern/formule';
+import { controleerType, type Knoop, ontleedFormule, ontleedVoorwaarde, type Ontleding } from '../kern/formule';
 import type { Specificatie } from './specificatie';
 import { t } from './termen';
 import { variabelenVoorZin, zinFormule } from './teruglezen';
@@ -81,4 +81,74 @@ export function controleerFormule(s: Specificatie, tekst: string, soort: Formule
       alleenSparql: null,
     },
   };
+}
+
+/** What a condition computes with a used attribute that can fail on its value (ADR 0016). */
+export interface Risicodeel {
+  soort: 'deling' | 'macht' | 'wortel' | 'logaritme';
+  /** The variable name of the used attribute. */
+  variabele: string;
+}
+
+const variabelenIn = (k: Knoop): string[] => {
+  switch (k.soort) {
+    case 'variabele':
+      return [k.naam];
+    case 'functie':
+      return k.argumenten.flatMap(variabelenIn);
+    case 'bewerking':
+      return [...variabelenIn(k.links), ...variabelenIn(k.rechts)];
+    case 'min':
+    case 'niet':
+      return variabelenIn(k.operand);
+    default:
+      return [];
+  }
+};
+
+/**
+ * The parts of a condition that can fail with the value of a used attribute (ADR 0016): the
+ * divisor of `/`, the argument of sqrt, ln and log (both arguments of `log(x; b)`), and the
+ * base and exponent of `^`. The tested attribute (`getoetst`, a variable name) does not count:
+ * its requirements are not in dct:requires (PSA 4.7). One entry per kind and variable.
+ */
+export function risicodelen(boom: Knoop, getoetst?: string): Risicodeel[] {
+  const uit = new Map<string, Risicodeel>();
+  const voeg = (soort: Risicodeel['soort'], k: Knoop) => {
+    for (const v of variabelenIn(k)) if (v !== getoetst) uit.set(`${soort} ${v}`, { soort, variabele: v });
+  };
+  const loop = (k: Knoop): void => {
+    if (k.soort === 'bewerking') {
+      if (k.operator === '/') voeg('deling', k.rechts);
+      if (k.operator === '^') {
+        voeg('macht', k.links);
+        voeg('macht', k.rechts);
+      }
+      loop(k.links);
+      loop(k.rechts);
+    } else if (k.soort === 'functie') {
+      if (k.naam === 'sqrt') k.argumenten.forEach((a) => voeg('wortel', a));
+      if (k.naam === 'ln' || k.naam === 'log') k.argumenten.forEach((a) => voeg('logaritme', a));
+      k.argumenten.forEach(loop);
+    } else if (k.soort === 'min' || k.soort === 'niet') loop(k.operand);
+  };
+  loop(boom);
+  return [...uit.values()];
+}
+
+const RISICOWERKWOORD: Record<Risicodeel['soort'], string> = {
+  deling: 'deelt door',
+  macht: 'rekent een macht met',
+  wortel: 'neemt de wortel van',
+  logaritme: 'neemt de logaritme van',
+};
+
+/**
+ * The message of ADR 0016, in plain words and without the word Waarschuwing (besluit 7):
+ * the consequence (two messages for one error) and the way out (a derivation rule).
+ */
+export function risicoTekst(soort: Risicodeel['soort'], naam: string): string {
+  const n = `‘${naam}’`;
+  const deel = soort === 'deling' ? 'die deling' : soort === 'macht' ? 'die macht' : soort === 'wortel' ? 'die wortel' : 'die logaritme';
+  return `Deze voorwaarde ${RISICOWERKWOORD[soort]} ${n}. Is ${n} fout, dan krijgt de leverancier twee meldingen voor één fout. Reken ${deel} eerst uit met een afleidingsregel en gebruik die uitkomst hier.`;
 }

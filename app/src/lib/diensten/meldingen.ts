@@ -11,7 +11,7 @@ import { DataFactory, Parser, Store } from 'n3';
 import metashapesTekst from '../../../configuratie/metashapes.ttl?raw';
 import { kringloopTekst, leesAfhankelijkheidsinvoer, leidAfhankelijkhedenAf } from '../kern/afhankelijkheden';
 import { valideer } from '../kern/valideren';
-import { controleerFormule } from './formules';
+import { attributenOpNaam, controleerFormule, risicodelen, risicoTekst } from './formules';
 import { slug } from './schrijven';
 import { waaromPastNiet } from './soortpast';
 import { lokaleNaam, type Specificatie } from './specificatie';
@@ -185,9 +185,27 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
     if (!param) continue;
     const tekst = s.werkbestand.getObjects(eis, t('dm', 'voorwaarde'), null)[0]?.value;
     if (tekst === undefined && (s.zonderWerkbestand || s.spec.getObjects(eis, t('sh', 'sparql'), null).length > 0)) continue;
-    controleerFormule(s, tekst ?? '', 'voorwaarde').analyse.fouten.forEach((f, i) =>
+    const controle = controleerFormule(s, tekst ?? '', 'voorwaarde');
+    controle.analyse.fouten.forEach((f, i) =>
       uit.push({ sleutel: sleutelVan('voorwaarde', lokaleNaam(eis), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: eis, veld: `parameters.${param.sleutel}`, blokkeertExport: f.oordeel === 'Blokkade' }),
     );
+    // ADR 0016: a part that can fail with the value of a used attribute gives two messages
+    // for one error; advise a derivation rule. Only for a condition without errors.
+    if (controle.ontleding.ok && controle.analyse.geldig) {
+      const opNaam = attributenOpNaam(s);
+      for (const r of risicodelen(controle.ontleding.boom, info.pad ? lokaleNaam(info.pad) : undefined)) {
+        const a = opNaam.get(r.variabele);
+        if (!a) continue;
+        uit.push({
+          sleutel: sleutelVan('voorwaarde-afleidingsregel', lokaleNaam(eis), r.soort, r.variabele),
+          oordeel: 'Waarschuwing',
+          tekst: risicoTekst(r.soort, s.naam(a).toLowerCase()),
+          over: eis,
+          veld: `parameters.${param.sleutel}`,
+          blokkeertExport: false,
+        });
+      }
+    }
   }
   // A saved kind of check that does not fit the tested attribute (DM-074). From the services,
   // not a metashape: the chosen kind (dct:type) is in the working file, which the metashapes
