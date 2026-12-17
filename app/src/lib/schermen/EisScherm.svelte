@@ -9,7 +9,7 @@
   import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import FormuleVeld from './FormuleVeld.svelte';
-  import { algemeen, bekijkBij, beschrevenDoor, bewaakInvoer, samen, veldId } from './formulier.svelte';
+  import { algemeen, bekijkBij, beschrevenDoor, bewaakInvoer, geraakteVelden, samen, veldId } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
   import { OORDELEN } from './labels';
   import { laadBij } from './laden.svelte';
@@ -106,8 +106,10 @@
   );
   // The preview checks every parameter field (DM-047), so for those fields it replaces the stored
   // messages: a corrected bound loses its message while typing, not only after saving.
+  // DM-050: on a new form, messages show once their field was touched or the user saved.
+  const raak = geraakteVelden(() => !id);
   const meldingen = $derived(
-    samen(voorbeeld.waarde?.meldingen, voorbeeld.waarde ? opgeslagen.filter((m) => !m.plek.veld?.startsWith('parameters.')) : opgeslagen),
+    raak.filter(samen(voorbeeld.waarde?.meldingen, voorbeeld.waarde ? opgeslagen.filter((m) => !m.plek.veld?.startsWith('parameters.')) : opgeslagen)),
   );
   // Until the preview of the form is there, the stored derived data.
   const bron = $derived(voorbeeld.waarde ?? eis);
@@ -187,6 +189,7 @@
 
   /** Save the input; the id of the requirement, or null if it did not succeed. */
   async function bewaar(): Promise<Id | null> {
+    raak.alles();
     try {
       const v = $state.snapshot(invoer);
       const r = id ? await d.wijzigEis(id, v) : await d.maakEis(v);
@@ -272,8 +275,8 @@
     {/if}
   </section>
 {:else}
-  <section aria-labelledby="eis-kop" {@attach wacht.volg}>
-    <h2 id="eis-kop" tabindex="-1">{id ? `Kwaliteitseis ${eis?.invoer.naam ?? ''}` : 'Nieuwe kwaliteitseis'}</h2>
+  <section aria-labelledby="eis-kop" {@attach wacht.volg} {@attach raak.volg}>
+    <h2 id="eis-kop" tabindex="-1">{id ? `Kwaliteitseis ${eis ? eis.invoer.naam || 'zonder naam' : ''}` : 'Nieuwe kwaliteitseis'}</h2>
     <ConceptMelding {wacht} />
     <p><a href="#eisen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'eisen' }); }}>Alle eisen</a></p>
     {#if voorbereideEis}

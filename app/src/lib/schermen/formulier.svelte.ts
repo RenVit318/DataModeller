@@ -205,3 +205,47 @@ export function bewaakInvoer(o: Omgeving, opties: InvoerOpties): Invoerwacht {
     },
   };
 }
+
+/** See `geraakteVelden`. */
+export interface GeraakteVelden {
+  /** Attach to the form's region: typing in a field, or leaving it, marks it as touched. */
+  readonly volg: Attachment<HTMLElement>;
+  /** The user tried to save: from now on every message shows. */
+  alles(): void;
+  /** The messages to show now. */
+  filter(meldingen: Melding[]): Melding[];
+}
+
+/**
+ * DM-050: on a new form, a message about a field shows once the user typed in that field or
+ * left it, and a message about the part as a whole once the user saved. So "De formule is
+ * leeg" does not appear before the user could fill it in. A stored part shows everything:
+ * its messages are about what was saved.
+ */
+export function geraakteVelden(nieuw: () => boolean): GeraakteVelden {
+  let geraakt = $state<string[]>([]);
+  let allesTonen = $state(false);
+  const raak = (e: Event) => {
+    const veld = (e.target as HTMLElement | null)?.closest?.('[data-veld]')?.getAttribute('data-veld');
+    if (veld && !geraakt.includes(veld)) geraakt = [...geraakt, veld];
+  };
+  return {
+    volg: (el) => {
+      el.addEventListener('input', raak);
+      el.addEventListener('change', raak);
+      el.addEventListener('focusout', raak);
+      return () => {
+        el.removeEventListener('input', raak);
+        el.removeEventListener('change', raak);
+        el.removeEventListener('focusout', raak);
+      };
+    },
+    alles() {
+      allesTonen = true;
+    },
+    filter(meldingen) {
+      if (allesTonen || !nieuw()) return meldingen;
+      return meldingen.filter((m) => m.plek.veld !== undefined && geraakt.some((v) => m.plek.veld === v || m.plek.veld?.startsWith(`${v}.`) || v.startsWith(`${m.plek.veld}.`)));
+    },
+  };
+}

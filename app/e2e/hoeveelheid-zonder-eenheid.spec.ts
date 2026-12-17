@@ -28,7 +28,10 @@ test('een hoeveelheid zonder eenheid blijft een hoeveelheid en krijgt een meldin
   await page.getByRole('button', { name: 'Attribuut toevoegen aan Bedrijf', exact: true }).click();
   await veld(page, 'Naam').fill('Melkproductie');
   await veld(page, 'Datatype').selectOption({ label: 'Hoeveelheid' });
-  // While typing: the message is already at Eenheid.
+  // DM-050: not before the user could choose a unit; once they leave Eenheid empty, it shows.
+  await expect(bijEenheid(page)).toHaveCount(0);
+  await veld(page, 'Eenheid').focus();
+  await veld(page, 'Naam').focus();
   await expect(bijEenheid(page)).toContainText('Kies de eenheid van deze hoeveelheid');
   await werkvlak(page).getByRole('button', { name: 'Opslaan', exact: true }).click();
   await expect(kop(page, 'Attribuut Melkproductie')).toBeVisible();

@@ -468,6 +468,9 @@ export class Specificatie {
     }
     const pad = iriNaarPad(iri);
     if (pad?.startsWith('tests/data/')) return testgegevensNaam(pad);
+    // DM-050: a requirement or rule saved without a name is not called by its IRI ("Eis
+    // eis-eis"); the message "heeft geen naam" says what to do.
+    if (this.eisen.has(iri) || this.regels.includes(iri)) return 'zonder naam';
     return lokaleNaam(iri);
   }
 
