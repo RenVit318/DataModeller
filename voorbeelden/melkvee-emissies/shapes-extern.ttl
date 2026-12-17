@@ -1,0 +1,31 @@
+# Shapes en eisen van de externe stromen; uitgevoerd door het systeem dat de referentiedata controleert.
+# Gemaakt met de DataModeller.
+
+@prefix ex: <https://example.org/melkvee#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix dqv: <http://www.w3.org/ns/dqv#> .
+
+<>
+    a owl:Ontology ;
+    rdfs:label "Shapes van de externe stromen Specificatie Emissie-KPI melkvee"@nl ;
+    owl:imports <model.ttl> .
+
+ex:Extern-Melkveebedrijf
+    a sh:NodeShape ;
+    rdfs:label "Melkveebedrijf in de stroom Opvraging emissiefactoren"@nl ;
+    sh:targetClass ex:Melkveebedrijf ;
+    sh:property ex:def-emissiefactor_ammoniak , ex:def-emissiefactor_methaan , ex:eis-emissiefactor-ammoniak-volgens-de-omgevingsregeling .
+
+ex:eis-emissiefactor-ammoniak-volgens-de-omgevingsregeling
+    a dqv:Metric , sh:PropertyShape ;
+    sh:name "Emissiefactor ammoniak volgens de Omgevingsregeling"@nl ;
+    sh:path ex:emissiefactor_ammoniak ;
+    dct:description "Voor melk- en kalfkoeien liggen de factoren in bijlage V van de Omgevingsregeling tussen 3 en 13 kg NH3 per dierplaats per jaar."@nl ;
+    dqv:inDimension <http://www.noraonline.nl/wiki/Domeinvaliditeit> ;
+    sh:maxInclusive 13 ;
+    sh:message "De emissiefactor ammoniak ligt niet tussen 3 en 13 kg NH3 per dierplaats per jaar."@nl ;
+    sh:minInclusive 3 ;
+    sh:severity sh:Warning .

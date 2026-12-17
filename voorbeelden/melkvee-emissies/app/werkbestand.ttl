@@ -1,0 +1,49 @@
+# Werkbestand van de DataModeller: gaat niet mee in het specificatiepakket (PSA 5.1).
+
+@prefix dm: <https://w3id.org/datamodeller#> .
+@prefix ex: <https://example.org/melkvee#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+
+ex:afl-ammoniakemissie
+    dm:formule "aantal_melkkoeien * emissiefactor_ammoniak" .
+
+ex:afl-ammoniakemissie-per-hectare
+    dm:formule "ammoniakemissie / oppervlakte_cultuurgrond" .
+
+ex:afl-melkproductie-per-koe
+    dm:formule "melkproductie / aantal_melkkoeien" .
+
+ex:afl-methaanemissie
+    dm:formule "aantal_melkkoeien * emissiefactor_methaan" .
+
+ex:afl-methaanvoetafdruk-per-kg-melk
+    dm:formule "methaanemissie * 28 / melkproductie" .
+
+ex:ammoniakemissie
+    dm:gegevensverzameling ex:Melkveebedrijf .
+
+ex:eis-aantal-melkkoeien-binnen-bereik
+    dct:type <https://w3id.org/datamodeller/soort-controle#Bereikcontrole> .
+
+ex:eis-ammoniakemissie-per-hectare-plausibel
+    dct:type <https://w3id.org/datamodeller/soort-controle#Consistentiecontrole> ;
+    dm:voorwaarde "ammoniakemissie_per_hectare <= 100" .
+
+ex:eis-emissiefactor-ammoniak-volgens-de-omgevingsregeling
+    dct:type <https://w3id.org/datamodeller/soort-controle#ExterneBeoordeling> .
+
+ex:eis-melkproductie-per-koe-plausibel
+    dct:type <https://w3id.org/datamodeller/soort-controle#Consistentiecontrole> ;
+    dm:voorwaarde "melkproductie_per_koe >= 4000 and melkproductie_per_koe <= 14000" .
+
+ex:eis-oppervlakte-groter-dan-nul
+    dct:type <https://w3id.org/datamodeller/soort-controle#Bereikcontrole> .
+
+ex:eis-ubn-bestaat-uit-cijfers
+    dct:type <https://w3id.org/datamodeller/soort-controle#Formaatcontrole> .
+
+ex:melkproductie_per_koe
+    dm:gegevensverzameling ex:Melkveebedrijf .
+
+ex:methaanemissie
+    dm:gegevensverzameling ex:Melkveebedrijf .

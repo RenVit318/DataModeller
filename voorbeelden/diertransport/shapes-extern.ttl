@@ -3,7 +3,7 @@
 # systeem dat de referentiedata controleert, op het bericht verrijkt met de opgevraagde waarden.
 
 @prefix ex:   <https://example.org/diertransport#> .
-@prefix nora: <https://example.org/nora-placeholder#> .
+@prefix nora: <http://www.noraonline.nl/wiki/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
@@ -30,7 +30,7 @@ ex:eis-diernummer-bestaat a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Violation ;
     sh:message "Het diernummer komt niet voor in het I&R-register."@nl ;
     dct:description "Een bericht over een onbekend dier mag niet worden verwerkt."@nl ;
-    dqv:inDimension nora:ClassificatieJuistheid ;
+    dqv:inDimension <http://www.noraonline.nl/wiki/Referenti%C3%ABleIntegriteit> ;
     dct:requires ex:def-dier_bestaat_in_register ;
     sh:sparql [
         sh:prefixes ex:prefixen-extern ;

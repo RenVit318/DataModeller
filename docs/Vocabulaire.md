@@ -105,9 +105,11 @@ CONSTRUCT { $this ex:gemiddeld_gewicht_per_dier ?gemiddeld_gewicht_per_dier }
 WHERE {
     $this ex:totaalgewicht ?totaalgewicht ;
           ex:aantal_dieren ?aantal_dieren .
-    BIND ((?totaalgewicht / ?aantal_dieren) AS ?gemiddeld_gewicht_per_dier)
+    BIND (xsd:decimal(?totaalgewicht / ?aantal_dieren) AS ?gemiddeld_gewicht_per_dier)
 }
 ```
+
+De uitkomst van de formule krijgt met een cast het `sh:datatype` van het berekende attribuut, hier `xsd:decimal` (ADR 0012). Het prefix `xsd` staat dan in de `sh:declare` waar de regel met `sh:prefixes` naar wijst (ADR 0011).
 
 `sh:condition` krijgt de Blokkade-definities en Blokkade-eisen van de gelezen attributen. In het voorbeeld zijn dat `ex:def-aantal_dieren`, `ex:def-totaalgewicht` en `ex:eis-aantal-dieren`.
 
@@ -152,7 +154,7 @@ variabele     = kleineletter { kleineletter | cijfer | "_" } ;
 ```
 
 - `^` is rechts-associatief: `2^3^2` is `2^(3^2)`. Een min-teken voor een macht geldt voor de hele macht: `-2^2` is `-4`.
-- De functienamen, `log`, `pi`, `and`, `or` en `not` zijn gereserveerd en geen geldige variabelenaam.
+- De functienamen, `log`, `pi`, `and`, `or` en `not` zijn gereserveerd en geen geldige variabelenaam. Ook `value` en `this` zijn gereserveerd: de sjablonen gebruiken `?value` en `$this` (DM-042).
 - Een variabele is de lokale naam van een attribuut-IRI.
 - Een afleidingsregel heeft een formule op het niveau `som` (een getal). Een consistentiecontrole heeft een voorwaarde op het niveau `expressie` (waar of onwaar).
 - Elke functie heeft precies één argument, behalve `log`, dat er één of twee heeft (`log(x; b)` is de logaritme met grondtal `b`).
@@ -176,8 +178,9 @@ variabele     = kleineletter { kleineletter | cijfer | "_" } ;
 | `and`, `or`, `not` | `&&`, `\|\|`, `!` |
 | `2,5` | `2.5` |
 | variabelenaam | `?variabelenaam`, gebonden aan het attribuut van `$this` |
+| de hele formule van een afleidingsregel | `xsd:decimal(...)`, `xsd:double(...)`, `xsd:float(...)` of `xsd:integer(...)`: het `sh:datatype` van het berekende attribuut (ADR 0012) |
 
-Getalsemantiek is die van SPARQL 1.1: delen van twee gehele getallen geeft `xsd:decimal`; de `math:`-functies geven `xsd:double`. `ROUND` rondt .5 af naar boven. In de app registreert de kern de `math:`-functies als extensiefuncties in Comunica; in de referentie-engine doet `tools/conformiteit.py` dat in rdflib.
+Getalsemantiek is die van SPARQL 1.1: delen van twee gehele getallen geeft `xsd:decimal`; de `math:`-functies geven `xsd:double`. Niet elke engine promoveert typen zoals SPARQL 1.1 voorschrijft (rdflib 7.6.0 geeft voor `xsd:double` keer of gedeeld door een geheel getal een `xsd:decimal`); de cast om de hele formule maakt de uitkomst daarvan onafhankelijk. `ROUND` rondt .5 af naar boven. In de app registreert de kern de `math:`-functies als extensiefuncties in Comunica; in de referentie-engine doet `tools/conformiteit.py` dat in rdflib.
 
 ### 4.3 Typen
 
@@ -194,6 +197,7 @@ Naast de grammatica uit 4.1 geldt een typecontrole. Elk deel van een formule of 
 
 - Een formule (afleidingsregel) is een getal, een voorwaarde (consistentiecontrole) een waarheidswaarde. `a + 1` is dus geen geldige voorwaarde en `(a < b) * 2` geen geldige formule, al past de grammatica.
 - De controle hoort bij de invoer, niet bij de vertaling: de SPARQL uit 4.2 blijft gelijk. Zonder de controle zou SPARQL `a + 1` als voorwaarde stil als "waar als niet nul" lezen.
+- Heeft het berekende attribuut een geheel datatype (`xsd:integer` of een daarvan afgeleid type), dan moet de formule een geheel getal opleveren: alleen gehele getallen en gehele attributen met `+`, `-` en `*`, of `round`, `floor` of `ceil` als buitenste bewerking. Anders meldt de app dat de uitkomst afgerond moet worden.
 - De datatypen komen uit de attribuutdefinities (`sh:datatype`). Is het type van een variabele nog niet bekend, dan meldt de app dat en geldt de formule als onvolledig.
 
 ## 5. Testgevallen
@@ -234,7 +238,7 @@ Het werkbestand houdt bij wat alleen de app nodig heeft om te bewerken.
 | `dm:voorwaarde` | kwaliteitseis | Voorwaarde in rekenmachine-notatie |
 | `dct:type` | kwaliteitseis | De gekozen soort controle: een begrip uit de catalogus van de app. Een standaardterm, maar alleen in het werkbestand, omdat de catalogus niet mee gaat in het pakket |
 | `dm:gegevensverzameling` | attribuut | De gegevensverzameling van een attribuut dat nog in geen shape van een stroom staat. Staat het in een shape, dan volgt de gegevensverzameling daaruit en ontbreekt de term |
-| `dm:bevestigdeZin` | kwaliteitseis, afleidingsregel | De teruggelezen zin die de gebruiker bevestigde ("Deze zin en het doel zeggen hetzelfde", PSA 8.5). Het vinkje staat aan zolang de huidige zin gelijk is |
+| `dm:bevestigdeZin` | kwaliteitseis | De teruggelezen zin die de gebruiker bevestigde ("Deze zin en het doel zeggen hetzelfde", PSA 8.5). Het vinkje staat aan zolang de huidige zin gelijk is. Een afleidingsregel heeft geen doel en dus geen vinkje |
 
 Waarom deze termen en waarom niet in het pakket: ADR 0006.
 

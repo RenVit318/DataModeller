@@ -217,7 +217,7 @@ describe('referentievoorbeeld Diertransport', () => {
   it('de formule van de afleidingsregel geeft de BIND uit shapes.ttl', () => {
     const o = ontleedFormule('totaalgewicht / aantal_dieren');
     expect(o.ok && o.variabelen).toEqual(['totaalgewicht', 'aantal_dieren']);
-    expect(shapes).toContain(`BIND ((${f('totaalgewicht / aantal_dieren')}) AS ?gemiddeld_gewicht_per_dier)`);
+    expect(shapes).toContain(`BIND (xsd:decimal(${f('totaalgewicht / aantal_dieren')}) AS ?gemiddeld_gewicht_per_dier)`);
     expect(shapes).toContain('rdfs:comment "Formule: totaalgewicht / aantal_dieren"@nl');
   });
 

@@ -537,7 +537,7 @@ function datatypeVan(datatypen: Datatypen, naam: string): string | undefined {
  * condition of a consistency check. The translation to SPARQL does not
  * depend on this check; the check belongs to the input.
  */
-export function controleerType(boom: Knoop, datatypen: Datatypen, verwacht: Formuletype): Typecontrole {
+export function controleerType(boom: Knoop, datatypen: Datatypen, verwacht: Formuletype, uitkomst?: Regeluitkomst): Typecontrole {
   const fouten: Typefout[] = [];
   let onbekend = 0;
   const meld = (melding: string, k: Knoop, variabele?: string): void => {
@@ -614,8 +614,80 @@ export function controleerType(boom: Knoop, datatypen: Datatypen, verwacht: Form
       boom,
     );
   }
+  // The computed attribute of a rule (ADR 0012, Vocabulaire 4.3): its datatype gives the cast,
+  // and an integer attribute needs a formula with an integer result. These messages are about
+  // the whole formula, so they carry no position and no variable.
+  if (uitkomst && verwacht === 'getal') {
+    if (uitkomst.datatype === undefined) {
+      onbekend++;
+      fouten.push({
+        melding: `Het datatype van ${uitkomst.naam} is nog niet bekend; geef het attribuut eerst een datatype. Tot dan is de formule onvolledig.`,
+      });
+    } else if (castVoor(uitkomst.datatype) === undefined) {
+      fouten.push({
+        melding: `${uitkomst.naam} heeft het datatype ${xsdNaam(uitkomst.datatype) ?? uitkomst.datatype}; een formule kan alleen een attribuut met een getal berekenen.`,
+      });
+    } else if (type === 'getal' && isGeheelDatatype(uitkomst.datatype) && !geeftGeheelGetal(boom, datatypen)) {
+      fouten.push({
+        melding: `${uitkomst.naam} is een geheel getal, maar deze formule kan een uitkomst met decimalen geven. Rond de uitkomst af met round, floor of ceil.`,
+      });
+    }
+  }
   if (fouten.length > 0) {
     return { ok: false, fouten, onvolledig: fouten.length === onbekend };
   }
   return { ok: true, type: type ?? verwacht };
+}
+
+/** The attribute a rule computes: its variable name and its sh:datatype (undefined if not known yet). */
+export interface Regeluitkomst {
+  naam: string;
+  datatype: string | undefined;
+}
+
+const GEHEEL: readonly string[] = NUMERIEK.filter((x) => !['decimal', 'float', 'double'].includes(x));
+
+/** True for xsd:integer and the datatypes derived from it (full IRI or xsd: prefix). */
+export function isGeheelDatatype(datatype: string): boolean {
+  const x = xsdNaam(datatype);
+  return x !== undefined && GEHEEL.includes(x);
+}
+
+/**
+ * The XSD cast around the formula of a rule whose computed attribute has this datatype
+ * (ADR 0012), as a prefixed name: xsd:decimal, xsd:double or xsd:float as such, xsd:integer
+ * for integer and every type derived from it (SPARQL 1.1 only defines casts to the XSD
+ * types of 17.1; casting an integer value to xsd:integer changes nothing). Undefined for a
+ * datatype that is not numeric.
+ */
+export function castVoor(datatype: string): string | undefined {
+  const x = xsdNaam(datatype);
+  if (x === undefined || !NUMERIEK.includes(x)) return undefined;
+  return GEHEEL.includes(x) ? 'xsd:integer' : `xsd:${x}`;
+}
+
+/**
+ * Vocabulaire 4.3: a formula gives an integer if it has only integer numbers and integer
+ * attributes with +, - (also the minus sign) and *, or if its outermost operation is round,
+ * floor or ceil. Parentheses are not in the tree, so `(round(a / b))` counts as well.
+ */
+export function geeftGeheelGetal(boom: Knoop, datatypen: Datatypen): boolean {
+  if (boom.soort === 'functie') return ['round', 'floor', 'ceil'].includes(boom.naam);
+  const geheel = (k: Knoop): boolean => {
+    switch (k.soort) {
+      case 'getal':
+        return /^[0-9]+$/.test(k.tekst);
+      case 'variabele': {
+        const d = datatypeVan(datatypen, k.naam);
+        return d !== undefined && isGeheelDatatype(d);
+      }
+      case 'min':
+        return geheel(k.operand);
+      case 'bewerking':
+        return ['+', '-', '*'].includes(k.operator) && geheel(k.links) && geheel(k.rechts);
+      default:
+        return false;
+    }
+  };
+  return geheel(boom);
 }

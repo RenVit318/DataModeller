@@ -3,7 +3,7 @@
 # metashape die hem moet melden. Alles zonder FOUT is gelijk aan het referentievoorbeeld.
 
 @prefix ex:     <https://example.org/diertransport#> .
-@prefix nora:   <https://example.org/nora-placeholder#> .
+@prefix nora:   <http://www.noraonline.nl/wiki/> .
 @prefix stroom: <https://w3id.org/datamodeller/stroomtype#> .
 @prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
@@ -149,7 +149,7 @@ ex:eis-aantal-dieren a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Violation ;
     sh:message "Het aantal dieren ligt niet tussen 1 en 500."@nl ;
     dct:description "Een transport heeft 1 tot en met 500 dieren."@nl ;
-    dqv:inDimension nora:Juistheid .
+    dqv:inDimension nora:Domeinvaliditeit .
 
 # FOUT meta:eis-toetst-zonder-input: toetst het berekende gemiddelde in plaats van het totaalgewicht.
 # FOUT meta:eis-dimensie: geen dqv:inDimension.  FOUT meta:eis-melding: geen sh:message.
@@ -220,7 +220,7 @@ ex:eis-diernummer-bestaat a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Violation ;
     sh:message "Het diernummer komt niet voor in het I&R-register."@nl ;
     dct:description "Een bericht over een onbekend dier mag niet worden verwerkt."@nl ;
-    dqv:inDimension nora:ClassificatieJuistheid ;
+    dqv:inDimension <http://www.noraonline.nl/wiki/Referenti%C3%ABleIntegriteit> ;
     sh:sparql [
         sh:prefixes ex:prefixen-extern ;
         sh:select """

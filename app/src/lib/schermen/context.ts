@@ -1,10 +1,10 @@
 // What every screen of the workspace shares: the services, the navigation and the message
 // bar (PSA 8.2). Set once by Werkruimte.svelte through Svelte's context.
 import { getContext, setContext } from 'svelte';
-import type { Diensten, Dienstenlaag, Id, Onderdeel, Plek } from '../diensten';
+import type { Dienstenlaag, Id, Onderdeel, Plek } from '../diensten';
 
-/** The services the screens use. The export is optional until the services provide it. */
-export type SchermDiensten = Dienstenlaag & Partial<Pick<Diensten, 'exportStatus' | 'exporteer'>>;
+/** The services the screens use. */
+export type SchermDiensten = Dienstenlaag;
 
 /** The screens of the navigation, in the order of the work (PSA 8.3). */
 export type Scherm =

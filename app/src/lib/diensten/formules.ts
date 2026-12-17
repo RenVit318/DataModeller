@@ -26,8 +26,12 @@ export interface Formulecontrole {
   onvolledig: boolean;
 }
 
-/** Analyse `tekst` as a formula (number) or condition (true or false). */
-export function controleerFormule(s: Specificatie, tekst: string, soort: FormuleSoort): Formulecontrole {
+/**
+ * Analyse `tekst` as a formula (number) or condition (true or false). For a formula,
+ * `berekend` is the attribute the rule computes: its datatype must be numeric, and an
+ * integer one needs an integer result (Vocabulaire 4.3, ADR 0012).
+ */
+export function controleerFormule(s: Specificatie, tekst: string, soort: FormuleSoort, berekend?: Id | null): Formulecontrole {
   const ontleding = soort === 'formule' ? ontleedFormule(tekst) : ontleedVoorwaarde(tekst);
   const leeg = { geldig: false, variabelen: [], zin: '', alleenSparql: null };
   if (!tekst.trim()) {
@@ -48,13 +52,18 @@ export function controleerFormule(s: Specificatie, tekst: string, soort: Formule
   let onvolledig = false;
   if (fouten.length === 0) {
     const datatypen = new Map(ontleding.variabelen.map((v) => [v, datatypeVan(s, opNaam.get(v) ?? '')]));
-    const type = controleerType(ontleding.boom, datatypen, soort === 'formule' ? 'getal' : 'waarheidswaarde');
+    const uitkomst = soort === 'formule' && berekend ? { naam: lokaal(berekend), datatype: datatypeVan(s, berekend) } : undefined;
+    const type = controleerType(ontleding.boom, datatypen, soort === 'formule' ? 'getal' : 'waarheidswaarde', uitkomst);
     if (!type.ok) {
       onvolledig = type.onvolledig;
       for (const f of type.fouten) {
         const begin = f.variabele ? positie(f.variabele) : Math.min(f.positie ?? 0, tekst.length);
-        const eind = f.variabele ? begin + f.variabele.length : Math.min(tekst.length, begin + 1);
-        fouten.push({ begin, eind, tekst: f.melding, oordeel: type.onvolledig ? 'Waarschuwing' : 'Blokkade' });
+        // A message without position or variable is about the whole formula (ADR 0012).
+        const heel = !f.variabele && f.positie === undefined;
+        const eind = f.variabele ? begin + f.variabele.length : heel ? tekst.length : Math.min(tekst.length, begin + 1);
+        // Incomplete is not wrong (Vocabulaire 4.3), but it stops the export all the same,
+        // so its verdict is Blokkade (ADR 0010: the verdict says what a message does to the export).
+        fouten.push({ begin, eind, tekst: f.melding, oordeel: 'Blokkade' });
       }
     }
   }

@@ -4,7 +4,7 @@
 # referentie-engine op randgevallen te vergelijken (PSA B27).
 
 @prefix ex:   <https://example.org/soorten-controle#> .
-@prefix nora: <https://example.org/nora-placeholder#> .
+@prefix nora: <http://www.noraonline.nl/wiki/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix owl:  <http://www.w3.org/2002/07/owl#> .
 @prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
@@ -20,7 +20,9 @@ ex:prefixen sh:declare [
     sh:prefix "ex" ;
     sh:namespace "https://example.org/soorten-controle#"^^xsd:anyURI ] , [
     sh:prefix "math" ;
-    sh:namespace "http://www.w3.org/2005/xpath-functions/math#"^^xsd:anyURI ] .
+    sh:namespace "http://www.w3.org/2005/xpath-functions/math#"^^xsd:anyURI ] , [
+    sh:prefix "xsd" ;
+    sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] .
 
 ex:Herkomst-Melding a sh:NodeShape ;
     rdfs:label "Melding van de vervoerder"@nl ;
@@ -41,7 +43,7 @@ ex:eis-postcode-formaat a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Violation ;
     sh:message "De postcode bestaat niet uit vier cijfers en twee hoofdletters."@nl ;
     dct:description "Een postcode is vier cijfers (niet beginnend met 0) en twee hoofdletters, zonder spatie."@nl ;
-    dqv:inDimension nora:Juistheid .
+    dqv:inDimension nora:Formaatvaliditeit .
 
 ex:eis-kenteken-formaat a sh:PropertyShape , dqv:Metric ;
     sh:name "Kenteken heeft het formaat XX-999-X"@nl ;
@@ -51,7 +53,7 @@ ex:eis-kenteken-formaat a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Warning ;
     sh:message "Het kenteken heeft niet het formaat XX-999-X."@nl ;
     dct:description "Twee letters, drie cijfers en een letter, met streepjes; hoofdletters en kleine letters gelijk."@nl ;
-    dqv:inDimension nora:Juistheid .
+    dqv:inDimension nora:Formaatvaliditeit .
 
 # Lengtecontrole (sh:minLength, sh:maxLength)
 
@@ -63,7 +65,7 @@ ex:eis-omschrijving-lengte a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Warning ;
     sh:message "De omschrijving is korter dan 2 of langer dan 10 tekens."@nl ;
     dct:description "Een omschrijving van een teken zegt niets; een lange omschrijving past niet op het label."@nl ;
-    dqv:inDimension nora:Juistheid .
+    dqv:inDimension nora:Formaatvaliditeit .
 
 # Bereikcontrole (sh:minExclusive en verwante termen)
 
@@ -75,7 +77,7 @@ ex:eis-temperatuur-bereik a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Violation ;
     sh:message "De temperatuur is niet hoger dan -5 en lager dan 40 graden."@nl ;
     dct:description "Bij -5 graden of kouder en bij 40 graden of warmer is vervoer niet toegestaan."@nl ;
-    dqv:inDimension nora:Juistheid .
+    dqv:inDimension nora:Domeinvaliditeit .
 
 ex:eis-laadduur-bereik a sh:PropertyShape , dqv:Metric ;
     sh:name "Laadduur 0 tot en met 24 uur"@nl ;
@@ -85,7 +87,7 @@ ex:eis-laadduur-bereik a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Warning ;
     sh:message "De laadduur ligt niet tussen 0 en 24 uur."@nl ;
     dct:description "Een laadduur buiten 0 tot en met 24 uur wijst op een invoerfout."@nl ;
-    dqv:inDimension nora:Juistheid .
+    dqv:inDimension nora:Domeinvaliditeit .
 
 # Consistentiecontrole (sh:sparql, sjabloon Vocabulaire 3.1)
 # Gebruikt de voorwaarde ook het getoetste attribuut, zoals hieronder, dan bindt het sjabloon
@@ -97,7 +99,7 @@ ex:eis-aantallen-sluiten a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Violation ;
     sh:message "Het aantal gezonde en zieke dieren samen is niet gelijk aan het aantal dieren."@nl ;
     dct:description "Elk dier is gezond of ziek; de aantallen moeten sluiten."@nl ;
-    dqv:inDimension nora:Consistentie ;
+    dqv:inDimension nora:LogischeConsistentie ;
     sh:sparql [
         sh:prefixes ex:prefixen ;
         sh:select """
@@ -117,7 +119,7 @@ ex:eis-gewicht-binnen-tolerantie a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Warning ;
     sh:message "Het totaalgewicht wijkt meer dan 0,5 kg af van aantal dieren maal gewicht per dier."@nl ;
     dct:description "Afrondingsverschillen tot een halve kilo zijn toegestaan."@nl ;
-    dqv:inDimension nora:Consistentie ;
+    dqv:inDimension nora:LogischeConsistentie ;
     sh:sparql [
         sh:prefixes ex:prefixen ;
         sh:select """
@@ -137,7 +139,7 @@ ex:eis-gewicht-per-dier a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Warning ;
     sh:message "Het totaalgewicht gedeeld door het aantal dieren is hoger dan 1000 kg."@nl ;
     dct:description "Een gemiddeld gewicht boven 1000 kg per dier wijst op een invoerfout."@nl ;
-    dqv:inDimension nora:Plausibiliteit ;
+    dqv:inDimension nora:Waarschijnlijkheid ;
     sh:sparql [
         sh:prefixes ex:prefixen ;
         sh:select """
@@ -168,7 +170,7 @@ ex:eis-meetwaarde-wortel a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Warning ;
     sh:message "De wortel van de meetwaarde is groter dan 10 of niet uit te rekenen."@nl ;
     dct:description "Een wortel boven 10 wijst op een defecte sensor."@nl ;
-    dqv:inDimension nora:Plausibiliteit ;
+    dqv:inDimension nora:Waarschijnlijkheid ;
     sh:sparql [
         sh:prefixes ex:prefixen ;
         sh:select """
@@ -185,7 +187,7 @@ ex:eis-meetwaarde-ln a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Warning ;
     sh:message "De natuurlijke logaritme van de meetwaarde is groter dan 5 of niet uit te rekenen."@nl ;
     dct:description "Een logaritme boven 5 wijst op een defecte sensor."@nl ;
-    dqv:inDimension nora:Plausibiliteit ;
+    dqv:inDimension nora:Waarschijnlijkheid ;
     sh:sparql [
         sh:prefixes ex:prefixen ;
         sh:select """
@@ -202,7 +204,7 @@ ex:eis-meetwaarde-log a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Warning ;
     sh:message "De logaritme van de meetwaarde is groter dan 2 of niet uit te rekenen."@nl ;
     dct:description "Een meetwaarde boven 100 wijst op een defecte sensor."@nl ;
-    dqv:inDimension nora:Plausibiliteit ;
+    dqv:inDimension nora:Waarschijnlijkheid ;
     sh:sparql [
         sh:prefixes ex:prefixen ;
         sh:select """
@@ -219,7 +221,7 @@ ex:eis-meetwaarde-per-sensor a sh:PropertyShape , dqv:Metric ;
     sh:severity sh:Warning ;
     sh:message "De meetwaarde per sensor is negatief of niet uit te rekenen."@nl ;
     dct:description "Een sensor meet nooit een negatieve waarde."@nl ;
-    dqv:inDimension nora:Plausibiliteit ;
+    dqv:inDimension nora:Waarschijnlijkheid ;
     sh:sparql [
         sh:prefixes ex:prefixen ;
         sh:select """
@@ -233,7 +235,8 @@ ex:eis-meetwaarde-per-sensor a sh:PropertyShape , dqv:Metric ;
 ex:Verwerking-Meting a sh:NodeShape ;
     rdfs:label "Verwerking van een meting"@nl ;
     sh:targetClass ex:Meting ;
-    sh:rule ex:afl-wortel-meetwaarde , ex:afl-ln-meetwaarde , ex:afl-meetwaarde-per-sensor .
+    sh:rule ex:afl-wortel-meetwaarde , ex:afl-ln-meetwaarde , ex:afl-meetwaarde-per-sensor ,
+            ex:afl-meetwaarde-maal-sensoren , ex:afl-kwadraat-meetwaarde .
 
 ex:afl-wortel-meetwaarde a sh:SPARQLRule ;
     rdfs:label "Wortel van de meetwaarde"@nl ;
@@ -245,7 +248,7 @@ ex:afl-wortel-meetwaarde a sh:SPARQLRule ;
         CONSTRUCT { $this ex:wortel_meetwaarde ?wortel_meetwaarde }
         WHERE {
             $this ex:meetwaarde ?meetwaarde .
-            BIND ((math:sqrt(?meetwaarde)) AS ?wortel_meetwaarde)
+            BIND (xsd:double(math:sqrt(?meetwaarde)) AS ?wortel_meetwaarde)
         }""" .
 
 ex:afl-ln-meetwaarde a sh:SPARQLRule ;
@@ -258,7 +261,7 @@ ex:afl-ln-meetwaarde a sh:SPARQLRule ;
         CONSTRUCT { $this ex:ln_meetwaarde ?ln_meetwaarde }
         WHERE {
             $this ex:meetwaarde ?meetwaarde .
-            BIND ((math:log(?meetwaarde)) AS ?ln_meetwaarde)
+            BIND (xsd:double(math:log(?meetwaarde)) AS ?ln_meetwaarde)
         }""" .
 
 ex:afl-meetwaarde-per-sensor a sh:SPARQLRule ;
@@ -272,5 +275,36 @@ ex:afl-meetwaarde-per-sensor a sh:SPARQLRule ;
         WHERE {
             $this ex:meetwaarde ?meetwaarde ;
                   ex:aantal_sensoren ?aantal_sensoren .
-            BIND ((?meetwaarde / ?aantal_sensoren) AS ?meetwaarde_per_sensor)
+            BIND (xsd:double(?meetwaarde / ?aantal_sensoren) AS ?meetwaarde_per_sensor)
+        }""" .
+
+# Uitkomst in het datatype van het berekende attribuut (ADR 0012): double keer geheel getal
+# geeft in rdflib een xsd:decimal en in Comunica een xsd:double, en math:pow altijd een
+# xsd:double. Met de cast krijgen beide attributen in beide engines hun xsd:decimal.
+
+ex:afl-meetwaarde-maal-sensoren a sh:SPARQLRule ;
+    rdfs:label "Meetwaarde maal aantal sensoren"@nl ;
+    rdfs:comment "Formule: meetwaarde * aantal_sensoren"@nl ;
+    sh:order 1 ;
+    sh:condition ex:def-meetwaarde , ex:def-aantal_sensoren ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:meetwaarde_maal_sensoren ?meetwaarde_maal_sensoren }
+        WHERE {
+            $this ex:meetwaarde ?meetwaarde ;
+                  ex:aantal_sensoren ?aantal_sensoren .
+            BIND (xsd:decimal(?meetwaarde * ?aantal_sensoren) AS ?meetwaarde_maal_sensoren)
+        }""" .
+
+ex:afl-kwadraat-meetwaarde a sh:SPARQLRule ;
+    rdfs:label "Kwadraat van de meetwaarde"@nl ;
+    rdfs:comment "Formule: meetwaarde ^ 2"@nl ;
+    sh:order 1 ;
+    sh:condition ex:def-meetwaarde ;
+    sh:prefixes ex:prefixen ;
+    sh:construct """
+        CONSTRUCT { $this ex:kwadraat_meetwaarde ?kwadraat_meetwaarde }
+        WHERE {
+            $this ex:meetwaarde ?meetwaarde .
+            BIND (xsd:decimal(math:pow(?meetwaarde, 2)) AS ?kwadraat_meetwaarde)
         }""" .

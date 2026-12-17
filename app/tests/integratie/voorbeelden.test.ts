@@ -73,10 +73,25 @@ describe('voorbeeld Diertransport', () => {
   });
 });
 
+describe('voorbeeld Melkvee-emissies (DM-063)', () => {
+  it('alle testgevallen geven de verwachte uitkomst', async () => {
+    const uitkomst = await draaiManifest(voorbeelden, 'melkvee-emissies/tests/manifest.ttl');
+    expect(uitkomst).toHaveLength(16);
+    expect(verslag(uitkomst)).toEqual([]);
+  });
+
+  it('leidt "niet vastgesteld" af via dct:requires over twee afleidingen heen', async () => {
+    const uitkomst = await draaiManifest(voorbeelden, 'melkvee-emissies/tests/manifest.ttl');
+    const geval = uitkomst.find((u) => u.naam === 'zonder-grond-wordt-de-ammoniakemissie-per-hectare-niet-berekend');
+    const nv = (geval?.gekregen?.nietVastgesteld ?? []).map((n) => `${n.eis.split('#')[1]} door ${n.door.map((d) => d.split('#')[1]).join(', ')}`);
+    expect(nv).toEqual(['eis-ammoniakemissie-per-hectare-plausibel door eis-oppervlakte-groter-dan-nul']);
+  });
+});
+
 describe('testsuite Soorten controle (DM-015)', () => {
   it('alle testgevallen geven de verwachte uitkomst', async () => {
     const uitkomst = await draaiManifest(voorbeelden, 'soorten-controle/tests/manifest.ttl');
-    expect(uitkomst).toHaveLength(56);
+    expect(uitkomst).toHaveLength(57);
     expect(verslag(uitkomst)).toEqual([]);
   });
 });
@@ -93,9 +108,10 @@ describe('rekenfouten gelijk aan de referentie-engine (DM-039, mutaties)', () =>
     Object.assign(mathFuncties, { [MATH + 'sqrt']: oud(Math.sqrt), [MATH + 'log']: oud(Math.log), [MATH + 'log10']: oud(Math.log10) });
     try {
       // meting-nul still passes: the old functions wrote ln(0) as "-Infinity"^^xsd:double,
-      // an invalid lexical form, so the comparison failed by accident. The rule did
-      // write that literal, so afleiding-meting-nul fails.
-      expect(await gefaald()).toEqual(['afleiding-meting-negatief', 'afleiding-meting-nul', 'meting-negatief']);
+      // an invalid lexical form, so the comparison failed by accident. Since ADR 0012 the
+      // rule casts that literal with xsd:double(...), which is an error for an invalid
+      // lexical form, so the rule writes no value and afleiding-meting-nul passes too.
+      expect(await gefaald()).toEqual(['afleiding-meting-negatief', 'meting-negatief']);
     } finally {
       Object.assign(mathFuncties, nieuw);
     }

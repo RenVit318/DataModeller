@@ -5,6 +5,7 @@
   user adds a requirement or a derivation rule (N3).
 -->
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { Attribuut, AttribuutInvoer, DatatypeKeuze, Id, Keuze, Melding, Oordeel } from '../diensten';
   import Afgeleid from './Afgeleid.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
@@ -15,6 +16,7 @@
   import Lijstkeuze from './Lijstkeuze.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
   import NietOpgeslagen from './NietOpgeslagen.svelte';
+  import OpnemenInStroom from './OpnemenInStroom.svelte';
   import OordeelLabel from './OordeelLabel.svelte';
   import RolLabel from './RolLabel.svelte';
   import Tekstveld from './Tekstveld.svelte';
@@ -147,6 +149,14 @@
     bewaar: async () => (await bewaar()) !== null && (!attribuut || variabelenaam === attribuut.variabelenaam || (await hernoem()) !== null),
   });
 
+  /** After the attribute joined a stream: reload, then put focus on the button that adds a requirement (N3). */
+  let eisKnop = $state<HTMLButtonElement | null>(null);
+  async function naOpnemen() {
+    await laad(false);
+    await tick();
+    eisKnop?.focus();
+  }
+
   async function verwijder() {
     if (!id) return;
     const r = await d.verwijderAttribuut(id);
@@ -250,9 +260,17 @@
 
         <h3>Eisen die dit attribuut toetsen</h3>
         <Verwijzingen lijst={attribuut.eisenDieToetsen} leeg="Nog geen eisen." />
-        <div class="knoppen">
-          <button type="button" onclick={() => o.gaNaar({ scherm: 'eisen', nieuw: { soort: 'eis', vooraf: { getoetstAttribuut: attribuut?.id ?? '' } } })}>Eis toevoegen</button>
-        </div>
+        {#if attribuut.komtBinnenVia.waarde}
+          <div class="knoppen">
+            <button type="button" bind:this={eisKnop} onclick={() => o.gaNaar({ scherm: 'eisen', nieuw: { soort: 'eis', vooraf: { getoetstAttribuut: attribuut?.id ?? '' } } })}>Eis toevoegen</button>
+          </div>
+        {:else if attribuut.afleidingsregel}
+          <p class="uitleg">
+            Een eis toetst een waarde die binnenkomt. Dit attribuut berekent de app zelf, met de afleidingsregel. Je controleert de berekening met testgevallen van de regel, en een eis kan het attribuut wel gebruiken in een voorwaarde.
+          </p>
+        {:else}
+          <OpnemenInStroom attribuut={attribuut.id} opgenomen={naOpnemen} />
+        {/if}
         <h3>Eisen die dit attribuut gebruiken</h3>
         <Verwijzingen lijst={attribuut.eisenDieGebruiken} leeg="Geen." />
 

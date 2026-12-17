@@ -4,10 +4,15 @@
 # De naam in de keuzelijst is skos:prefLabel@nl, de uitleg skos:definition@nl. De volgorde
 # is alfabetisch op naam. Het symbool achter een getal in een zin staat in zinnen.ttl.
 #
-# VOORLOPIG. De NORA-IRI's en het aantal kwaliteitsattributen staan nog open (O1, DM-025).
-# Tot die tijd staan hier alleen de dimensies die de catalogus (dm:standaardDimensie) en het
-# voorbeeld Diertransport (dqv:inDimension) gebruiken, onder de plaatshouder van het voorbeeld.
-# Het voorbeeld verwijst nog naar hoofddimensies; daarom is een hoofddimensie ook te kiezen.
+# NORA: het Raamwerk gegevenskwaliteit met alle 9 kwaliteitsdimensies en 32 kwaliteitsattributen,
+# met de IRI's, namen en definities die NORA zelf publiceert (O1, DM-025, ADR 0013). Bron: de
+# RDF/Turtle-export van noraonline.nl (api.php, action smartrdfpublish, opgehaald 16-12-2026) en de
+# overzichten Alle_kwaliteitsdimensies en Alle_kwaliteitsattributen (Engelse namen en definities).
+# NORA typeert beide niveaus als dqv:Dimension met skos:broader; de app volgt PSA B25:
+# hoofddimensie dqv:Category, kwaliteitsattribuut dqv:Dimension met dqv:inCategory. skos:broader
+# blijft erbij zoals in de bron. Een eis verwijst met dqv:inDimension naar een kwaliteitsattribuut.
+# Referentiële integriteit staat als volledige IRI: NORA schrijft de ë procent-gecodeerd.
+#
 # Waardelijsten staan niet hier: de app leest de SKOS-lijsten in waardelijsten/.
 
 @prefix skos:         <http://www.w3.org/2004/02/skos/core#> .
@@ -15,7 +20,7 @@
 @prefix qudt:         <http://qudt.org/schema/qudt/> .
 @prefix quantitykind: <http://qudt.org/vocab/quantitykind/> .
 @prefix unit:         <http://qudt.org/vocab/unit/> .
-@prefix nora:         <https://example.org/nora-placeholder#> .
+@prefix nora:         <http://www.noraonline.nl/wiki/> .
 
 # --- Grootheden -----------------------------------------------------------------------------
 
@@ -73,23 +78,248 @@ unit:CCY_EUR  a qudt:Unit ; qudt:hasQuantityKind quantitykind:Currency ; skos:pr
 
 # --- NORA: hoofddimensies (dqv:Category) en kwaliteitsattributen (dqv:Dimension) -------------
 
+# Actualiteit (2)
+
+nora:Actualiteit a dqv:Category ;
+    skos:prefLabel "Actualiteit"@nl , "Currentness"@en ;
+    skos:definition "De mate waarin gegevens recent genoeg zijn."@nl , "The degree to which data has attributes that are of the right age in a specific context of use."@en .
+
+nora:Updatefrequentie a dqv:Dimension ;
+    dqv:inCategory nora:Actualiteit ;
+    skos:broader nora:Actualiteit ;
+    skos:prefLabel "Updatefrequentie"@nl , "Update frequency"@en ;
+    skos:definition "De snelheid waarmee gegevens worden vernieuwd."@nl , "The rate at which data is refreshed."@en .
+
+nora:Versheid a dqv:Dimension ;
+    dqv:inCategory nora:Actualiteit ;
+    skos:broader nora:Actualiteit ;
+    skos:prefLabel "Versheid"@nl , "Freshness"@en ;
+    skos:definition "De mate waarin gegevens tijdig overeenkomen met de werkelijkheid."@nl , "The degree to which data corresponds to reality in a timely manner."@en .
+
+# Begrijpelijkheid (1)
+
+nora:Begrijpelijkheid a dqv:Category ;
+    skos:prefLabel "Begrijpelijkheid"@nl , "Understandability"@en ;
+    skos:definition "De mate waarin gegevens eenvoudig gelezen en geïnterpreteerd kunnen worden door gebruikers."@nl , "The degree to which data has attributes that enable it to be read and interpreted by users, and are expressed in appropriate languages, symbols and units in a specific context of use."@en .
+
+nora:Duidelijkheid a dqv:Dimension ;
+    dqv:inCategory nora:Begrijpelijkheid ;
+    skos:broader nora:Begrijpelijkheid ;
+    skos:prefLabel "Duidelijkheid"@nl , "Clarity"@en ;
+    skos:definition "De mate waarin teksten voor de doelgroep begrijpelijk zijn geformuleerd."@nl , "The degree to which texts are formulated in a way understandable to the target group."@en .
+
+# Compleetheid (7)
+
 nora:Compleetheid a dqv:Category ;
-    skos:prefLabel "Compleetheid"@nl ;
-    skos:definition "Of alle gegevens die er moeten zijn, er ook zijn."@nl .
+    skos:prefLabel "Compleetheid"@nl , "Completeness"@en ;
+    skos:definition "De mate waarin gegevens aanwezig zijn."@nl , "The degree to which data associated with an entity has values for all expected attributes and related entity instances in a specific context of use."@en .
+
+nora:AttribuutCompleetheid a dqv:Dimension ;
+    dqv:inCategory nora:Compleetheid ;
+    skos:broader nora:Compleetheid ;
+    skos:prefLabel "Attribuut compleetheid"@nl , "Attribute completeness"@en ;
+    skos:definition "De mate waarin bij gegevensobjecten waarden aanwezig zijn voor een attribuut."@nl , "The degree to which data objects have values present for an attribute."@en .
+
+nora:DatasetCompleetheid a dqv:Dimension ;
+    dqv:inCategory nora:Compleetheid ;
+    skos:broader nora:Compleetheid ;
+    skos:prefLabel "Dataset compleetheid"@nl , "Dataset completeness"@en ;
+    skos:definition "De mate waarin objecten waarvan het bestaan bekend is aanwezig zijn."@nl , "The degree to which objects whose existence is known are present."@en .
+
+nora:HistorieCompleetheid a dqv:Dimension ;
+    dqv:inCategory nora:Compleetheid ;
+    skos:broader nora:Compleetheid ;
+    skos:prefLabel "Historie compleetheid"@nl , "History completeness"@en ;
+    skos:definition "De mate waarin historische gegevens aanwezig en temporeel dekkend zijn."@nl , "The degree to which historical data is present and temporally comprehensive."@en .
+
+nora:Identificeerbaarheid a dqv:Dimension ;
+    dqv:inCategory nora:Compleetheid ;
+    skos:broader nora:Compleetheid ;
+    skos:prefLabel "Identificeerbaarheid"@nl , "Identifiability"@en ;
+    skos:definition "De mate waarin gegevens zijn voorzien van een unieke en stabiele identificatie die ook buiten de directe gebruikscontext betekenis heeft."@nl , "The degree to which data is provided with a unique and stable identifier that also has meaning outside its direct context of use."@en .
+
+nora:MetadataCompleetheid a dqv:Dimension ;
+    dqv:inCategory nora:Compleetheid ;
+    skos:broader nora:Compleetheid ;
+    skos:prefLabel "Metadata compleetheid"@nl , "Metadata completeness"@en ;
+    skos:definition "De mate waarin metadata aanwezig zijn."@nl , "The degree to which metadata is present."@en .
+
+nora:Overcompleetheid a dqv:Dimension ;
+    dqv:inCategory nora:Compleetheid ;
+    skos:broader nora:Compleetheid ;
+    skos:prefLabel "Overcompleetheid"@nl , "Overcompleteness"@en ;
+    skos:definition "De mate waarin gegevensobjecten niet onterecht aanwezig zijn."@nl , "The degree to which data objects are not incorrectly present."@en .
+
+nora:RuimtelijkeDekking a dqv:Dimension ;
+    dqv:inCategory nora:Compleetheid ;
+    skos:broader nora:Compleetheid ;
+    skos:prefLabel "Ruimtelijke dekking"@nl , "Spatial coverage"@en ;
+    skos:definition "De mate waarin de gegevens ruimtelijk dekkend zijn."@nl , "The degree to which the data is spatially comprehensive."@en .
+
+# Consistentie (4)
 
 nora:Consistentie a dqv:Category ;
-    skos:prefLabel "Consistentie"@nl ;
-    skos:definition "Of gegevens niet met elkaar in strijd zijn."@nl .
+    skos:prefLabel "Consistentie"@nl , "Consistency"@en ;
+    skos:definition "De mate waarin gegevens vrij van tegenspraak zijn en samenhang vertonen met andere gegevens."@nl , "The degree to which data has attributes that are free from contradiction and are coherent with other data in a specific context of use."@en .
+
+nora:Homogeniteit a dqv:Dimension ;
+    dqv:inCategory nora:Consistentie ;
+    skos:broader nora:Consistentie ;
+    skos:prefLabel "Homogeniteit"@nl , "Homogeneity"@en ;
+    skos:definition "De mate waarin de gegevens in een dataset gelijksoortig zijn."@nl , "The degree to which the data in a dataset is homogeneous."@en .
+
+nora:LogischeConsistentie a dqv:Dimension ;
+    dqv:inCategory nora:Consistentie ;
+    skos:broader nora:Consistentie ;
+    skos:prefLabel "Logische consistentie"@nl , "Logical consistency"@en ;
+    skos:definition "De mate waarin de combinaties van waarden logisch samenhangend zijn."@nl , "The degree to which combinations of values are logically coherent."@en .
+
+<http://www.noraonline.nl/wiki/Referenti%C3%ABleIntegriteit> a dqv:Dimension ;
+    dqv:inCategory nora:Consistentie ;
+    skos:broader nora:Consistentie ;
+    skos:prefLabel "Referentiële integriteit"@nl , "Referential integrity"@en ;
+    skos:definition "De mate waarin verwijzingen in gegevens verwijzen naar bestaande gegevens."@nl , "The degree to which references in data point to existing data."@en .
+
+nora:TopologischeConsistentie a dqv:Dimension ;
+    dqv:inCategory nora:Consistentie ;
+    skos:broader nora:Consistentie ;
+    skos:prefLabel "Topologische consistentie"@nl , "Topological consistency"@en ;
+    skos:definition "De mate waarin ruimtelijke gegevens zich op de juiste wijze tot elkaar verhouden."@nl , "The degree to which spatial data relates correctly to each other."@en .
+
+# Juistheid (4)
 
 nora:Juistheid a dqv:Category ;
-    skos:prefLabel "Juistheid"@nl ;
-    skos:definition "Of gegevens overeenkomen met de werkelijkheid."@nl .
-
-nora:Plausibiliteit a dqv:Category ;
-    skos:prefLabel "Plausibiliteit"@nl ;
-    skos:definition "Of gegevens aannemelijk zijn."@nl .
+    skos:prefLabel "Juistheid"@nl , "Accuracy"@en ;
+    skos:definition "De mate waarin gegevens de echte waarde goed weergeven."@nl , "The degree to which data has attributes that correctly represent the true value of the intended attribute of a concept or event in a specific context of use."@en .
 
 nora:ClassificatieJuistheid a dqv:Dimension ;
     dqv:inCategory nora:Juistheid ;
-    skos:prefLabel "Juistheid van classificatie"@nl ;
-    skos:definition "Of een gegeven in de juiste klasse of categorie is ingedeeld."@nl .
+    skos:broader nora:Juistheid ;
+    skos:prefLabel "Classificatie juistheid"@nl , "Classification accuracy"@en ;
+    skos:definition "De mate waarin gegevensobjecten zijn geïdentificeerd als het juiste objecttype."@nl , "The degree to which data objects have been identified as the correct object type."@en .
+
+nora:KwantitatieveJuistheid a dqv:Dimension ;
+    dqv:inCategory nora:Juistheid ;
+    skos:broader nora:Juistheid ;
+    skos:prefLabel "Kwantitatieve juistheid"@nl , "Quantitative accuracy"@en ;
+    skos:definition "De mate waarin kwantitatieve gegevens overeenkomen met de werkelijkheid."@nl , "The degree to which quantitative data corresponds to reality."@en .
+
+nora:PositioneleJuistheid a dqv:Dimension ;
+    dqv:inCategory nora:Juistheid ;
+    skos:broader nora:Juistheid ;
+    skos:prefLabel "Positionele juistheid"@nl , "Positional accuracy"@en ;
+    skos:definition "De mate waarin locatiegegevens overeenkomen met de werkelijkheid."@nl , "The degree to which location data corresponds to reality."@en .
+
+nora:ThematischeJuistheid a dqv:Dimension ;
+    dqv:inCategory nora:Juistheid ;
+    skos:broader nora:Juistheid ;
+    skos:prefLabel "Thematische juistheid"@nl , "Thematic accuracy"@en ;
+    skos:definition "De mate waarin kwalitatief beschrijvende gegevens overeenkomen met de werkelijkheid"@nl , "The degree to which qualitative descriptive data corresponds to reality."@en .
+
+# Plausibiliteit (5)
+
+nora:Plausibiliteit a dqv:Category ;
+    skos:prefLabel "Plausibiliteit"@nl , "Plausibility"@en ;
+    skos:definition "De mate waarin gegevens worden beschouwd als waar en geloofwaardig door gebruikers."@nl , "The degree to which data seems reasonable or credible to users or systems."@en .
+
+nora:Authenticiteit a dqv:Dimension ;
+    dqv:inCategory nora:Plausibiliteit ;
+    skos:broader nora:Plausibiliteit ;
+    skos:prefLabel "Authenticiteit"@nl , "Authenticity"@en ;
+    skos:definition "De mate waarin de identiteit van de bron van de gegevens aantoonbaar is."@nl , "The degree to which the identity of the source of the data can be demonstrated."@en .
+
+nora:Bewijsbaarheid a dqv:Dimension ;
+    dqv:inCategory nora:Plausibiliteit ;
+    skos:broader nora:Plausibiliteit ;
+    skos:prefLabel "Bewijsbaarheid"@nl , "Provability"@en ;
+    skos:definition "De mate waarin de juistheid van een gegeven kan worden aangetoond"@nl , "The degree to which the correctness of a given item can be demonstrated."@en .
+
+nora:Representativiteit a dqv:Dimension ;
+    dqv:inCategory nora:Plausibiliteit ;
+    skos:broader nora:Plausibiliteit ;
+    skos:prefLabel "Representativiteit"@nl , "Representativity"@en ;
+    skos:definition "De mate waarin een dataset een goede weergave geeft van het geheel."@nl , "The degree to which a dataset represents the whole accurately."@en .
+
+nora:Reputatie a dqv:Dimension ;
+    dqv:inCategory nora:Plausibiliteit ;
+    skos:broader nora:Plausibiliteit ;
+    skos:prefLabel "Reputatie"@nl , "Reputation"@en ;
+    skos:definition "De mate waarin de gegevens worden vertrouwd vanwege de bron."@nl , "The degree to which the data is trusted because of its source."@en .
+
+nora:Waarschijnlijkheid a dqv:Dimension ;
+    dqv:inCategory nora:Plausibiliteit ;
+    skos:broader nora:Plausibiliteit ;
+    skos:prefLabel "Waarschijnlijkheid"@nl , "Probability"@en ;
+    skos:definition "De mate waarin gegevens waarschijnlijk zijn voor de situatie."@nl , "The extent to which data are regarded as probable for the situation."@en .
+
+# Precisie (3)
+
+nora:Precisie a dqv:Category ;
+    skos:prefLabel "Precisie"@nl , "Precision"@en ;
+    skos:definition "De mate waarin gegevens exact of onderscheidend genoeg zijn."@nl , "The degree to which data has attributes that are exact or that provide discrimination in a specific context of use."@en .
+
+nora:GeometrischePrecisie a dqv:Dimension ;
+    dqv:inCategory nora:Precisie ;
+    skos:broader nora:Precisie ;
+    skos:prefLabel "Geometrische precisie"@nl , "Geometric precision"@en ;
+    skos:definition "De mate van detail waarmee ruimtelijke gegevens worden ingewonnen."@nl , "The degree of detail with which spatial data is acquired."@en .
+
+nora:Opslagprecisie a dqv:Dimension ;
+    dqv:inCategory nora:Precisie ;
+    skos:broader nora:Precisie ;
+    skos:prefLabel "Opslagprecisie"@nl , "Storage precision"@en ;
+    skos:definition "De mate van detail waarmee gegevens zijn geregistreerd."@nl , "The degree of detail with which data is recorded."@en .
+
+nora:StatistischePrecisie a dqv:Dimension ;
+    dqv:inCategory nora:Precisie ;
+    skos:broader nora:Precisie ;
+    skos:prefLabel "Statistische precisie"@nl , "Statistical precision"@en ;
+    skos:definition "De mate waarin metingen of berekeningen bij herhaling dezelfde waarde opleveren."@nl , "The degree to which measurements or calculations yield the same value upon repetition."@en .
+
+# Traceerbaarheid (3)
+
+nora:Traceerbaarheid a dqv:Category ;
+    skos:prefLabel "Traceerbaarheid"@nl , "Traceability"@en ;
+    skos:definition "De mate waarin de totstandkoming en het gebruik van gegevens zijn vastgelegd."@nl , "The degree to which data has attributes that provide an audit trail of access to the data and of any changes made to the data in a specific context of use."@en .
+
+nora:Gebruiksinzicht a dqv:Dimension ;
+    dqv:inCategory nora:Traceerbaarheid ;
+    skos:broader nora:Traceerbaarheid ;
+    skos:prefLabel "Gebruiksinzicht"@nl , "Usage insight"@en ;
+    skos:definition "De mate waarin er inzicht is in de gebruikers en hun gebruik."@nl , "The degree to which there is insight into the users and their usage."@en .
+
+nora:Herleidbaarheid a dqv:Dimension ;
+    dqv:inCategory nora:Traceerbaarheid ;
+    skos:broader nora:Traceerbaarheid ;
+    skos:prefLabel "Herleidbaarheid"@nl , "Lineage"@en ;
+    skos:definition "De mate waarin is vastgelegd wie of wat het gegeven waar, wanneer en op welke manier heeft ingewonnen of bewerkt."@nl , "The degree to which it is recorded who or what collected or processed the data, where, when and in what way."@en .
+
+nora:Reproduceerbaarheid a dqv:Dimension ;
+    dqv:inCategory nora:Traceerbaarheid ;
+    skos:broader nora:Traceerbaarheid ;
+    skos:prefLabel "Reproduceerbaarheid"@nl , "Reproducibility"@en ;
+    skos:definition "De mate waarin de transformatieregels die zijn gebruikt om tot de gegevens te komen bekend zijn."@nl , "The degree to which the transformation rules used to produce the data are known."@en .
+
+# Validiteit (3)
+
+nora:Validiteit a dqv:Category ;
+    skos:prefLabel "Validiteit"@nl , "Validity"@en ;
+    skos:definition "De mate waarin gegevens voldoen aan de verwachte structuur en opslagvorm."@nl , "The degree to which data complies with the expected structure and storage format."@en .
+
+nora:Domeinvaliditeit a dqv:Dimension ;
+    dqv:inCategory nora:Validiteit ;
+    skos:broader nora:Validiteit ;
+    skos:prefLabel "Domeinvaliditeit"@nl , "Domain validity"@en ;
+    skos:definition "De mate waarin de inhoud van waarden consistent zijn met hun domein."@nl , "The degree to which the content of values is consistent with their domain."@en .
+
+nora:Formaatvaliditeit a dqv:Dimension ;
+    dqv:inCategory nora:Validiteit ;
+    skos:broader nora:Validiteit ;
+    skos:prefLabel "Formaatvaliditeit"@nl , "Format validity"@en ;
+    skos:definition "De mate waarin gegevens syntactisch correct zijn."@nl , "The degree to which data is syntactically correct."@en .
+
+nora:GeometrischeValiditeit a dqv:Dimension ;
+    dqv:inCategory nora:Validiteit ;
+    skos:broader nora:Validiteit ;
+    skos:prefLabel "Geometrische validiteit"@nl , "Geometric validity"@en ;
+    skos:definition "De mate waarin iedere geometrie voldoet aan geometrische regels."@nl , "The degree to which every geometry complies with geometric rules."@en .

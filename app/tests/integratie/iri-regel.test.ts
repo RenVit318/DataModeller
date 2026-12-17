@@ -50,7 +50,7 @@ const eis = (naam: string): EisInvoer => ({
   soort: SOORT + 'Consistentiecontrole',
   parameters: { voorwaarde: 'totaalgewicht >= 0' },
   oordeel: 'Waarschuwing',
-  dimensie: 'https://example.org/nora-placeholder#Plausibiliteit',
+  dimensie: 'http://www.noraonline.nl/wiki/Waarschijnlijkheid',
   naam,
   doel: 'Doel.',
   melding: 'Melding.',

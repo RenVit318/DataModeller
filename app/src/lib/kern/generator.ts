@@ -22,8 +22,9 @@ import {
   leidAfhankelijkhedenAf,
   pasAfhankelijkhedenToe,
 } from './afhankelijkheden';
-import { ontleedFormule, ontleedVoorwaarde, type Ontleding } from './formule';
+import { castVoor, geeftGeheelGetal, isGeheelDatatype, ontleedFormule, ontleedVoorwaarde, type Ontleding } from './formule';
 import type { Bestanden } from './laden';
+import { metFunctienamen, namespaceVanIri, namespaceVanPakket, schrijverVoor } from './prefixen';
 import { consistentieSelect, leesSjablonen, regelConstruct, type SjabloonAttribuut } from './sjablonen';
 import { schrijfTurtle } from './turtle';
 
@@ -174,6 +175,10 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
   // The attribute a rule computes follows from its current sh:construct (ADR 0004 analysis facts).
   const analyse = analyseer(werk);
 
+  // The sh:datatype of an attribute: from a property shape with that sh:path (its definition).
+  const datatypeVan = (attribuut: string): string | undefined =>
+    werk.getSubjects(iri('sh', 'path'), namedNode(attribuut), null).flatMap((x) => werk.getObjects(x, iri('sh', 'datatype'), null))[0]?.value;
+
   const attributenVan = (eigenaar: string, o: Ontleding & { ok: true }): SjabloonAttribuut[] | null => {
     const onbekend = o.variabelen.filter((v) => !attribuutVan.has(v));
     if (onbekend.length) {
@@ -186,6 +191,9 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
     }
     return o.variabelen.map((v) => ({ iri: attribuutVan.get(v) ?? v, variabele: v }));
   };
+
+  // The namespace of the specification (ADR 0011); without package data that of the part itself.
+  const namespace = namespaceVanPakket(werk);
 
   // 2a. Requirements with a condition: consistency check (Vocabulaire 3.1).
   for (const q of invoer.werkbestand.getQuads(null, iri('dm', 'voorwaarde'), null, null)) {
@@ -204,13 +212,14 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
     if (!attrs) continue;
     const getoetst = lokaleNaam(pad.value);
     const knoop = werk.getObjects(eis, iri('sh', 'sparql'), null)[0] ?? nieuweKnoop(werk, eis, iri('sh', 'sparql'));
-    const prefixen = zorgVoorPrefixen(werk, knoop, bestandVan(eis), bestandVan);
-    const alsNaam = prefixNaam(werk, prefixen);
+    const prefixen = zorgVoorPrefixen(werk, knoop, bestandVan(eis), bestandVan, namespace ?? namespaceVanIri(eis));
+    const schrijver = schrijverVoor(werk, prefixen, namespace ?? namespaceVanIri(eis));
     const select = consistentieSelect(sjablonen, {
-      gebruikt: attrs.filter((a) => a.iri !== pad.value).map((a) => ({ iri: alsNaam(a.iri), variabele: a.variabele })),
-      voorwaarde: o.sparql,
+      gebruikt: attrs.filter((a) => a.iri !== pad.value).map((a) => ({ iri: schrijver.naam(a.iri), variabele: a.variabele })),
+      voorwaarde: metFunctienamen(o.sparql, schrijver.naam),
       getoetst: attrs.some((a) => a.iri === pad.value) ? getoetst : false,
     });
+    schrijver.bevestig();
     vervang(werk, knoop, iri('sh', 'select'), literal(select));
   }
 
@@ -237,14 +246,37 @@ export function genereer(invoer: GeneratorInvoer, opties: GeneratorOpties): Gene
     }
     const attrs = attributenVan(regel, o);
     if (!attrs) continue;
+    // The result gets the datatype of the computed attribute (ADR 0012, Vocabulaire 4.3).
+    const doeltype = datatypeVan(berekend);
+    const cast = doeltype === undefined ? undefined : castVoor(doeltype);
+    if (doeltype === undefined || cast === undefined) {
+      blokkades.push(
+        formulefout(
+          regel,
+          naam(regel),
+          doeltype === undefined
+            ? `Het datatype van ${lokaleNaam(berekend)} is nog niet bekend; geef het attribuut eerst een datatype.`
+            : `${lokaleNaam(berekend)} heeft geen getal als datatype; een formule kan alleen een attribuut met een getal berekenen.`,
+        ),
+      );
+      continue;
+    }
+    if (isGeheelDatatype(doeltype) && !geeftGeheelGetal(o.boom, new Map(attrs.map((a) => [a.variabele, datatypeVan(a.iri)])))) {
+      blokkades.push(
+        formulefout(regel, naam(regel), `${lokaleNaam(berekend)} is een geheel getal, maar deze formule kan een uitkomst met decimalen geven. Rond de uitkomst af met round, floor of ceil.`),
+      );
+      continue;
+    }
     const r = namedNode(regel);
-    const prefixen = zorgVoorPrefixen(werk, r, bestandVan(regel), bestandVan);
-    const alsNaam = prefixNaam(werk, prefixen);
+    const prefixen = zorgVoorPrefixen(werk, r, bestandVan(regel), bestandVan, namespace ?? namespaceVanIri(regel));
+    const schrijver = schrijverVoor(werk, prefixen, namespace ?? namespaceVanIri(regel));
     const construct = regelConstruct(sjablonen, {
-      berekend: { iri: alsNaam(berekend), variabele: lokaleNaam(berekend) },
-      gelezen: attrs.map((a) => ({ iri: alsNaam(a.iri), variabele: a.variabele })),
-      formule: o.sparql,
+      berekend: { iri: schrijver.naam(berekend), variabele: lokaleNaam(berekend) },
+      gelezen: attrs.map((a) => ({ iri: schrijver.naam(a.iri), variabele: a.variabele })),
+      formule: metFunctienamen(o.sparql, schrijver.naam),
+      cast: schrijver.naam(N.xsd + cast.slice('xsd:'.length)),
     });
+    schrijver.bevestig();
     vervang(werk, r, iri('sh', 'construct'), literal(construct));
     for (const c of werk.getObjects(r, iri('rdfs', 'comment'), null)) {
       if (c.value.startsWith('Formule:')) werk.removeQuad(quad(r, iri('rdfs', 'comment'), c));
@@ -466,36 +498,23 @@ function nieuweKnoop(store: Store, s: string, p: RDF.NamedNode): RDF.BlankNode {
 
 /**
  * The sh:prefixes node of a SPARQL constraint or rule. Without one, take the declaration
- * that is already used in the same file, or else any declaration in the specification.
+ * that is already used in the same file, or else any declaration in the specification, or
+ * else a new node `prefixen` (the missing prefixes are then declared by `schrijverVoor`).
  */
 function zorgVoorPrefixen(
   werk: Store,
   knoop: RDF.Term,
   bestand: Pakketbestand | null,
   bestandVan: (s: string) => Pakketbestand | null,
-): RDF.Term | null {
+  namespace: string,
+): RDF.Term {
   const bestaand = werk.getObjects(knoop, iri('sh', 'prefixes'), null)[0];
   if (bestaand) return bestaand;
   const declaraties = werk.getSubjects(iri('sh', 'declare'), null, null).sort((a, b) => a.value.localeCompare(b.value));
-  const keuze = declaraties.find((d) => bestandVan(d.value) === bestand) ?? declaraties[0];
-  if (keuze) werk.addQuad(knoop as RDF.Quad_Subject, iri('sh', 'prefixes'), keuze);
-  return keuze ?? null;
-}
-
-/** IRI -> prefixed name per the sh:declare of `prefixen`, else <IRI>. */
-function prefixNaam(werk: Store, prefixen: RDF.Term | null): (x: string) => string {
-  const paren: [string, string][] = [];
-  if (prefixen) {
-    for (const d of werk.getObjects(prefixen, iri('sh', 'declare'), null)) {
-      const p = werk.getObjects(d, iri('sh', 'prefix'), null)[0]?.value;
-      const ns = werk.getObjects(d, iri('sh', 'namespace'), null)[0]?.value;
-      if (p !== undefined && ns) paren.push([p, ns]);
-    }
-  }
-  return (x) => {
-    const best = paren.filter(([, ns]) => x.startsWith(ns)).sort((a, b) => b[1].length - a[1].length)[0];
-    return best && /^[A-Za-z_][A-Za-z0-9_-]*$/.test(x.slice(best[1].length)) ? `${best[0]}:${x.slice(best[1].length)}` : `<${x}>`;
-  };
+  // ADR 0011 point 3: else the node `prefixen` in the namespace of the specification, made here.
+  const keuze = declaraties.find((d) => bestandVan(d.value) === bestand) ?? declaraties[0] ?? namedNode(namespace + (bestand === 'shapes-extern.ttl' ? 'prefixen-extern' : 'prefixen'));
+  werk.addQuad(knoop as RDF.Quad_Subject, iri('sh', 'prefixes'), keuze);
+  return keuze;
 }
 
 // --- Turtle layout ----------------------------------------------------------------------

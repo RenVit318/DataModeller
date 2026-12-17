@@ -5,15 +5,15 @@
 // files from and to disk (schijf.ts): every change is kept locally before its promise
 // resolves. DM-041 added the export (export.ts: exportStatus, exporteer). DM-035 added the
 // choice lists (grootheden, eenheden, waardelijsten, dimensies) from the app configuration;
-// the NORA dimensions there are provisional until O1 (DM-025).
+// the NORA dimensions there are the full framework with NORA's IRIs (DM-025, ADR 0013).
 import { FUNCTIENAMEN } from '../kern/formule';
-import { alsSoortControle, leesCatalogus } from './catalogus';
+import { alsSoortControle, type CatalogusSoort, leesCatalogus } from './catalogus';
 import { blokkadeTekst, exportBlokkades, exportStatus, testBlokkades, versieBlokkade } from './export';
 import { dienstFout } from './fout';
 import { genereerPakket } from './genereren';
 import * as kl from './keuzelijsten';
 import { controleerFormule } from './formules';
-import { bepaalMeldingen, eigenMeldingen, telTekst } from './meldingen';
+import { bepaalMeldingen, eigenMeldingen, parameterMeldingen, telTekst } from './meldingen';
 import { momentopname } from './momentopname';
 import { type Opslag, standaardOpslag } from './opslag';
 import { bewaarOpSchijf, leesBestanden } from './schijf';
@@ -23,6 +23,7 @@ import { lokaleNaam, Specificatie } from './specificatie';
 import { samenvattingAfhankelijkheden, waaromBerekend } from './teksten';
 import { t } from './termen';
 import { draaiTestgevallen } from './testen';
+import { zinTestgeval } from './teruglezen';
 import { eenheidSymbool } from './zinnen';
 import type {
   Afgeleid,
@@ -45,6 +46,7 @@ import * as w from './wijzigen';
 
 export type * from './typen';
 export { isDienstFout } from './fout';
+export { geldigeVersie } from './export';
 export { geheugenOpslag, indexedDbOpslag, type Opslag } from './opslag';
 
 /** The read functions of DM-022. */
@@ -205,14 +207,15 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
         return opgeslagen(oud.meldingen, k.meldingen, g);
       });
 
-  // `bekijk*` (API 1 point 10): on a copy, no listeners, no SHACL; the newest call wins.
+  // `bekijk*` (API 1 point 10): on a copy, no listeners, no SHACL (bekijkEis: only the small
+  // parameter metashapes of DM-047); the newest call wins.
   const vragen = new Map<string, number>();
-  const bekijk = async <R>(sleutel: string, f: (k: Specificatie) => R): Promise<R> => {
+  const bekijk = async <R>(sleutel: string, f: (k: Specificatie) => R | Promise<R>): Promise<R> => {
     const n = (vragen.get(sleutel) ?? 0) + 1;
     vragen.set(sleutel, n);
     await Promise.resolve();
     if (vragen.get(sleutel) !== n) throw dienstFout('vervangen', 'Er is een nieuwere vraag voor dit formulier.');
-    const r = f(huidig().kopie());
+    const r = await f(huidig().kopie());
     if (vragen.get(sleutel) !== n) throw dienstFout('vervangen', 'Er is een nieuwere vraag voor dit formulier.');
     return r;
   };
@@ -290,7 +293,10 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
     // 3.2 ------------------------------------------------------------------------------------
     leesAfspraak: lees((s) => s.leesAfspraak()),
     bekijkAfspraak: (invoer) =>
-      bekijk('afspraak', (k) => ({ zin: '', meldingen: opKopie(k, w.wijzigAfspraak(k, invoer)) })),
+      bekijk('afspraak', (k) => {
+        const meldingen = opKopie(k, w.wijzigAfspraak(k, invoer));
+        return { zin: k.leesAfspraak().zin, meldingen };
+      }),
     wijzigAfspraak: wijzig(w.wijzigAfspraak),
     partijen: lees((s) => s.partijen()),
     maakPartij: wijzig((s, invoer: { naam: string }) => w.maakPartij(s, invoer.naam)),
@@ -300,7 +306,11 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
     lijstStromen: lees((s) => s.lijstStromen()),
     leesStroom: lees((s, id: string) => s.leesStroom(id)),
     bekijkStroom: (invoer, id) =>
-      bekijk(`stroom ${id ?? ''}`, (k) => ({ zin: '', meldingen: opKopie(k, id ? w.wijzigStroom(k, id, invoer) : w.maakStroom(k, invoer)) })),
+      bekijk(`stroom ${id ?? ''}`, (k) => {
+        const g = id ? w.wijzigStroom(k, id, invoer) : w.maakStroom(k, invoer);
+        const meldingen = opKopie(k, g);
+        return { zin: k.leesStroom(g.id).zin, meldingen };
+      }),
     maakStroom: wijzig(w.maakStroom),
     wijzigStroom: wijzig(w.wijzigStroom),
     verwijderStroom: wijzig(w.verwijderStroom),
@@ -310,10 +320,11 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
     boomGegevens: lees((s) => s.boomGegevens()),
     leesGegevensverzameling: lees((s, id: string) => s.leesGegevensverzameling(id)),
     bekijkGegevensverzameling: (invoer, id) =>
-      bekijk(`gegevensverzameling ${id ?? ''}`, (k) => ({
-        zin: '',
-        meldingen: opKopie(k, id ? w.wijzigGegevensverzameling(k, id, invoer) : w.maakGegevensverzameling(k, invoer)),
-      })),
+      bekijk(`gegevensverzameling ${id ?? ''}`, (k) => {
+        const g = id ? w.wijzigGegevensverzameling(k, id, invoer) : w.maakGegevensverzameling(k, invoer);
+        const meldingen = opKopie(k, g);
+        return { zin: k.leesGegevensverzameling(g.id).zin, meldingen };
+      }),
     maakGegevensverzameling: wijzig(w.maakGegevensverzameling),
     wijzigGegevensverzameling: wijzig(w.wijzigGegevensverzameling),
     verwijderGegevensverzameling: wijzig(w.verwijderGegevensverzameling),
@@ -337,7 +348,8 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
       bekijk(`attribuut ${id ?? ''}`, (k) => {
         const variabelenaam = id ? lokaleNaam(id) : w.variabelenaamVoor(k, invoer.naam);
         const g = id ? w.wijzigAttribuut(k, id, invoer) : w.maakAttribuut(k, invoer);
-        return { zin: '', meldingen: opKopie(k, g), variabelenaam };
+        const meldingen = opKopie(k, g);
+        return { zin: k.leesAttribuut(g.id).zin, meldingen, variabelenaam };
       }),
     maakAttribuut: wijzig(w.maakAttribuut),
     wijzigAttribuut: wijzig(w.wijzigAttribuut),
@@ -366,21 +378,18 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
     // 3.5 ------------------------------------------------------------------------------------
     dimensies: async () => kl.dimensies(),
     async soortenControle(getoetstAttribuut) {
-      // The kinds that fit the stream the attribute comes in through (ADR 0004, dm:stroomtype).
-      const kanaal = getoetstAttribuut ? huidig().rol(getoetstAttribuut).kanaal : null;
-      return catalogus
-        .filter((k) => k.stroomtypen.length > 0)
-        .filter((k) => !getoetstAttribuut || (kanaal !== null && k.stroomtypen.includes(kanaal)))
-        .map(alsSoortControle);
+      const kinds = catalogus.filter((k) => k.stroomtypen.length > 0);
+      return (getoetstAttribuut ? kinds.filter((k) => past(huidig(), getoetstAttribuut, k)) : kinds).map(alsSoortControle);
     },
     lijstEisen: lees((s) => s.lijstEisen()),
     leesEis: lees((s, id: string) => s.leesEis(id)),
     bekijkEis: (invoer, id) =>
-      bekijk(`eis ${id ?? ''}`, (k) => {
+      bekijk(`eis ${id ?? ''}`, async (k) => {
         const g = id ? w.wijzigEis(k, id, invoer) : w.maakEis(k, invoer);
-        const meldingen = opKopie(k, g);
+        // DM-047: wrong bounds show at their field while typing, not only after saving.
+        const meldingen = [...opKopie(k, g), ...(await parameterMeldingen(k, g.id))];
         const eis = k.leesEis(g.id);
-        return { zin: '', meldingen, afgeleid: eis.afgeleid, ...(eis.voorwaarde ? { voorwaarde: eis.voorwaarde } : {}) };
+        return { zin: eis.zin, meldingen, afgeleid: eis.afgeleid, ...(eis.voorwaarde ? { voorwaarde: eis.voorwaarde } : {}) };
       }),
     maakEis: wijzig(w.maakEis),
     wijzigEis: wijzig(w.wijzigEis),
@@ -388,7 +397,9 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
     verwijderEis: wijzig(w.verwijderEis),
 
     // 3.6 ------------------------------------------------------------------------------------
-    analyseerFormule: lees((s, tekst: string, soort: 'formule' | 'voorwaarde') => controleerFormule(s, tekst, soort).analyse),
+    analyseerFormule: lees((s, tekst: string, soort: 'formule' | 'voorwaarde', context?: { attribuut: string | null }) =>
+      controleerFormule(s, tekst, soort, soort === 'formule' ? context?.attribuut : null).analyse,
+    ),
     vulAan: lees((s, tekst: string, cursor: number) => vulAan(s, tekst, cursor)),
 
     // 3.7 ------------------------------------------------------------------------------------
@@ -399,7 +410,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
         const g = id ? w.wijzigAfleidingsregel(k, id, invoer) : w.maakAfleidingsregel(k, invoer);
         const meldingen = opKopie(k, g);
         const regel = k.leesAfleidingsregel(g.id);
-        return { zin: '', meldingen, formule: regel.formule, afgeleid: regel.afgeleid };
+        return { zin: regel.zin, meldingen, formule: regel.formule, afgeleid: regel.afgeleid };
       }),
     maakAfleidingsregel: wijzig(w.maakAfleidingsregel),
     wijzigAfleidingsregel: wijzig(w.wijzigAfleidingsregel),
@@ -429,7 +440,7 @@ export function maakDiensten(opties: DienstenOpties = {}): Dienstenlaag {
         if (!k.data.has(iriPad(invoer.testgegevens))) {
           meldingen.push(formMelding('testgeval-testgegevens', plek, 'testgegevens', 'Kies de testgegevens.'));
         }
-        return { zin: '', meldingen };
+        return { zin: zinTestgeval(k, invoer), meldingen };
       }),
     maakTestgeval: wijzig(w.maakTestgeval),
     wijzigTestgeval: wijzig(w.wijzigTestgeval),
@@ -552,15 +563,32 @@ function vulAan(s: Specificatie, tekst: string, cursor: number): Aanvulling[] {
   return uit;
 }
 
+/**
+ * Whether a kind of check fits the tested attribute (ADR 0004, dm:stroomtype). A kind runs
+ * on the stream named by its stream types. Most test an attribute of that stream itself
+ * (Bericht kinds, Externe beoordeling). A kind that reads an attribute of an external stream
+ * (a parameter for an attribute, such as the requested yes/no of a Referentiecontrole) tests
+ * a value from the message against that stream: it fits an attribute that comes in through a
+ * message, when the specification has such an external stream (DM-055).
+ */
+function past(s: Specificatie, attribuut: Id, k: CatalogusSoort): boolean {
+  const kanalen = new Set(s.attributen.get(attribuut)?.input.map((x) => x.kanaal ?? 'Bericht') ?? []);
+  const leestExtern = !k.stroomtypen.includes('Bericht') && k.parameters.some((p) => p.soort === 'attribuut');
+  if (!leestExtern) return k.stroomtypen.some((st) => kanalen.has(st));
+  return kanalen.has('Bericht') && s.stromen.some((x) => x.kanaal !== null && k.stroomtypen.includes(x.kanaal));
+}
+
 /** The form per node for test data (API 3.8, PSA 8.6). */
 function testgegevensFormulier(s: Specificatie, onderwerp: Id): TestFormulier {
   const attribuut = s.eisen.get(onderwerp)?.pad ?? s.analyse.berekent.get(onderwerp)?.[0];
   if (!s.eisen.has(onderwerp) && !s.regels.includes(onderwerp)) throw dienstFout('onbekend-id', 'Onbekende eis of afleidingsregel.');
   const start = attribuut ? (s.attributen.get(attribuut)?.gegevensverzameling ?? '') : (s.gegevensverzamelingen[0] ?? '');
-  const perGegevensverzameling = s.gegevensverzamelingen.map((g) => ({
+  const perGegevensverzameling = s.gegevensverzamelingenInVolgorde().map((g) => ({
     gegevensverzameling: s.verwijzing(g),
-    velden: [...s.attributen.values()]
-      .filter((a) => a.gegevensverzameling === g)
+    velden: s
+      .vasteVolgorde([...s.attributen.values()].filter((a) => a.gegevensverzameling === g).map((a) => a.iri))
+      .map((iri) => s.attributen.get(iri))
+      .filter((a) => a !== undefined)
       .map((a): TestVeld => {
         const invoer = s.attribuutInvoer(a.iri);
         const veld: TestVeld = {

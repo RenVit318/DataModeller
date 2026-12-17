@@ -196,7 +196,8 @@ TEMPLATE_CASES = [
         "berekend_variabele": "gemiddeld_gewicht_per_dier",
         "gelezen": _items(("ex:totaalgewicht", "totaalgewicht"),
                           ("ex:aantal_dieren", "aantal_dieren")),
-        "formule": "?totaalgewicht / ?aantal_dieren"}),
+        "formule": "?totaalgewicht / ?aantal_dieren",
+        "cast": "xsd:decimal"}),
 ]
 
 

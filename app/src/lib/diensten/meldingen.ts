@@ -55,6 +55,10 @@ const VELD: Partial<Record<Onderdeel, Record<string, string>>> = {
     [NS.sh + 'name']: 'naam',
     [NS.dct + 'description']: 'doel',
     [NS.sh + 'message']: 'melding',
+    // Parameters of a kind of check (DM-047): the key is the local name, as in the catalogue.
+    ...Object.fromEntries(
+      ['minInclusive', 'maxInclusive', 'minExclusive', 'maxExclusive', 'minLength', 'maxLength'].map((p) => [NS.sh + p, `parameters.${p}`]),
+    ),
   },
   afleidingsregel: { [NS.rdfs + 'label']: 'naam' },
   stroom: {
@@ -110,15 +114,39 @@ export async function draaiMetashapes(data: Store): Promise<Store> {
   return valideer(data, leesMetashapes());
 }
 
-async function metashapeMeldingen(s: Specificatie): Promise<Melding[]> {
+const META = 'https://w3id.org/datamodeller/metashape#';
+/** The metashapes about the parameters of a kind of check (DM-047). */
+const PARAMETERSHAPES = ['eis-grens-geen-getal', 'eis-grens-datatype', 'eis-grenzen-volgorde', 'eis-lengte-geen-geheel-getal'];
+
+let parametershapes: Store | null = null;
+/** Only the parameter metashapes, with everything they point to (blank nodes, prefixes). */
+function leesParametershapes(): Store {
+  if (parametershapes) return parametershapes;
   const meta = leesMetashapes();
-  const rapport = await draaiMetashapes(metagraaf(s));
+  const deel = new Store();
+  const neem = (x: RDF.Term) => {
+    for (const q of meta.getQuads(x, null, null, null)) {
+      if (deel.has(q)) continue;
+      deel.addQuad(q);
+      if (q.object.termType === 'BlankNode' || q.predicate.value === NS.sh + 'prefixes') neem(q.object);
+    }
+  };
+  for (const naam of PARAMETERSHAPES) neem(namedNode(META + naam));
+  parametershapes = deel;
+  return deel;
+}
+
+
+async function metashapeMeldingen(s: Specificatie, shapes: Store = leesMetashapes(), alleen?: string): Promise<Melding[]> {
+  const meta = leesMetashapes();
+  const rapport = await valideer(metagraaf(s), shapes);
   const uit: Melding[] = [];
   for (const r of rapport.getSubjects(t('rdf', 'type'), t('sh', 'ValidationResult'), null)) {
     const o = (p: string): RDF.Term | undefined => rapport.getObjects(r, t('sh', p), null)[0];
     const focus = o('focusNode');
     const shape = o('sourceShape');
     if (!focus || !shape) continue;
+    if (alleen !== undefined && focus.value !== alleen) continue;
     const waarde = o('value');
     const pad = o('resultPath')?.value;
     const oordeel = OORDEEL[o('resultSeverity')?.value ?? ''] ?? 'Waarschuwing';
@@ -136,6 +164,14 @@ async function metashapeMeldingen(s: Specificatie): Promise<Melding[]> {
   return uit;
 }
 
+/**
+ * The messages about the parameters of one requirement, for the form while typing (DM-047):
+ * the same metashapes and keys as after saving, so the form shows each message once.
+ */
+export async function parameterMeldingen(s: Specificatie, eis: string): Promise<Melding[]> {
+  return metashapeMeldingen(s, leesParametershapes(), eis);
+}
+
 /** What the metashapes do not check; synchronous, so `bekijk*` can use the formula part. */
 export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[] {
   const uit: Bevinding[] = [];
@@ -149,15 +185,15 @@ export function eigenMeldingen(s: Specificatie, alleen?: Set<string>): Melding[]
     const tekst = s.werkbestand.getObjects(eis, t('dm', 'voorwaarde'), null)[0]?.value;
     if (tekst === undefined && (s.zonderWerkbestand || s.spec.getObjects(eis, t('sh', 'sparql'), null).length > 0)) continue;
     controleerFormule(s, tekst ?? '', 'voorwaarde').analyse.fouten.forEach((f, i) =>
-      uit.push({ sleutel: sleutelVan('voorwaarde', lokaleNaam(eis), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: eis, veld: `parameters.${param.sleutel}`, blokkeertExport: true }),
+      uit.push({ sleutel: sleutelVan('voorwaarde', lokaleNaam(eis), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: eis, veld: `parameters.${param.sleutel}`, blokkeertExport: f.oordeel === 'Blokkade' }),
     );
   }
   for (const regel of s.regels) {
     if (!mag(regel)) continue;
     const tekst = s.werkbestand.getObjects(regel, t('dm', 'formule'), null)[0]?.value;
     if (tekst === undefined && (s.zonderWerkbestand || s.spec.getObjects(regel, t('sh', 'construct'), null).length > 0)) continue;
-    controleerFormule(s, tekst ?? '', 'formule').analyse.fouten.forEach((f, i) =>
-      uit.push({ sleutel: sleutelVan('formule', lokaleNaam(regel), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: regel, veld: 'formule', blokkeertExport: true }),
+    controleerFormule(s, tekst ?? '', 'formule', s.analyse.berekent.get(regel)?.[0]).analyse.fouten.forEach((f, i) =>
+      uit.push({ sleutel: sleutelVan('formule', lokaleNaam(regel), String(i)), oordeel: f.oordeel, tekst: f.tekst, over: regel, veld: 'formule', blokkeertExport: f.oordeel === 'Blokkade' }),
     );
     if ((s.analyse.berekent.get(regel) ?? []).length === 0 && s.spec.getQuads(null, t('sh', 'rule'), regel, null).length === 0) {
       uit.push({ sleutel: sleutelVan('regel-zonder-attribuut', lokaleNaam(regel)), oordeel: 'Blokkade', tekst: 'Kies het attribuut dat deze regel berekent.', over: regel, veld: 'berekendAttribuut', blokkeertExport: true });

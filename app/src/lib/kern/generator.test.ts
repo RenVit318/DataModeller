@@ -114,6 +114,45 @@ describe('genereer', () => {
   });
 });
 
+// ADR 0012: the rule result gets the datatype of the computed attribute.
+describe('genereer: cast in afleidingsregels (ADR 0012)', () => {
+  const metRegel = (datatype: string | null, formule: string) => {
+    const spec = `${SPEC}
+ex:c a rdf:Property ; skos:prefLabel "C"@nl .
+ex:def-c a sh:PropertyShape ; sh:path ex:c ${datatype ? `; sh:datatype ${datatype} ` : ''}; sh:severity sh:Violation .
+ex:Verwerking a sh:NodeShape ; sh:targetClass ex:Ding ; sh:rule ex:afl-c .
+ex:afl-c a sh:SPARQLRule ; rdfs:label "C"@nl ; sh:prefixes ex:px ; sh:construct "CONSTRUCT { $this ex:c ?c } WHERE { }" .`;
+    return genereer(invoer(spec, `${WERK} ex:afl-c dm:formule "${formule}" .`), OPTIES);
+  };
+
+  it.each([
+    ['xsd:decimal', 'a / b', 'BIND (xsd:decimal(?a / ?b) AS ?c)'],
+    ['xsd:double', 'a * 2', 'BIND (xsd:double(?a * 2) AS ?c)'],
+    ['xsd:float', 'a ^ 2', 'BIND (xsd:float(math:pow(?a, 2)) AS ?c)'],
+    ['xsd:integer', 'a * 2 + b', 'BIND (xsd:integer(?a * 2 + ?b) AS ?c)'],
+    ['xsd:integer', 'round(a / b)', 'BIND (xsd:integer(ROUND(?a / ?b)) AS ?c)'],
+    ['xsd:nonNegativeInteger', 'a + b', 'BIND (xsd:integer(?a + ?b) AS ?c)'],
+  ])('%s met %s geeft de cast', (datatype, formule, bind) => {
+    const shapes = gelukt(metRegel(datatype, formule)).pakket['shapes.ttl'] ?? '';
+    expect(shapes).toContain(bind);
+    // The prefix xsd is declared next to ex in the rule's sh:prefixes (ADR 0011).
+    expect(shapes).toMatch(/sh:namespace "http:\/\/www\.w3\.org\/2001\/XMLSchema#"\^\^xsd:anyURI ;\s+sh:prefix "xsd"/);
+  });
+
+  it('weigert een formule zonder geheel getal op een geheel attribuut', () => {
+    const g = metRegel('xsd:integer', 'a / b');
+    expect(g.ok).toBe(false);
+    expect(!g.ok && g.blokkades.map((b) => b.tekst).join()).toContain('Rond de uitkomst af met round, floor of ceil');
+  });
+
+  it('weigert een regel voor een attribuut zonder numeriek datatype', () => {
+    const zonder = metRegel(null, 'a + b');
+    expect(!zonder.ok && zonder.blokkades.map((b) => b.tekst).join()).toContain('Het datatype van c is nog niet bekend');
+    const tekst = metRegel('xsd:string', 'a + b');
+    expect(!tekst.ok && tekst.blokkades.map((b) => b.tekst).join()).toContain('kan alleen een attribuut met een getal berekenen');
+  });
+});
+
 describe('testbestandenVan', () => {
   it('geeft de testgegevens en verwachtingsshapes onder tests/, niet de shapes van het pakket', () => {
     const m = new Store(

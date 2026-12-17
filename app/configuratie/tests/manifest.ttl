@@ -10,12 +10,13 @@
 @prefix sh:   <http://www.w3.org/ns/shacl#> .
 @prefix dct:  <http://purl.org/dc/terms/> .
 @prefix dqv:  <http://www.w3.org/ns/dqv#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
 @prefix mf:   <http://www.w3.org/2001/sw/DataAccess/tests/test-manifest#> .
 @prefix sht:  <http://www.w3.org/ns/shacl-test#> .
 
 <> a mf:Manifest ;
     rdfs:label "Testgevallen metashapes"@nl ;
-    mf:entries ( <#voorbeeld-zonder-meldingen> <#fout-voorbeeld> ) .
+    mf:entries ( <#voorbeeld-zonder-meldingen> <#fout-voorbeeld> <#grenzen> ) .
 
 <#voorbeeld-zonder-meldingen> a sht:Validate ;
     rdfs:label "Het referentievoorbeeld Diertransport geeft geen meldingen"@nl ;
@@ -69,5 +70,32 @@
         [ a sh:ValidationResult ; sh:focusNode ex:stroom-leeg ; sh:resultPath dct:type ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:stroom-type ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
         [ a sh:ValidationResult ; sh:focusNode ex:stroom-ienr ; sh:resultPath dct:publisher ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:stroom-uitgever ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ] ,
         [ a sh:ValidationResult ; sh:focusNode ex:stroom-leeg ; sh:resultPath dct:publisher ; sh:resultSeverity sh:Violation ; sh:sourceShape meta:stroom-uitgever ; sh:sourceConstraintComponent sh:MinCountConstraintComponent ]
+ ] ;
+    mf:status sht:approved .
+
+<#grenzen> a sht:Validate ;
+    rdfs:label "Grenzen en aantallen tekens: de goede eisen geven geen melding, elke mutatie de juiste"@nl ;
+    rdfs:comment "DM-047. Elke mutatie staat in grenzen.ttl gemarkeerd met FOUT en de metashape die hem meldt; sh:resultPath is de parameter, waar de app de melding toont."@nl ;
+    mf:action [ sht:dataGraph <grenzen.ttl> ; sht:shapesGraph <../metashapes.ttl> ] ;
+    mf:result [ a sh:ValidationReport ;
+        sh:conforms false ;
+        sh:result
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-tekst ; sh:resultPath sh:minInclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grens-geen-getal ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value "abc" ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-iri ; sh:resultPath sh:maxExclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grens-geen-getal ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value ex:Dier ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-tekst-als-getal ; sh:resultPath sh:maxInclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grens-geen-getal ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value "1.000" ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-datum-fout-geschreven ; sh:resultPath sh:minExclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grens-geen-getal ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value "16-12-2026"^^xsd:date ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-getal-bij-datum ; sh:resultPath sh:maxInclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grens-datatype ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 5 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-datum-bij-getal ; sh:resultPath sh:minInclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grens-datatype ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value "2026-01-01"^^xsd:date ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-datumtijd-bij-datum ; sh:resultPath sh:maxExclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grens-datatype ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value "2026-12-16T08:00:00"^^xsd:dateTime ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-getal-bij-tekst ; sh:resultPath sh:maxInclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grens-datatype ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 10 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-omgedraaid ; sh:resultPath sh:minInclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grenzen-volgorde ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 500 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-gelijk-boven-telt-niet ; sh:resultPath sh:minInclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grenzen-volgorde ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 5 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-gelijk-onder-telt-niet ; sh:resultPath sh:minExclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grenzen-volgorde ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 5 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-gelijk-beide-tellen-niet ; sh:resultPath sh:minExclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grenzen-volgorde ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 5.5 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-datums-omgedraaid ; sh:resultPath sh:minInclusive ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grenzen-volgorde ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value "2026-12-31"^^xsd:date ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-lengte-omgedraaid ; sh:resultPath sh:minLength ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-grenzen-volgorde ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 8 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-lengte-tekst ; sh:resultPath sh:minLength ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-lengte-geen-geheel-getal ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value "vier" ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-lengte-decimaal ; sh:resultPath sh:maxLength ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-lengte-geen-geheel-getal ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value 2.5 ] ,
+        [ a sh:ValidationResult ; sh:focusNode ex:grens-lengte-negatief ; sh:resultPath sh:minLength ; sh:resultSeverity sh:Warning ; sh:sourceShape meta:eis-lengte-geen-geheel-getal ; sh:sourceConstraintComponent sh:SPARQLConstraintComponent ; sh:value -1 ]
  ] ;
     mf:status sht:approved .

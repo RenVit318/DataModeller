@@ -1,0 +1,19 @@
+@prefix ex: <https://example.org/melkvee#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+<>
+    a owl:Ontology ;
+    rdfs:label "Verwachte uitkomst methaanvoetafdruk per kg melk"@nl ;
+    owl:imports <../../shapes.ttl> .
+
+ex:verwacht-100-koeien-met-factor-126-en-900000-kg-melk-geeft-0-392-kg-co2-eq-per-kg
+    a sh:NodeShape ;
+    sh:property [
+        sh:path ex:methaanvoetafdruk_per_kg_melk ;
+        sh:maxInclusive 0.3925 ;
+        sh:minCount 1 ;
+        sh:minInclusive 0.3915
+    ] ;
+    sh:targetNode ex:b1 .

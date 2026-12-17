@@ -9,7 +9,7 @@ import { bundel } from './bundel';
 // expression evaluator; this test runs the whole suite in Chromium to show that.
 const voorbeelden = leesMap(fileURLToPath(new URL('../../voorbeelden/', import.meta.url)));
 
-test('testsuite Soorten controle met rekenfouten: 56 van 56 in Chromium', async ({ page, baseURL }) => {
+test('testsuite Soorten controle met rekenfouten: 57 van 57 in Chromium', async ({ page, baseURL }) => {
   test.setTimeout(180_000);
   const code = await bundel(new URL('browser/rekenfouten.ts', import.meta.url));
   const basis = baseURL ?? '';
@@ -22,6 +22,6 @@ test('testsuite Soorten controle met rekenfouten: 56 van 56 in Chromium', async 
 
   const run = await page.evaluate((b) => window.draaiSuite(b, 'soorten-controle/tests/manifest.ttl'), voorbeelden);
   expect(run.gefaald).toEqual([]);
-  expect(run.aantal).toBe(56);
+  expect(run.aantal).toBe(57);
   expect(fouten).toEqual([]);
 });

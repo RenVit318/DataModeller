@@ -10,7 +10,7 @@ In de PoC zitten deze bestanden in de bundel (Vite `?raw`): een wijziging vraagt
 | `metashapes.ttl` | Controles op de specificatie: consistentiecheck van PSA 4.2 en volledigheid | Dienst consistentiecheck, controle-overzicht (DM-014) |
 | `sjablonen.ttl` | Mustache-sjablonen voor `sh:select` en `sh:construct` | Generator (DM-006) |
 | `zinnen.ttl` | Zinssjablonen (Mustache) die definities, eisen, afleidingsregels, formules en meldingen teruglezen in gewoon Nederlands (PSA 7, DM-013), en symbolen van eenheden | Diensten (`app/src/lib/diensten/teruglezen.ts`) |
-| `keuzelijsten.ttl` | Grootheden en eenheden (QUDT) en de NORA-dimensies (`dqv:Category`, `dqv:Dimension`); voorlopig tot O1 (DM-025). Waardelijsten leest de app uit `waardelijsten/` | Keuzelijsten van de dienstenlaag (`app/src/lib/diensten/keuzelijsten.ts`, DM-035) |
+| `keuzelijsten.ttl` | Grootheden en eenheden (QUDT) en de NORA-dimensies (`dqv:Category`, `dqv:Dimension`): het volledige NORA-raamwerk (9 dimensies, 32 kwaliteitsattributen) met de IRI's van NORA (ADR 0013). Waardelijsten leest de app uit `waardelijsten/` | Keuzelijsten van de dienstenlaag (`app/src/lib/diensten/keuzelijsten.ts`, DM-035) |
 | `tests/` | Testgevallen voor de metashapes | `tools/configuratie.py` |
 
 De metashapes draaien op de specificatie plus de analysefeiten `dm:leest` en `dm:berekent`, die de kern uit de SPARQL van eisen en regels afleidt.

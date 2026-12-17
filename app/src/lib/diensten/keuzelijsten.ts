@@ -1,7 +1,7 @@
 // The choice lists of the app (docs/API.md 3.4 and 3.5): quantity kinds, units and NORA
 // dimensions from app/configuratie/keuzelijsten.ttl, and value lists from the SKOS lists
-// the project publishes in waardelijsten/ (PSA 5, B25, B30, B32). Provisional until O1
-// (DM-025) gives the NORA IRIs.
+// the project publishes in waardelijsten/ (PSA 5, B25, B30, B32). The NORA dimensions are the
+// full framework with NORA's own IRIs (DM-025, ADR 0013).
 import type * as RDF from '@rdfjs/types';
 import { DataFactory, Parser, Store } from 'n3';
 import keuzelijstenTekst from '../../../configuratie/keuzelijsten.ttl?raw';

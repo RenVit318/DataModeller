@@ -15,7 +15,7 @@ Dit document legt vast welke functies de presentatielaag (Svelte, PSA 8) van de 
 7. **Afgeleid is alleen te lezen.** Wat de app afleidt (rol, kanaal, gebruikte attributen, voorliggende eisen, voorwaarden, volgorde) komt als `Afgeleid<T>`: de waarde met de reden (PSA 8.1). Er is geen functie om het te wijzigen; wie het anders wil, past de invoer aan waaruit het volgt.
 8. **Eén bron.** De specificatie staat als RDF in de kern (B2). Er is geen tweede model in de presentatielaag. Na elke wijziging, ook een die de presentatielaag zelf deed, roept de dienstenlaag de luisteraars van `opWijziging` aan, met de gewijzigde onderdelen en id's. De luisteraars worden aangeroepen voordat de `Promise` van de wijziging afloopt. Na het openen van een specificatie gebeurt dat met alle onderdelen. Een scherm vraagt dan opnieuw op wat het toont, maar laat een formulier waarin de gebruiker typt met rust.
 9. **Bewaren gaat vanzelf.** Na elke wijziging bewaart de dienstenlaag de specificatie lokaal (DM-009). De presentatielaag heeft geen functie Bewaren.
-10. **`bekijk*` is snel en slaat niets op.** De functies `bekijk*` geven de teruggelezen zin, de afgeleide gegevens en de meldingen van een formulier dat nog niet is opgeslagen, zodat de zin meeverandert bij elke invoer (PSA 8.1). Ze slaan niets op, roepen geen luisteraars aan en draaien geen SHACL: ze parsen de formule, bepalen wat de invoer leest, leiden de afhankelijkheden af uit wat de diensten al weten en vullen de zin in. Hun meldingen gaan alleen over het formulier zelf; de volledige controle draait bij het opslaan. Komt er een nieuwe `bekijk*`-vraag voor hetzelfde formulier (zelfde functie en id) voordat de vorige klaar is, dan eindigt de vorige met `DienstFout` `'vervangen'`; de presentatielaag negeert die.
+10. **`bekijk*` is snel en slaat niets op.** De functies `bekijk*` geven de teruggelezen zin, de afgeleide gegevens en de meldingen van een formulier dat nog niet is opgeslagen, zodat de zin meeverandert bij elke invoer (PSA 8.1). Ze slaan niets op, roepen geen luisteraars aan en draaien geen SHACL, op één uitzondering na: `bekijkEis` draait de metashapes over de parameters van een soort controle, alleen op die eis, zodat een foute grens meteen bij het veld staat (DM-047). Verder parsen ze de formule, bepalen wat de invoer leest, leiden de afhankelijkheden af uit wat de diensten al weten en vullen de zin in. Hun meldingen gaan alleen over het formulier zelf; de volledige controle draait bij het opslaan. Komt er een nieuwe `bekijk*`-vraag voor hetzelfde formulier (zelfde functie en id) voordat de vorige klaar is, dan eindigt de vorige met `DienstFout` `'vervangen'`; de presentatielaag negeert die.
 11. **SPARQL alleen ter lezing, bij een pakket zonder werkbestand.** Zonder werkbestand zijn formules "alleen als SPARQL te zien" (PSA 5.1). Daarvoor heeft `FormuleAnalyse` het veld `alleenSparql`. Het is de enige plek waar SPARQL de presentatielaag bereikt. Wijzigt de gebruiker zo'n eis of regel zonder formule in te vullen, dan blijft de bestaande SPARQL staan.
 
 ## 2. Gemeenschappelijke typen
@@ -77,7 +77,7 @@ export interface Melding {
   /** Label of a suggested action, such as "Testgeval toevoegen". */
   actie?: string;
   plek: Plek;
-  /** True if this finding stops the export (shown as a warning while editing). */
+  /** True if this finding stops the export: exactly when `oordeel` is 'Blokkade' (ADR 0010). */
   blokkeertExport: boolean;
 }
 
@@ -782,7 +782,7 @@ export interface Afhankelijkheid {
 
 Zo werkt de export (DM-041):
 
-- `blokkades` zijn de meldingen met `blokkeertExport` (PSA 4.2, 4.6, 4.7), plus wat de generator weigert en nog geen melding heeft. `exporteer` voegt daar een versie zonder drie delen (PSA 5.4, sleutel `export-versie`) en elk testgeval dat niet slaagt (PSA 4.6, 8.8, sleutel `export-testgeval-...`) aan toe.
+- `blokkades` zijn de meldingen met `blokkeertExport` (PSA 4.2, 4.6, 4.7), plus wat de generator weigert en nog geen melding heeft. `exporteer` voegt daar een versie zonder drie delen (PSA 5.4, sleutel `export-versie`) en elk testgeval dat niet slaagt (PSA 4.6, 8.8, ADR 0009, sleutel `export-testgeval-...`) aan toe.
 - `exporteer` draait alle testgevallen op het pakket dat het exporteert, met de gekozen versie en de datum van vandaag. Kan het pakket niet gemaakt worden of is de versie ongeldig, dan is `testRun` `null`. De run wordt ook `laatsteTestRun`.
 - Na een geslaagde export zijn versie en datum die van de specificatie: `kop().versie` en `vorigeVersie` worden de geëxporteerde versie. Dat is een wijziging zoals elke andere: lokaal bewaard, met een `Wijziging` voor `export` en `afspraak`.
 
@@ -942,7 +942,7 @@ Gemeld aan de procesmanager; niet in dit werkpakket opgelost.
 
 | Nr | Open punt | Eigenaar |
 | --- | --- | --- |
-| A1 | Waar het vinkje "Deze zin en het doel zeggen hetzelfde" (PSA 4.5, 8.5) wordt bewaard. Het hoort niet in het pakket. In het werkbestand vraagt het een nieuwe term (Vocabulaire 6), en dus een ADR. Tot dat besluit bewaart de app het alleen lokaal en gaat het verloren bij export en import | Architect |
+| A1 | *Opgelost.* Het vinkje "Deze zin en het doel zeggen hetzelfde" (PSA 4.5, 8.5) staat als `dm:bevestigdeZin` in het werkbestand (ADR 0006, DM-037), en gaat dus mee bij export en import van het werkbestand. Het hoort alleen bij een kwaliteitseis: een afleidingsregel heeft geen doel om de zin mee te vergelijken (PSA 8.5), dus `bevestigZin` werkt op eisen. Vocabulaire 6.1 noemt ook de afleidingsregel; dat wordt rechtgezet in de voorstel-PR van DM-057 | Architect |
 | A2 | De basis-IRI van een nieuwe specificatie. De gebruiker ziet geen IRI's (PSA 8.1), maar het pakket heeft een vaste namespace nodig. Voorstel: de app maakt er een uit de naam, en de gebruiker kan hem op het exportscherm aanpassen. `nieuweSpecificatie` neemt alvast een optionele `namespace`, zodat tests een vaste namespace kunnen gebruiken | Architect, ontwerper |
 | A3 | Of de dienstenlaag in een Web Worker draait. Volgt uit de meting van N4 in DM-017; deze afspraak maakt het mogelijk zonder wijziging (uitgangspunt 2) | Kernontwikkelaar |
 | A4 | Zinnen met verwijzingen: namen in een zin als link tonen, met `zin` als lijst van tekstdelen en verwijzingen. De PoC begint met tekst; dit kan later naast `zin` komen | Ontwerper |

@@ -9,8 +9,9 @@
 import type * as RDF from '@rdfjs/types';
 import { Store } from 'n3';
 import { leesAfhankelijkheidsinvoer, leidAfhankelijkhedenAf, pasAfhankelijkhedenToe } from '../kern/afhankelijkheden';
-import { GERESERVEERD, ontleedFormule, ontleedVoorwaarde, SJABLOONNAMEN } from '../kern/formule';
+import { castVoor, GERESERVEERD, ontleedFormule, ontleedVoorwaarde, SJABLOONNAMEN } from '../kern/formule';
 import { voerRegelsUit } from '../kern/regels';
+import { metFunctienamen, schrijverVoor, XSD, type Schrijver } from '../kern/prefixen';
 import { prefixen as prefixRegels } from '../kern/sparql';
 import { valideer } from '../kern/valideren';
 import type { CatalogusParameter } from './catalogus';
@@ -101,9 +102,11 @@ const nieuweIri = (s: Specificatie, lokaal: string, teken = '-'): string => s.na
 
 const isExtern = (k: Kanaal | null): boolean => k !== null && k !== 'Bericht';
 
-/** Prefixed name per the sh:declare of the package (`ex:aantal_dieren`), else `<iri>`. */
-const verkort = (s: Specificatie, x: string): string =>
-  x.startsWith(s.namespace) && /^[A-Za-z_][\w-]*$/.test(x.slice(s.namespace.length)) ? `ex:${x.slice(s.namespace.length)}` : `<${x}>`;
+/**
+ * How to write IRIs in SPARQL whose sh:prefixes points to `knoop` (ADR 0011): with the prefixes
+ * declared there, adding ex, math or xsd when missing; there is no fixed prefix in code.
+ */
+const schrijver = (s: Specificatie, knoop: RDF.Term): Schrijver => schrijverVoor(s.spec, knoop, s.namespace);
 
 /** The sh:declare node for SPARQL in shapes.ttl or shapes-extern.ttl (Vocabulaire 2). */
 function prefixen(s: Specificatie, extern: boolean): string {
@@ -505,11 +508,36 @@ export function verwijderAttribuut(s: Specificatie, id: Id): Gewijzigd {
 
 // --- 3.5 requirements ---------------------------------------------------------------------------
 
-/** A parameter value as typed in the form, to the RDF term on the requirement. */
-function parameterWaarde(p: CatalogusParameter, waarde: string | boolean): RDF.Quad_Object[] {
+const GRENZEN = new Set(['minInclusive', 'maxInclusive', 'minExclusive', 'maxExclusive'].map((x) => NS.sh + x));
+
+/**
+ * A bound of a date attribute as typed: "16-12-2026" or "2026-12-16" (with a time for a
+ * date with time) to xsd:date or xsd:dateTime; null if it is not a date (DM-047).
+ */
+export function datumLiteral(tekst: string, datatype: string): RDF.Literal | null {
+  const s = tekst.trim();
+  const nl = /^(\d{1,2})-(\d{1,2})-(\d{4})(.*)$/.exec(s);
+  const iso = nl ? `${nl[3]}-${(nl[2] ?? '').padStart(2, '0')}-${(nl[1] ?? '').padStart(2, '0')}${(nl[4] ?? '').replace(/^ +/, 'T')}` : s;
+  if (datatype === NS.xsd + 'date' && /^\d{4}-\d{2}-\d{2}$/.test(iso)) return getypt(iso, 'date');
+  if (datatype === NS.xsd + 'dateTime' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?$/.test(iso)) {
+    return getypt(/T\d{2}:\d{2}(Z|[+-]|$)/.test(iso) ? iso.replace(/(T\d{2}:\d{2})/, '$1:00') : iso, 'dateTime');
+  }
+  return null;
+}
+
+/**
+ * A parameter value as typed in the form, to the RDF term on the requirement. Whatever is
+ * typed is saved (PSA 8.1); a value that is no number or date stays text and gets a message
+ * from the metashapes at its field (DM-047). `datatype`: of the tested attribute.
+ */
+function parameterWaarde(p: CatalogusParameter, waarde: string | boolean, datatype?: string): RDF.Quad_Object[] {
   if (typeof waarde === 'boolean') return [getypt(String(waarde), 'boolean')];
   const tekst = waarde.trim();
   if (!tekst) return [];
+  if (datatype && GRENZEN.has(p.pad)) {
+    const datum = datumLiteral(tekst, datatype);
+    if (datum) return [datum];
+  }
   switch (p.soort) {
     case 'getal':
       return [getalLiteral(tekst) ?? getypt(tekst, 'string')];
@@ -534,7 +562,7 @@ function stroomVoorEis(s: Specificatie, invoer: EisInvoer, typen: Kanaal[]): { i
 }
 
 /** The SPARQL of a requirement from its template (Vocabulaire 3.1), or null if the input is not complete. */
-function eisSparql(s: Specificatie, soortSjabloon: string, invoer: EisInvoer, varNamen: CatalogusParameter[]): string | null {
+function eisSparql(s: Specificatie, soortSjabloon: string, invoer: EisInvoer, varNamen: CatalogusParameter[], verkort: (x: string) => string): string | null {
   const opNaam = new Map([...s.attributen.keys()].map((a) => [lokaleNaam(a), a]));
   if (soortSjabloon === 'consistentiecontrole') {
     const p = varNamen.find((x) => x.varName === 'voorwaarde');
@@ -545,16 +573,16 @@ function eisSparql(s: Specificatie, soortSjabloon: string, invoer: EisInvoer, va
     const getoetst = invoer.getoetstAttribuut ? lokaleNaam(invoer.getoetstAttribuut) : null;
     const gebruikt = o.variabelen
       .filter((v) => v !== getoetst)
-      .map((v) => ({ iri: verkort(s, opNaam.get(v) ?? ''), variabele: v }));
+      .map((v) => ({ iri: verkort(opNaam.get(v) ?? ''), variabele: v }));
     // DM-030: bind the tested attribute when the condition uses it.
     const bindGetoetst = getoetst !== null && o.variabelen.includes(getoetst) ? getoetst : false;
-    return vulIn(sjabloon(soortSjabloon), { getoetst: bindGetoetst, gebruikt: lijst(gebruikt), voorwaarde: o.sparql });
+    return vulIn(sjabloon(soortSjabloon), { getoetst: bindGetoetst, gebruikt: lijst(gebruikt), voorwaarde: metFunctienamen(o.sparql, verkort) });
   }
   const context: Record<string, string> = {};
   for (const p of varNamen) {
     const w = invoer.parameters[p.sleutel];
     if (typeof w !== 'string' || !w) return null;
-    context[p.varName ?? p.sleutel] = p.soort === 'attribuut' ? verkort(s, w) : w;
+    context[p.varName ?? p.sleutel] = p.soort === 'attribuut' ? verkort(w) : w;
   }
   return vulIn(sjabloon(soortSjabloon), context);
 }
@@ -569,6 +597,8 @@ function schrijfEis(s: Specificatie, id: string, invoer: EisInvoer): void {
       if (q.object.termType === 'BlankNode') verwijderBron(s.spec, q.object);
     }
   }
+  // An existing requirement keeps its sh:prefixes (ADR 0011 point 4).
+  const eerderePrefixen = s.spec.getObjects(id, t('sh', 'sparql'), null).flatMap((c) => s.spec.getObjects(c, t('sh', 'prefixes'), null))[0];
   for (const c of s.spec.getObjects(id, t('sh', 'sparql'), null)) if (c.termType === 'BlankNode') verwijderBron(s.spec, c);
   zet(s.spec, id, t('sh', 'sparql'), null);
   voegToe(s.spec, id, t('rdf', 'type'), t('sh', 'PropertyShape'));
@@ -594,6 +624,8 @@ function schrijfEis(s: Specificatie, id: string, invoer: EisInvoer): void {
 
   // The constraint: SHACL parameters, or SPARQL from the template.
   const sjabloonIri = soort.sjabloon ? sjabloonNaam(soort.sjabloon) : null;
+  const definitie = invoer.getoetstAttribuut ? s.attributen.get(invoer.getoetstAttribuut)?.definitie : null;
+  const datatype = definitie ? s.spec.getObjects(definitie, t('sh', 'datatype'), null)[0]?.value : undefined;
   for (const p of soort.parameters) {
     const w = invoer.parameters[p.sleutel];
     if (w === undefined) continue;
@@ -607,14 +639,17 @@ function schrijfEis(s: Specificatie, id: string, invoer: EisInvoer): void {
       if (leden.length) zetLijst(s.spec, id, t('sh', 'in'), leden.map((x) => (s.attributen.has(x) || /^https?:/.test(x) ? iri(x) : getalLiteral(x) ?? getypt(x, 'string'))));
       continue;
     }
-    for (const o of parameterWaarde(p, w)) voegToe(s.spec, id, iri(p.pad), o);
+    for (const o of parameterWaarde(p, w, datatype)) voegToe(s.spec, id, iri(p.pad), o);
   }
   if (sjabloonIri) {
-    const sparql = eisSparql(s, sjabloonIri, invoer, soort.parameters.filter((p) => p.varName));
+    const knoop = eerderePrefixen ?? iri(prefixen(s, isExtern(stroom?.kanaal ?? null)));
+    const w = schrijver(s, knoop);
+    const sparql = eisSparql(s, sjabloonIri, invoer, soort.parameters.filter((p) => p.varName), w.naam);
     if (sparql !== null) {
+      w.bevestig();
       const c = nieuweKnoop();
       voegToe(s.spec, id, t('sh', 'sparql'), c);
-      voegToe(s.spec, c, t('sh', 'prefixes'), iri(prefixen(s, isExtern(stroom?.kanaal ?? null))));
+      voegToe(s.spec, c, t('sh', 'prefixes'), knoop);
       voegToe(s.spec, c, t('sh', 'select'), getypt(sparql, 'string'));
     }
   }
@@ -660,7 +695,9 @@ function schrijfRegel(s: Specificatie, id: string, invoer: AfleidingsregelInvoer
   const formule = invoer.formule.trim();
   zetTekst(s.spec, id, t('rdfs', 'comment'), formule ? `Formule: ${formule}` : '');
   zet(s.werkbestand, id, t('dm', 'formule'), formule ? getypt(formule, 'string') : null);
-  zetIri(s.spec, id, t('sh', 'prefixes'), prefixen(s, false));
+  // An existing rule keeps its sh:prefixes (ADR 0011 point 4).
+  const knoop = s.spec.getObjects(id, t('sh', 'prefixes'), null)[0] ?? iri(prefixen(s, false));
+  zet(s.spec, id, t('sh', 'prefixes'), knoop);
   zet(s.spec, id, t('sh', 'construct'), null);
 
   // Attached to the processing shape of the data collection of the computed attribute.
@@ -682,18 +719,27 @@ function schrijfRegel(s: Specificatie, id: string, invoer: AfleidingsregelInvoer
   }
   ruimVerwerkingOp(s);
 
-  // sh:construct from the template (Vocabulaire 3.2), when the formula is complete.
+  // sh:construct from the template (Vocabulaire 3.2), when the formula is complete: the
+  // computed attribute has a numeric datatype, which gives the cast (ADR 0012). A formula
+  // without an integer result on an integer attribute still gets its rule, with the message
+  // of Vocabulaire 4.3 (Blokkade), so the choice of attribute is kept.
   if (!invoer.berekendAttribuut || !formule) return;
   const o = ontleedFormule(formule);
   const opNaam = new Map([...s.attributen.keys()].map((a) => [lokaleNaam(a), a]));
   if (!o.ok || o.variabelen.some((v) => !opNaam.has(v))) return;
-  const gelezen = o.variabelen.map((v) => ({ iri: verkort(s, opNaam.get(v) ?? ''), variabele: v }));
+  const doeltype = datatypeVan(s, invoer.berekendAttribuut);
+  const cast = doeltype === undefined ? undefined : castVoor(doeltype);
+  if (cast === undefined) return;
+  const w = schrijver(s, knoop);
+  const gelezen = o.variabelen.map((v) => ({ iri: w.naam(opNaam.get(v) ?? ''), variabele: v }));
   const tekst = vulIn(sjabloon('afleidingsregel'), {
-    berekend_iri: verkort(s, invoer.berekendAttribuut),
+    berekend_iri: w.naam(invoer.berekendAttribuut),
     berekend_variabele: lokaleNaam(invoer.berekendAttribuut),
     gelezen: lijst(gelezen),
-    formule: o.sparql,
+    formule: metFunctienamen(o.sparql, w.naam),
+    cast: w.naam(XSD + cast.slice('xsd:'.length)),
   });
+  w.bevestig();
   voegToe(s.spec, id, t('sh', 'construct'), getypt(tekst, 'string'));
 }
 

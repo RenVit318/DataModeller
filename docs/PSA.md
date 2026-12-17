@@ -202,7 +202,7 @@ Daarnaast controleert de app:
 
 - **Een externe stroom** (Opvraging of Deskundigenbeoordeling) heeft een uitgever en een beschrijving.
 - **Doorgeleverd via een externe stroom** geeft een waarschuwing: de afnemer krijgt dan een waarde die niet met het bericht is meegekomen.
-- **Een eis die een attribuut zonder input toetst**, geeft bij invoer een waarschuwing en blokkeert de export.
+- **Een eis die een attribuut zonder input toetst**, geeft meteen een melding met oordeel Blokkade: invoeren en opslaan gaan door, de export niet (paragraaf 8.7).
 - **Een attribuut zonder output** dat door geen eis en geen afleidingsregel wordt gelezen, is overbodig.
 
 De app begint bij de attributen met output: dat is wat leverancier en afnemer in de GDO hebben afgesproken. Daarna toont hij wat nodig is om die te berekenen of te controleren.
@@ -242,7 +242,7 @@ De grammatica en de vertaling naar SPARQL staan in `docs/Vocabulaire.md`.
 
 **Eén uitvoering.** De app vertaalt de formule naar SPARQL met de W3C XPath-rekenfuncties (`math:pow`, `math:sqrt` en verder). Die SPARQL komt in het pakket en is leidend: de app voert hem in tests zelf uit, en de productiecontrole voert dezelfde SPARQL uit. De formule in rekenmachine-notatie staat alleen in het werkbestand van de app (paragraaf 5.1), zodat de gebruiker hem kan blijven bewerken. In het pakket staat hij als leesbare toelichting in `rdfs:comment`.
 
-**Rekenregels.** De getalsemantiek is die van SPARQL 1.1. Delen van twee gehele getallen geeft een decimaal getal; rekenfuncties geven een `xsd:double`. Een getal zonder eenheid heeft de eenheid van het attribuut waarmee het wordt vergeleken of opgeteld.
+**Rekenregels.** De getalsemantiek is die van SPARQL 1.1. Delen van twee gehele getallen geeft een decimaal getal; rekenfuncties geven een `xsd:double`. De uitkomst van een afleidingsregel krijgt het datatype van het berekende attribuut; is dat een geheel getal, dan rondt de formule zelf af (ADR 0012). Een getal zonder eenheid heeft de eenheid van het attribuut waarmee het wordt vergeleken of opgeteld.
 
 **Eenheidscontrole.** Bij optellen, aftrekken en vergelijken moeten de eenheden gelijk zijn; anders meldt de app een fout. Bij vermenigvuldigen, delen en functies controleert de PoC de eenheid niet en toont een waarschuwing. In versie 1 doet de app dimensieanalyse met de dimensievectoren van QUDT.
 
@@ -314,7 +314,7 @@ Testgevallen volgen het manifestformaat van de W3C SHACL-testsuite. Daardoor kan
 - Een testgeval voor een **afleidingsregel** gebruikt een kleine extra shape die de verwachte uitkomst controleert, met `sh:minInclusive` en `sh:maxInclusive` (of een tolerantie). De verwachting is dan conform.
 - Testgevallen voor **extern uitgevoerde eisen** gebruiken de shapes van de externe stroom. De gebruiker vult de externe waarde met de hand in de testgegevens in, alsof het register is opgevraagd.
 
-Attributen zonder input krijgen geen testwaarde: de regels berekenen ze, zodat elk testgeval ook de afleidingen test. Een eis zonder beide soorten testgeval geeft tijdens het invoeren een waarschuwing en bij export een fout.
+Attributen zonder input krijgen geen testwaarde: de regels berekenen ze, zodat elk testgeval ook de afleidingen test. Een eis zonder beide soorten testgeval geeft meteen een melding met oordeel Blokkade: invoeren en opslaan gaan door, de export niet (paragraaf 8.7).
 
 In de PoC draaien de testgevallen met een testknop. In versie 1 draaien bij elke invoer de testgevallen van de gewijzigde regel en van alle regels die erop steunen (F7, N4); bij export draaien alle testgevallen.
 
@@ -564,11 +564,13 @@ Het controle-overzicht beantwoordt de vraag "Wat moet ik nu oplossen?" (hoofdstu
 | Afhankelijkheden | Per regel en eis waarop hij steunt en wat op hem steunt; een ontbrekende voorliggende regel als waarschuwing (F6) | Lijst |
 | Testuitkomsten | Per eis en afleidingsregel de testgevallen met uitkomst | Lijst |
 
+Het oordeel van een melding zegt wat ze met de export doet: een Blokkade houdt de export tegen, een Waarschuwing niet. Geen melding houdt het invoeren of opslaan tegen (ADR 0010).
+
 Een melding zegt in gewone taal wat er mis is, waar, en wat de gebruiker kan doen, zoals: "De eis Aantal dieren binnen bereik heeft geen testgeval dat moet falen. Voeg er een toe, bijvoorbeeld met 0 dieren."
 
 ### 8.8 Exporteren
 
-Het exportscherm toont eerst wat de export tegenhoudt, met een knop Ga naar per punt. Daarna het versienummer: in de PoC vult de gebruiker het in, met de uitleg uit paragraaf 5.4 erbij. Dan de lijst van bestanden uit paragraaf 5.1. Exporteren levert het pakket en, apart, het werkbestand. Voor de export draaien alle testgevallen.
+Het exportscherm toont eerst wat de export tegenhoudt, met een knop Ga naar per punt. Daarna het versienummer: in de PoC vult de gebruiker het in, met de uitleg uit paragraaf 5.4 erbij. Dan de lijst van bestanden uit paragraaf 5.1. Exporteren levert het pakket en, apart, het werkbestand. Voor de export draaien alle testgevallen; geeft er een niet de verwachte uitkomst, dan houdt dat de export tegen (B27, ADR 0009).
 
 ### 8.9 Toegankelijkheid
 
