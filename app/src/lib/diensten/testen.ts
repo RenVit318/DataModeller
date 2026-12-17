@@ -28,13 +28,13 @@ function waardeTekst(w: RDF.Term | null): string | null {
   return w.value;
 }
 
-/** "een melding van Aantal dieren binnen bereik bij t2 (Aantal dieren, waarde 0)" */
+/** "een melding van Aantal dieren binnen bereik bij Diertransport 2 (Aantal dieren, waarde 0)" */
 function melding(spec: Specificatie, r: Resultaat): string {
   const eis = r.eis ? spec.naam(r.eis) : 'een onbekende eis';
   const details = [r.attribuut ? spec.naam(r.attribuut) : null, waardeTekst(r.waarde) !== null ? `waarde ${waardeTekst(r.waarde)}` : null].filter(
     (x): x is string => x !== null,
   );
-  return `een melding van ${eis} bij ${lokaleNaam(r.knoop)}${details.length ? ` (${details.join(', ')})` : ''}`;
+  return `een melding van ${eis} bij ${spec.knoopNaam(r.knoop)}${details.length ? ` (${details.join(', ')})` : ''}`;
 }
 
 /** One sentence per result that differs (PSA 8.6); empty when the test case passed. */

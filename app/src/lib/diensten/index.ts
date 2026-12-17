@@ -49,6 +49,7 @@ import * as w from './wijzigen';
 
 export type * from './typen';
 export { isDienstFout } from './fout';
+export { knoopBegin, knoopNaam } from './knoopnaam';
 export { geldigeVersie } from './export';
 export { geheugenOpslag, indexedDbOpslag, type Opslag } from './opslag';
 
