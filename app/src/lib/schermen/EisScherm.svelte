@@ -6,6 +6,7 @@
 <script lang="ts">
   import type { DimensieGroep, Eis, EisInvoer, Id, Keuze, Melding, Oordeel, Parameter, SoortControle, Verwijzing } from '../diensten';
   import Afgeleid from './Afgeleid.svelte';
+  import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import FormuleVeld from './FormuleVeld.svelte';
   import { algemeen, bekijkBij, beschrevenDoor, bewaakInvoer, samen, veldId } from './formulier.svelte';
@@ -179,6 +180,10 @@
     wat: () => (id ? `kwaliteitseis ${eis?.invoer.naam ?? ''}` : 'de nieuwe kwaliteitseis'),
     invoer: () => invoer,
     bewaar: async () => (await bewaar()) !== null,
+    sleutel: `eis:${id ?? 'nieuw'}`,
+    // svelte-ignore state_referenced_locally
+    plek: plek,
+    herstel: (v) => (invoer = v as EisInvoer),
   });
   async function opslaan(e: SubmitEvent) {
     e.preventDefault();
@@ -243,6 +248,7 @@
 {:else}
   <section aria-labelledby="eis-kop" {@attach wacht.volg}>
     <h2 id="eis-kop" tabindex="-1">{id ? `Kwaliteitseis ${eis?.invoer.naam ?? ''}` : 'Nieuwe kwaliteitseis'}</h2>
+    <ConceptMelding {wacht} />
     <p><a href="#eisen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'eisen' }); }}>Alle eisen</a></p>
     <div class="twee">
       <form onsubmit={opslaan} aria-labelledby="eis-kop">

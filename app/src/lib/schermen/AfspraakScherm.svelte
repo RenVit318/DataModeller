@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
   import type { AfspraakInvoer, Id, Keuze, Verwijzing } from '../diensten';
+  import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving } from './context';
   import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
@@ -79,6 +80,14 @@
     wat: () => 'de afspraak',
     invoer: () => ({ invoer, output, nieuwePartij }),
     bewaar,
+    sleutel: 'afspraak',
+    plek: { scherm: 'afspraak' },
+    herstel: (v) => {
+      const c = v as { invoer: AfspraakInvoer; output: Id[]; nieuwePartij: string };
+      invoer = c.invoer;
+      output = c.output;
+      nieuwePartij = c.nieuwePartij;
+    },
   });
   async function partijToevoegen(): Promise<boolean> {
     const naam = nieuwePartij.trim();
@@ -101,6 +110,7 @@
 
 <section aria-labelledby="afspraak-kop" {@attach wacht.volg}>
   <h2 id="afspraak-kop" tabindex="-1">Afspraak</h2>
+  <ConceptMelding {wacht} />
   <div class="twee">
     <form onsubmit={opslaan} aria-labelledby="afspraak-kop">
       <Tekstveld label="Naam van de specificatie" bind:waarde={invoer.pakketTitel} vorm={V} veld="pakketTitel" {meldingen} />

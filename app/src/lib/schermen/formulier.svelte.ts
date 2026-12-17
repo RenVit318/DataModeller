@@ -2,7 +2,8 @@
 // input, messages next to their field, and saving that never blocks.
 import { isDienstFout, type Melding } from '../diensten';
 import type { Attachment } from 'svelte/attachments';
-import type { Omgeving } from './context';
+import type { Concept } from './concepten';
+import type { Navigatie, Omgeving } from './context';
 
 export interface Bekeken<R> {
   readonly waarde: R | null;
@@ -76,15 +77,39 @@ export interface Invoerwacht {
   readonly volg: Attachment<HTMLElement>;
   /** The input is saved (or removed): what is on the form now is the new starting point. */
   opgeslagen(): void;
+  /** A draft from earlier that the user can restore or discard (DM-064), or null. */
+  readonly concept: Concept | null;
+  /** Put the draft's input on the form; it stays unsaved until the user saves. */
+  herstel(): void;
+  /** Throw the draft away. */
+  weggooien(): void;
+}
+
+/** Where a form is and how to put a draft back, for `bewaakInvoer`. */
+export interface InvoerOpties {
+  /** What the form is, for the question: "stroom KLM", "de nieuwe eis". */
+  wat: () => string;
+  /** The input to guard; compared as JSON. */
+  invoer: () => unknown;
+  /** Save without leaving the form; false if it did not succeed. */
+  bewaar: () => Promise<boolean>;
+  /** Key of the form's draft: "stroom:<id>" or "stroom:nieuw" (DM-064). */
+  sleutel: string;
+  /** Where the form is, to come back to it from the overview. */
+  plek: Navigatie;
+  /** Put the input of a draft on the form. */
+  herstel: (invoer: unknown) => void;
 }
 
 /**
- * Guards a form against losing unsaved input when the user leaves it (DM-046). The form is
- * changed once the user has worked in it (`raak`) and its input differs from where it started.
- * Until the user works in it, the starting point follows the input, so values that the form
- * loads or fills in itself (a stored part, the defaults of a kind of check) do not count.
+ * Guards a form against losing unsaved input. Leaving it asks first (DM-046); closing or
+ * reloading the tab keeps the input as a draft in local storage, offered again when the form
+ * opens (DM-064). The form is changed once the user has worked in it and its input differs
+ * from where it started. Until the user works in it, the starting point follows the input,
+ * so values that the form loads or fills in itself (a stored part, the defaults of a kind of
+ * check) do not count.
  */
-export function bewaakInvoer(o: Omgeving, opties: { wat: () => string; invoer: () => unknown; bewaar: () => Promise<boolean> }): Invoerwacht {
+export function bewaakInvoer(o: Omgeving, opties: InvoerOpties): Invoerwacht {
   const nu = () => JSON.stringify($state.snapshot(opties.invoer()));
   let basis = $state(nu());
   let aangeraakt = $state(false);
@@ -93,11 +118,57 @@ export function bewaakInvoer(o: Omgeving, opties: { wat: () => string; invoer: (
     const v = nu();
     if (!aangeraakt) basis = v;
   });
+
+  // --- drafts -----------------------------------------------------------------------------
+  let concept = $state<Concept | null>(null);
+  /** Whether this form wrote a draft that must be removed once the input is saved or undone. */
+  let geschreven = false;
+  void o.concepten.lees(opties.sleutel).then((c) => {
+    if (c && !gewijzigd) concept = c;
+  });
+  const schrijf = () => {
+    // While a draft from earlier waits for the user's choice, it is not overwritten.
+    if (concept || !gewijzigd) return;
+    geschreven = true;
+    void o.concepten.bewaar({ sleutel: opties.sleutel, wat: opties.wat(), plek: $state.snapshot(opties.plek) as Navigatie, invoer: JSON.parse(nu()) });
+  };
+  const wis = () => {
+    if (!geschreven) return;
+    geschreven = false;
+    void o.concepten.wis(opties.sleutel);
+  };
+  $effect(() => {
+    if (!gewijzigd) {
+      wis();
+      return;
+    }
+    nu();
+    const t = setTimeout(schrijf, 300);
+    return () => clearTimeout(t);
+  });
+  $effect(() => {
+    // Closing or reloading the tab: keep the latest input at once, without a dialog.
+    const weg = () => schrijf();
+    const verborgen = () => {
+      if (document.visibilityState === 'hidden') schrijf();
+    };
+    addEventListener('pagehide', weg);
+    document.addEventListener('visibilitychange', verborgen);
+    return () => {
+      removeEventListener('pagehide', weg);
+      document.removeEventListener('visibilitychange', verborgen);
+    };
+  });
+
   $effect(() =>
     o.bewaak({
       wat: opties.wat,
       gewijzigd: () => gewijzigd,
       bewaar: opties.bewaar,
+      weggooien: () => {
+        geschreven = true;
+        wis();
+      },
     }),
   );
   return {
@@ -115,6 +186,22 @@ export function bewaakInvoer(o: Omgeving, opties: { wat: () => string; invoer: (
     opgeslagen() {
       basis = nu();
       aangeraakt = false;
+    },
+    get concept() {
+      return concept;
+    },
+    herstel() {
+      if (!concept) return;
+      const c = concept;
+      concept = null;
+      aangeraakt = true;
+      geschreven = true;
+      opties.herstel(c.invoer);
+    },
+    weggooien() {
+      concept = null;
+      geschreven = true;
+      wis();
     },
   };
 }

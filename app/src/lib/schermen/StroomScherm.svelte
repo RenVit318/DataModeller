@@ -5,6 +5,7 @@
 <script lang="ts">
   import type { Id, Kanaal, Melding, Stroom, StroomInvoer } from '../diensten';
   import Attribuutkeuze from './Attribuutkeuze.svelte';
+  import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
@@ -81,6 +82,10 @@
     wat: () => (id ? `stroom ${stroom?.invoer.naam ?? ''}` : 'de nieuwe stroom'),
     invoer: () => invoer,
     bewaar: async () => (await bewaar()) !== null,
+    sleutel: `stroom:${id ?? 'nieuw'}`,
+    // svelte-ignore state_referenced_locally
+    plek: plek,
+    herstel: (v) => (invoer = v as StroomInvoer),
   });
   async function opslaan(e: SubmitEvent) {
     e.preventDefault();
@@ -126,6 +131,7 @@
 {:else}
   <section aria-labelledby="stroom-kop" {@attach wacht.volg}>
     <h2 id="stroom-kop" tabindex="-1">{id ? `Stroom ${stroom?.invoer.naam ?? ''}` : 'Nieuwe stroom'}</h2>
+    <ConceptMelding {wacht} />
     <p><a href="#stromen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'stromen' }); }}>Alle stromen</a></p>
     <div class="twee">
       <form onsubmit={opslaan} aria-labelledby="stroom-kop">

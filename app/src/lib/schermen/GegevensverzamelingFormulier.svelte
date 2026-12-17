@@ -1,6 +1,7 @@
 <!-- Form of a data collection (API 3.4): name and definition, with its attributes. -->
 <script lang="ts">
   import type { Gegevensverzameling, GegevensverzamelingInvoer, Id, Melding } from '../diensten';
+  import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
@@ -56,6 +57,10 @@
     wat: () => (id ? `gegevensverzameling ${gv?.invoer.naam ?? ''}` : 'de nieuwe gegevensverzameling'),
     invoer: () => invoer,
     bewaar: async () => (await bewaar()) !== null,
+    sleutel: `gegevensverzameling:${id ?? 'nieuw'}`,
+    // svelte-ignore state_referenced_locally
+    plek: plek,
+    herstel: (v) => (invoer = v as GegevensverzamelingInvoer),
   });
   async function opslaan(e: SubmitEvent) {
     e.preventDefault();
@@ -73,6 +78,7 @@
 
 <section aria-labelledby="gv-kop" {@attach wacht.volg}>
   <h2 id="gv-kop" tabindex="-1">{id ? `Gegevensverzameling ${gv?.invoer.naam ?? ''}` : 'Nieuwe gegevensverzameling'}</h2>
+  <ConceptMelding {wacht} />
   <p><a href="#gegevens" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'gegevens' }); }}>Alle gegevens</a></p>
   <form onsubmit={opslaan} aria-labelledby="gv-kop">
     <Tekstveld label="Naam" bind:waarde={invoer.naam} vorm={V} veld="naam" {meldingen} />

@@ -8,6 +8,7 @@
   import { tick } from 'svelte';
   import type { Attribuut, AttribuutInvoer, DatatypeKeuze, Id, Keuze, Melding, Oordeel } from '../diensten';
   import Afgeleid from './Afgeleid.svelte';
+  import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import { algemeen, bekijkBij, beschrevenDoor, bewaakInvoer, samen, veldId } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
@@ -147,6 +148,14 @@
     invoer: () => ({ invoer, variabelenaam }),
     // A changed variable name is renamed too, as with the button next to it.
     bewaar: async () => (await bewaar()) !== null && (!attribuut || variabelenaam === attribuut.variabelenaam || (await hernoem()) !== null),
+    sleutel: `attribuut:${id ?? 'nieuw'}`,
+    // svelte-ignore state_referenced_locally
+    plek: plek,
+    herstel: (v) => {
+      const c = v as { invoer: AttribuutInvoer; variabelenaam: string };
+      invoer = c.invoer;
+      variabelenaam = c.variabelenaam;
+    },
   });
 
   /** After the attribute joined a stream: reload, then put focus on the button that adds a requirement (N3). */
@@ -178,6 +187,7 @@
 
 <section aria-labelledby="attribuut-kop" {@attach wacht.volg}>
   <h2 id="attribuut-kop" tabindex="-1">{id ? `Attribuut ${attribuut?.invoer.naam ?? ''}` : 'Nieuw attribuut'}</h2>
+  <ConceptMelding {wacht} />
   <p><a href="#gegevens" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'gegevens' }); }}>Alle gegevens</a></p>
   {#if attribuut}
     <p class="rol">Rol: <RolLabel rol={attribuut.rol.waarde} /> <span class="uitleg">{attribuut.rol.waarom}</span></p>
