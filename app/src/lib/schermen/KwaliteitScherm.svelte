@@ -23,11 +23,12 @@
     return i < 0 ? VOLGORDE.length : i;
   };
 
+  /** What a requirement is about, in the words of someone drawing up an agreement (no SHACL terms). */
   const NIVEAU: Record<Niveau, string> = {
-    attribuut: '1 Attribuut',
-    levering: '2 Levering',
-    stroom: '3 Stroom',
-    afspraak: '4 Afspraak',
+    attribuut: 'elke waarde',
+    levering: 'de hele levering',
+    stroom: 'de leveringen in de tijd',
+    afspraak: 'een afspraak tussen partijen',
   };
 
   let groepen = $state<DimensieGroep[]>([]);
@@ -165,9 +166,8 @@
                   {#each delen(v.zin) as deel, i (i)}{#if deel.invullen}<span class="invullen"><span class="sr">invullen: </span>{deel.tekst}</span>{:else}{deel.tekst}{/if}{/each}
                 </p>
                 <p class="labels">
-                  <span class="label">Niveau {NIVEAU[v.niveau]}</span>
+                  <span class="label">Gaat over {NIVEAU[v.niveau]}</span>
                   <span class="label status-{v.uitvoering}">{UITVOERING[v.uitvoering]}</span>
-                  {#if v.oordeel && v.uitvoering !== 'nog-niet'}<span class="label">Advies: <OordeelLabel oordeel={v.oordeel} /></span>{/if}
                 </p>
                 <p class="uitleg">{v.doel}</p>
                 {#if v.uitvoering === 'nog-niet'}

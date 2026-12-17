@@ -74,7 +74,7 @@ eis:JU-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "JU-2" ;
     sh:severity sh:Violation ;
     dm:niveau niveau:Attribuut ;
     dm:soortControle soort:ExterneBeoordeling ;
-    skos:example "Getoetst attribuut: het oordeel uit een stroom van het type Deskundigenbeoordeling; vereiste waarde: geschikt."@nl .
+    skos:example "Het oordeel komt van een deskundige; de vereiste waarde is geschikt."@nl .
 
 eis:JU-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "JU-3" ;
     dqv:inDimension nora:ClassificatieJuistheid ;
@@ -85,7 +85,7 @@ eis:JU-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "JU-3" ;
     sh:severity sh:Violation ;
     dm:niveau niveau:Attribuut ;
     dm:soortControle soort:Referentiecontrole ;
-    skos:example "Diertransport: dier_bestaat_in_register uit de opvraging bij het I&R-register."@nl .
+    skos:example "Diertransport: elk dier staat in het I&R-register."@nl .
 
 # --- Compleetheid -----------------------------------------------------------------------------
 
@@ -97,7 +97,7 @@ eis:CO-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-1" ;
     sh:severity sh:Violation ;
     dm:niveau niveau:Attribuut ;
     dm:soortControle soort:Definitie ;
-    skos:example "Bij het attribuut: Verplicht aanzetten. Dat wordt sh:minCount 1 in de definitie."@nl .
+    skos:example "Bij het attribuut: zet Verplicht aan."@nl .
 
 eis:CO-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-2" ;
     dqv:inDimension nora:AttribuutCompleetheid ;
@@ -106,7 +106,7 @@ eis:CO-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-2" ;
     skos:definition "Een enkel ontbrekend gegeven mag, te veel ontbrekende niet."@nl ;
     sh:severity sh:Warning ;
     dm:niveau niveau:Levering ;
-    skos:scopeNote "Vraagt eisen op de levering als geheel en een soort controle Aandeel ingevuld (voorstel V1)."@nl .
+    skos:scopeNote "De app kan nog geen eisen stellen aan een levering als geheel. Aandeel ingevuld komt als eerste."@nl .
 
 eis:CO-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-3" ;
     dqv:inDimension nora:DatasetCompleetheid ;
@@ -115,7 +115,7 @@ eis:CO-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-3" ;
     skos:definition "Een levering met te weinig records is waarschijnlijk niet compleet."@nl ;
     sh:severity sh:Violation ;
     dm:niveau niveau:Levering ;
-    skos:scopeNote "Vraagt dat het model een gegevensverzameling als de levering kent (voorstel V1)."@nl .
+    skos:scopeNote "De app kan nog geen eisen stellen aan een levering als geheel."@nl .
 
 eis:CO-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-4" ;
     dqv:inDimension nora:DatasetCompleetheid ;
@@ -124,7 +124,7 @@ eis:CO-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-4" ;
     skos:definition "Alle objecten waarvan bekend is dat ze bestaan, zijn aangeleverd."@nl ;
     sh:severity sh:Violation ;
     dm:niveau niveau:Levering ;
-    skos:scopeNote "Vraagt eisen op de levering als geheel (voorstel V1) en een referentielijst als opvraging."@nl .
+    skos:scopeNote "De app kan nog geen eisen stellen aan een levering als geheel."@nl .
 
 eis:CO-5 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-5" ;
     dqv:inDimension nora:Identificeerbaarheid ;
@@ -133,7 +133,7 @@ eis:CO-5 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-5" ;
     skos:definition "Elk object is één keer aangeleverd en eenduidig aan te wijzen."@nl ;
     sh:severity sh:Violation ;
     dm:niveau niveau:Levering ;
-    skos:scopeNote "Vraagt de soort controle Uniciteitscontrole, gepland voor versie 1, en eisen op de levering (voorstel V1)."@nl .
+    skos:scopeNote "De app kan nog niet controleren of iets uniek is in een levering; dat staat gepland."@nl .
 
 eis:CO-6 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-6" ;
     dqv:inDimension nora:Overcompleetheid ;
@@ -153,7 +153,7 @@ eis:CO-7 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-7" ;
     skos:definition "De reeks leveringen is in de tijd dekkend."@nl ;
     sh:severity sh:Warning ;
     dm:niveau niveau:Stroom ;
-    skos:scopeNote "Vraagt eisen op de reeks leveringen (voorstel V3)."@nl .
+    skos:scopeNote "De app kan nog geen afspraken maken over de reeks leveringen in de tijd."@nl .
 
 eis:CO-8 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-8" ;
     dqv:inDimension nora:MetadataCompleetheid ;
@@ -162,7 +162,7 @@ eis:CO-8 a skos:Concept ; skos:inScheme eis: ; skos:notation "CO-8" ;
     skos:definition "Wie de gegevens gebruikt, weet wat elk attribuut betekent."@nl ;
     sh:severity sh:Warning ;
     dm:niveau niveau:Afspraak ;
-    skos:scopeNote "De app controleert dit voor een deel zelf, bij elk attribuut (Controle). Een eis in het pakket is er niet voor."@nl .
+    skos:scopeNote "De app controleert dit zelf bij elk attribuut (onder Controle); een eigen eis is niet nodig."@nl .
 
 # --- Validiteit -------------------------------------------------------------------------------
 
@@ -208,7 +208,7 @@ eis:VA-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "VA-4" ;
     sh:severity sh:Violation ;
     dm:niveau niveau:Attribuut ;
     dm:soortControle soort:Definitie ;
-    skos:example "Bij het attribuut: kies de waardelijst. Dat wordt sh:in in de definitie."@nl .
+    skos:example "Bij het attribuut: kies de waardelijst."@nl .
 
 eis:VA-5 a skos:Concept ; skos:inScheme eis: ; skos:notation "VA-5" ;
     dqv:inDimension <http://www.noraonline.nl/wiki/Referenti%C3%ABleIntegriteit> ;
@@ -219,7 +219,7 @@ eis:VA-5 a skos:Concept ; skos:inScheme eis: ; skos:notation "VA-5" ;
     sh:severity sh:Violation ;
     dm:niveau niveau:Attribuut ;
     dm:soortControle soort:Referentiecontrole ;
-    skos:example "Diertransport: dier_bestaat_in_register uit de opvraging bij het I&R-register."@nl .
+    skos:example "Diertransport: elk dier staat in het I&R-register."@nl .
 
 # --- Consistentie -----------------------------------------------------------------------------
 
@@ -252,7 +252,7 @@ eis:CS-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "CS-3" ;
     skos:definition "Records in één levering zijn onderling vergelijkbaar."@nl ;
     sh:severity sh:Warning ;
     dm:niveau niveau:Levering ;
-    skos:scopeNote "Vraagt eisen op de levering als geheel (voorstel V1)."@nl .
+    skos:scopeNote "De app kan nog geen eisen stellen aan een levering als geheel."@nl .
 
 # --- Actualiteit ------------------------------------------------------------------------------
 
@@ -263,7 +263,7 @@ eis:AC-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-1" ;
     skos:definition "Gebruikers kunnen rekenen op verse gegevens."@nl ;
     sh:severity sh:Warning ;
     dm:niveau niveau:Stroom ;
-    skos:scopeNote "Vraagt de frequentie in DCAT en eisen op de reeks leveringen (voorstel V3)."@nl .
+    skos:scopeNote "De app kan nog geen afspraak over de leverfrequentie vastleggen."@nl .
 
 eis:AC-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-2" ;
     dqv:inDimension nora:Updatefrequentie ;
@@ -272,7 +272,7 @@ eis:AC-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-2" ;
     skos:definition "Gegevens komen binnen de afgesproken tijd."@nl ;
     sh:severity sh:Warning ;
     dm:niveau niveau:Levering ;
-    skos:scopeNote "Vraagt rekenen met datums in de formuletaal (voorstel V4) en eisen op de levering (V1)."@nl .
+    skos:scopeNote "De app kan nog niet rekenen met datums en termijnen."@nl .
 
 eis:AC-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-3" ;
     dqv:inDimension nora:Versheid ;
@@ -281,7 +281,7 @@ eis:AC-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-3" ;
     skos:definition "Een gegeven kan niet over een moment na zijn eigen aanmaak gaan."@nl ;
     sh:severity sh:Violation ;
     dm:niveau niveau:Attribuut ;
-    skos:scopeNote "SHACL kan het (sh:lessThanOrEquals), maar de catalogus heeft er nog geen soort controle voor (Datumvergelijking)."@nl .
+    skos:scopeNote "De app kan twee datums nog niet met elkaar vergelijken; dat is een kleine uitbreiding."@nl .
 
 eis:AC-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-4" ;
     dqv:inDimension nora:Versheid ;
@@ -290,7 +290,7 @@ eis:AC-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-4" ;
     skos:definition "Gegevens die te oud zijn, geven de werkelijkheid niet meer goed weer."@nl ;
     sh:severity sh:Warning ;
     dm:niveau niveau:Attribuut ;
-    skos:scopeNote "Vraagt rekenen met datums in de formuletaal (voorstel V4)."@nl .
+    skos:scopeNote "De app kan nog niet rekenen met datums en termijnen."@nl .
 
 eis:AC-5 a skos:Concept ; skos:inScheme eis: ; skos:notation "AC-5" ;
     dqv:inDimension nora:Versheid ;
@@ -313,7 +313,7 @@ eis:PR-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "PR-1" ;
     sh:severity sh:Violation ;
     dm:niveau niveau:Attribuut ;
     dm:soortControle soort:Definitie ;
-    skos:example "Bij de gegevens: een attribuut emissie_sd naast emissie, met dezelfde grootheid en eenheid, verplicht."@nl .
+    skos:example "Per waarde: een attribuut emissie_sd naast emissie, met dezelfde grootheid en eenheid, verplicht. Bij een berekende uitkomst heeft elke invoer zijn eigen onzekerheid."@nl .
 
 eis:PR-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "PR-2" ;
     dqv:inDimension nora:StatistischePrecisie ;
@@ -343,7 +343,7 @@ eis:PR-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "PR-4" ;
     skos:altLabel "Precieze methode"@nl ;
     skos:definition "De waarden komen uit een methode die precies genoeg is."@nl ;
     dm:niveau niveau:Afspraak ;
-    skos:scopeNote "Een kenmerk van de methode, geen waarde in het bericht. Vraagt afspraken in het pakket (voorstel V3)."@nl .
+    skos:scopeNote "Dit is een afspraak over de methode, geen controle op de gegevens. De app kan zulke afspraken nog niet vastleggen."@nl .
 
 # --- Plausibiliteit ---------------------------------------------------------------------------
 
@@ -356,7 +356,7 @@ eis:PL-1 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-1" ;
     sh:severity sh:Warning ;
     dm:niveau niveau:Attribuut ;
     dm:soortControle soort:Bereikcontrole ;
-    skos:example "Op een aangeleverd attribuut; op een berekend attribuut kan het nog niet (zie PL-2)."@nl .
+    skos:example "Op een waarde die de leverancier aanlevert; op een berekende uitkomst kan het nog niet (zie PL-2)."@nl .
 
 eis:PL-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-2" ;
     dqv:inDimension nora:Waarschijnlijkheid ;
@@ -365,7 +365,7 @@ eis:PL-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-2" ;
     skos:definition "Losse invoer kan redelijk zijn terwijl de uitkomst dat niet is."@nl ;
     sh:severity sh:Warning ;
     dm:niveau niveau:Attribuut ;
-    skos:scopeNote "Een eis op een berekend attribuut kan nog niet (PSA 4.2). Voorstel V2: alleen met oordeel Waarschuwing of Informatie."@nl .
+    skos:scopeNote "De app kan nog geen eis stellen aan een uitkomst die zij zelf berekent. Wel aan de invoer (zie PL-1)."@nl .
 
 eis:PL-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-3" ;
     dqv:inDimension nora:Waarschijnlijkheid ;
@@ -376,7 +376,7 @@ eis:PL-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-3" ;
     sh:severity sh:Warning ;
     dm:niveau niveau:Attribuut ;
     dm:soortControle soort:Consistentiecontrole ;
-    skos:example "Vorig jaar komt binnen als opvraging; voorwaarde: abs(emissie - emissie_vorig_jaar) <= 0.25 * emissie_vorig_jaar"@nl .
+    skos:example "De waarde van vorig jaar wordt opgevraagd; voorwaarde: abs(emissie - emissie_vorig_jaar) <= 0.25 * emissie_vorig_jaar"@nl .
 
 eis:PL-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-4" ;
     dqv:inDimension nora:Representativiteit ;
@@ -385,7 +385,7 @@ eis:PL-4 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-4" ;
     skos:definition "De levering geeft een goed beeld van het geheel."@nl ;
     sh:severity sh:Warning ;
     dm:niveau niveau:Levering ;
-    skos:scopeNote "Vraagt eisen op de levering als geheel met een som over de records (voorstel V1)."@nl .
+    skos:scopeNote "De app kan nog geen eisen stellen aan een levering als geheel."@nl .
 
 eis:PL-5 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-5" ;
     dqv:inDimension nora:Authenticiteit ;
@@ -393,7 +393,7 @@ eis:PL-5 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-5" ;
     skos:altLabel "Bekende afzender"@nl ;
     skos:definition "De identiteit van de bron is vast te stellen."@nl ;
     dm:niveau niveau:Afspraak ;
-    skos:scopeNote "Hoort bij het transport (ondertekening, eHerkenning). In het pakket staat de uitgever al bij de stroom; de rest vraagt afspraken in de GDO (voorstel V3)."@nl .
+    skos:scopeNote "Dit is een afspraak tussen partijen, zoals ondertekening of eHerkenning. De app legt de leverancier al vast bij de stroom; de afspraak zelf nog niet."@nl .
 
 eis:PL-6 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-6" ;
     dqv:inDimension nora:Reputatie ;
@@ -401,7 +401,7 @@ eis:PL-6 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-6" ;
     skos:altLabel "Erkende bron"@nl ;
     skos:definition "Gegevens worden vertrouwd vanwege hun bron."@nl ;
     dm:niveau niveau:Afspraak ;
-    skos:scopeNote "Een afspraak zonder controle op de gegevens; vraagt afspraken in het pakket (voorstel V3)."@nl .
+    skos:scopeNote "Dit is een afspraak tussen partijen, geen controle op de gegevens. De app kan zulke afspraken nog niet vastleggen."@nl .
 
 eis:PL-7 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-7" ;
     dqv:inDimension nora:Bewijsbaarheid ;
@@ -409,7 +409,7 @@ eis:PL-7 a skos:Concept ; skos:inScheme eis: ; skos:notation "PL-7" ;
     skos:altLabel "Aantoonbaar juist"@nl ;
     skos:definition "Bij twijfel is er een stuk dat de waarde onderbouwt."@nl ;
     dm:niveau niveau:Afspraak ;
-    skos:scopeNote "Een afspraak zonder controle op de gegevens; vraagt afspraken in het pakket (voorstel V3)."@nl .
+    skos:scopeNote "Dit is een afspraak tussen partijen, geen controle op de gegevens. De app kan zulke afspraken nog niet vastleggen."@nl .
 
 # --- Traceerbaarheid --------------------------------------------------------------------------
 
@@ -429,7 +429,7 @@ eis:TR-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "TR-2" ;
     skos:altLabel "Rekenregel bekend"@nl ;
     skos:definition "Wie de uitkomst wil narekenen, kan dat."@nl ;
     dm:niveau niveau:Afspraak ;
-    skos:scopeNote "Hiervoor is geen eis nodig: een afleidingsregel in de app legt de berekening vast en gaat mee in het pakket."@nl .
+    skos:scopeNote "Hiervoor is geen eis nodig: een afleidingsregel legt de berekening vast in de afspraak."@nl .
 
 eis:TR-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "TR-3" ;
     dqv:inDimension nora:Gebruiksinzicht ;
@@ -437,7 +437,7 @@ eis:TR-3 a skos:Concept ; skos:inScheme eis: ; skos:notation "TR-3" ;
     skos:altLabel "Gebruik bekend"@nl ;
     skos:definition "Bij een wijziging is te zien wie erdoor geraakt wordt."@nl ;
     dm:niveau niveau:Afspraak ;
-    skos:scopeNote "Hoort bij de gegevensdeelovereenkomst, niet bij de gegevens (voorstel V3)."@nl .
+    skos:scopeNote "Dit is een afspraak in de gegevensdeelovereenkomst, geen controle op de gegevens. De app kan zulke afspraken nog niet vastleggen."@nl .
 
 # --- Begrijpelijkheid -------------------------------------------------------------------------
 
@@ -457,4 +457,4 @@ eis:BE-2 a skos:Concept ; skos:inScheme eis: ; skos:notation "BE-2" ;
     skos:altLabel "Begrijpelijke definities"@nl ;
     skos:definition "Iedereen leest hetzelfde in een attribuut."@nl ;
     dm:niveau niveau:Afspraak ;
-    skos:scopeNote "De app vraagt bij elk attribuut een definitie en leest elke eis terug in gewone taal; een eis in het pakket is er niet voor."@nl .
+    skos:scopeNote "De app vraagt bij elk attribuut een definitie en leest elke eis terug in gewone taal; een eigen eis is niet nodig."@nl .
