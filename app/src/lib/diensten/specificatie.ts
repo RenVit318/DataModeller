@@ -173,6 +173,8 @@ export class Specificatie {
   readonly bestanden: Bestanden | null;
   /** Messages after the last change, set by the services (API 1 point 8). */
   meldingen: Melding[] = [];
+  /** The metashape part of `meldingen`, so the next change can re-run only what it touched (DM-083). */
+  metaMeldingen: Melding[] | null = null;
 
   // The index, rebuilt by indexeer() after every change.
   analyse!: Analyse;
@@ -258,7 +260,9 @@ export class Specificatie {
         spec: kopieStore(this.spec),
         manifest: kopieStore(this.manifest),
         werkbestand: kopieStore(this.werkbestand),
-        data: new Map([...this.data].map(([p, s]) => [p, kopieStore(s)])),
+        // Test data stores are shared, not copied: a change replaces a store instead of
+        // changing it (wijzigen.ts), so a written store can keep its Turtle (DM-083).
+        data: new Map(this.data),
         zonderWerkbestand: this.zonderWerkbestand,
         namespace: this.namespace,
         geheugen: { ontbrekend: new Map(this.geheugen.ontbrekend), hoeveelheden: new Set(this.geheugen.hoeveelheden) },
@@ -267,6 +271,7 @@ export class Specificatie {
       this.catalogus,
     );
     k.meldingen = this.meldingen;
+    k.metaMeldingen = this.metaMeldingen;
     return k;
   }
 

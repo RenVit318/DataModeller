@@ -104,7 +104,17 @@ export function schrijfTurtle(store: Store, opties: TurtleOpties): string {
   // Blank nodes: how often they occur as object, and whether they form a proper list.
   const alsObject = new Map<string, number>();
   for (const q of quads) if (q.object.termType === 'BlankNode') alsObject.set(q.object.value, (alsObject.get(q.object.value) ?? 0) + 1);
-  const vanOnderwerp = (s: RDF.Term) => store.getQuads(s, null, null, null);
+  // The quads per subject, read once: looking each subject up in the store again was most
+  // of the time of writing a large package (DM-083). Order within a subject does not matter:
+  // predicates and objects are sorted when written.
+  const perOnderwerp = new Map<string, RDF.Quad[]>();
+  for (const q of quads) {
+    const k = q.subject.termType + ' ' + q.subject.value;
+    const l = perOnderwerp.get(k);
+    if (l) l.push(q);
+    else perOnderwerp.set(k, [q]);
+  }
+  const vanOnderwerp = (s: RDF.Term): RDF.Quad[] => perOnderwerp.get(s.termType + ' ' + s.value) ?? [];
 
   /** The members of a well-formed list starting at `n`, or null. */
   const lijst = (n: RDF.Term): RDF.Term[] | null => {
@@ -129,8 +139,13 @@ export function schrijfTurtle(store: Store, opties: TurtleOpties): string {
 
   const inline = new Set<string>();
   const lijsten = new Map<string, RDF.Term[]>();
-  for (const [b, n] of alsObject) {
-    if (n !== 1) continue;
+  // Heads of lists first: a cell further down is then already inline and is skipped, so a
+  // long list (the manifest's mf:entries) is walked once, not once per cell (DM-083).
+  const inRest = new Set(quads.filter((q) => q.predicate.value === REST && q.object.termType === 'BlankNode').map((q) => q.object.value));
+  const volgordeBlanco = [...alsObject.keys()].sort((a, b) => Number(inRest.has(a)) - Number(inRest.has(b)));
+  for (const b of volgordeBlanco) {
+    const n = alsObject.get(b);
+    if (n !== 1 || inline.has(b)) continue;
     const node = { termType: 'BlankNode', value: b } as RDF.BlankNode;
     const l = lijst(node);
     if (l) {
@@ -147,13 +162,17 @@ export function schrijfTurtle(store: Store, opties: TurtleOpties): string {
   }
   // A blank node that refers back to an ancestor cannot be inlined; detect cycles.
   const bezig = new Set<string>();
+  // Proven safe: nothing reachable from it leads back (DM-083: a long list was walked per cell).
+  const zeker = new Set<string>();
   const veilig = (b: string): boolean => {
+    if (zeker.has(b)) return true;
     if (bezig.has(b)) return false;
     bezig.add(b);
     const ok = vanOnderwerp({ termType: 'BlankNode', value: b } as RDF.BlankNode).every(
       (q) => q.object.termType !== 'BlankNode' || !inline.has(q.object.value) || veilig(q.object.value),
     );
     bezig.delete(b);
+    if (ok) zeker.add(b);
     return ok;
   };
   for (const b of [...inline]) if (!veilig(b)) inline.delete(b);
