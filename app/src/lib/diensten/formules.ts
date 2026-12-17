@@ -7,6 +7,7 @@ import type { Specificatie } from './specificatie';
 import { t } from './termen';
 import { variabelenVoorZin, zinFormule } from './teruglezen';
 import type { FormuleAnalyse, FormuleFout, FormuleSoort, Id } from './typen';
+import type { Variabelen } from './zinnen';
 
 const lokaal = (iri: string): string => iri.slice(Math.max(iri.lastIndexOf('#'), iri.lastIndexOf('/')) + 1);
 
@@ -26,12 +27,23 @@ export interface Formulecontrole {
   onvolledig: boolean;
 }
 
+/** Lookups of the whole specification a formula check uses: made once when checking many (DM-087). */
+export interface Formulecontext {
+  opNaam: Map<string, Id>;
+  zinVariabelen: () => Variabelen;
+}
+export function formulecontext(s: Specificatie): Formulecontext {
+  let zin: Variabelen | undefined;
+  return { opNaam: attributenOpNaam(s), zinVariabelen: () => (zin ??= variabelenVoorZin(s)) };
+}
+
 /**
  * Analyse `tekst` as a formula (number) or condition (true or false). For a formula,
  * `berekend` is the attribute the rule computes: its datatype must be numeric, and an
- * integer one needs an integer result (Vocabulaire 4.3, ADR 0012).
+ * integer one needs an integer result (Vocabulaire 4.3, ADR 0012). Pass `context` only
+ * while `s` does not change in between.
  */
-export function controleerFormule(s: Specificatie, tekst: string, soort: FormuleSoort, berekend?: Id | null): Formulecontrole {
+export function controleerFormule(s: Specificatie, tekst: string, soort: FormuleSoort, berekend?: Id | null, context?: Formulecontext): Formulecontrole {
   const ontleding = soort === 'formule' ? ontleedFormule(tekst) : ontleedVoorwaarde(tekst);
   const leeg = { geldig: false, variabelen: [], zin: '', alleenSparql: null };
   if (!tekst.trim()) {
@@ -41,7 +53,7 @@ export function controleerFormule(s: Specificatie, tekst: string, soort: Formule
     const p = Math.min(ontleding.fout.positie, tekst.length);
     return { ontleding, onvolledig: false, analyse: { ...leeg, fouten: [{ begin: p, eind: Math.min(tekst.length, p + 1), tekst: ontleding.fout.melding, oordeel: 'Blokkade' }] } };
   }
-  const opNaam = attributenOpNaam(s);
+  const opNaam = context?.opNaam ?? attributenOpNaam(s);
   const positie = (naam: string): number => {
     const m = new RegExp(`(?<![A-Za-z0-9_])${naam}(?![A-Za-z0-9_])`).exec(tekst);
     return m ? m.index : 0;
@@ -77,7 +89,7 @@ export function controleerFormule(s: Specificatie, tekst: string, soort: Formule
         const a = opNaam.get(v);
         return a ? [s.verwijzing(a)] : [];
       }),
-      zin: fouten.length === 0 ? zinFormule(ontleding.boom, soort, variabelenVoorZin(s)) : '',
+      zin: fouten.length === 0 ? zinFormule(ontleding.boom, soort, context ? context.zinVariabelen() : variabelenVoorZin(s)) : '',
       alleenSparql: null,
     },
   };

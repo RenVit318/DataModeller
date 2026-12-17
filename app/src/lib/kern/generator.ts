@@ -101,7 +101,7 @@ export interface GeneratorOpties {
   voorvoegsels?: Record<string, string>;
   /** Templates; default those of app/configuratie/sjablonen.ttl. */
   sjablonen?: Map<string, string>;
-  /** Turtle already written for unchanged test files (see `TurtleGeheugen`). */
+  /** Turtle already written for an unchanged manifest and test files (see `TurtleGeheugen`). */
   geheugen?: TurtleGeheugen;
 }
 
@@ -376,18 +376,21 @@ export function verdeel(
     const store = perBestand[b];
     if (store.size > 0 || b === 'pakket.ttl') uit[b] = schrijf(store, b, [KOP[b], 'Gemaakt met de DataModeller.']);
   }
-  if (invoer.manifest && invoer.manifest.size > 0) uit[MANIFEST] = schrijf(invoer.manifest, MANIFEST, [KOP[MANIFEST]]);
+  // Stores the caller does not change after passing them (the manifest and test files):
+  // their Turtle is kept per store, so only what changed is written again (DM-083, DM-087).
   const sleutel = JSON.stringify([wortel, voorvoegsels]);
-  for (const [pad, store] of invoer.testbestanden ?? []) {
+  const onthouden = (store: Store, pad: string, kop: string[]): string => {
     const eerder = opties.geheugen?.get(store);
-    const tekst = eerder?.get(`${pad}\n${sleutel}`) ?? schrijf(store, pad, []);
+    const tekst = eerder?.get(`${pad}\n${sleutel}`) ?? schrijf(store, pad, kop);
     if (opties.geheugen) {
       const m = eerder ?? new Map<string, string>();
       m.set(`${pad}\n${sleutel}`, tekst);
       opties.geheugen.set(store, m);
     }
-    uit[pad] = tekst;
-  }
+    return tekst;
+  };
+  if (invoer.manifest && invoer.manifest.size > 0) uit[MANIFEST] = onthouden(invoer.manifest, MANIFEST, [KOP[MANIFEST]]);
+  for (const [pad, store] of invoer.testbestanden ?? []) uit[pad] = onthouden(store, pad, []);
 
   const wb = new Store(invoer.werkbestand.getQuads(null, null, null, null));
   // dm:gegevensverzameling only while the attribute is in no node shape (ADR 0006).

@@ -161,7 +161,11 @@ const kopieStore = (s: Store): Store => new Store(s.getQuads(null, null, null, n
 /** A package read into memory. All methods are synchronous; the services wrap them. */
 export class Specificatie {
   readonly spec: Store;
-  readonly manifest: Store;
+  /** The test cases (tests/manifest.ttl). Read it here; write it through `bewerkManifest`. */
+  get manifest(): Store {
+    return this.manifestStore;
+  }
+  private manifestStore: Store;
   readonly werkbestand: Store;
   /** Test data and expectation shapes per path in the package (tests/data/..., tests/verwacht/...). */
   readonly data: Map<string, Store>;
@@ -175,6 +179,17 @@ export class Specificatie {
   meldingen: Melding[] = [];
   /** The metashape part of `meldingen`, so the next change can re-run only what it touched (DM-083). */
   metaMeldingen: Melding[] | null = null;
+  /**
+   * The metagraph the messages were made on, for the next change to compare with (DM-087).
+   * Not copied: a copy is about to change.
+   */
+  metagraaf: Store | null = null;
+  /**
+   * Whether `manifest` is still the store of the specification this is a copy of (DM-087):
+   * copied only when a change writes to it (`bewerkManifest`), so an unchanged manifest
+   * keeps its written Turtle between saves and test runs.
+   */
+  private manifestGedeeld = false;
 
   // The index, rebuilt by indexeer() after every change.
   analyse!: Analyse;
@@ -196,7 +211,7 @@ export class Specificatie {
   ) {
     if (isBron(bron)) {
       this.spec = bron.spec;
-      this.manifest = bron.manifest;
+      this.manifestStore = bron.manifest;
       this.werkbestand = bron.werkbestand;
       this.data = bron.data;
       this.zonderWerkbestand = bron.zonderWerkbestand;
@@ -209,7 +224,7 @@ export class Specificatie {
     const bestanden = bron;
     this.bestanden = bestanden;
     this.spec = new Store();
-    this.manifest = new Store();
+    this.manifestStore = new Store();
     this.werkbestand = new Store();
     this.data = new Map();
     this.geheugen = leegGeheugen();
@@ -258,7 +273,7 @@ export class Specificatie {
     const k = new Specificatie(
       {
         spec: kopieStore(this.spec),
-        manifest: kopieStore(this.manifest),
+        manifest: this.manifest,
         werkbestand: kopieStore(this.werkbestand),
         // Test data stores are shared, not copied: a change replaces a store instead of
         // changing it (wijzigen.ts), so a written store can keep its Turtle (DM-083).
@@ -272,7 +287,17 @@ export class Specificatie {
     );
     k.meldingen = this.meldingen;
     k.metaMeldingen = this.metaMeldingen;
+    k.manifestGedeeld = true;
     return k;
+  }
+
+  /** The manifest to write to: every change to the manifest goes through here (DM-087). */
+  bewerkManifest(): Store {
+    if (this.manifestGedeeld) {
+      this.manifestStore = kopieStore(this.manifestStore);
+      this.manifestGedeeld = false;
+    }
+    return this.manifest;
   }
 
   /** Rebuild the index of the parts from the stores. */
