@@ -28,6 +28,7 @@ Dit document beschrijft hoe een specificatie van de DataModeller in RDF wordt va
 | `iop` | `https://w3id.org/iadopt/ont/` (I-ADOPT, voor de Aquo-kenmerken) |
 | `math` | `http://www.w3.org/2005/xpath-functions/math#` |
 | `stroom` | `https://w3id.org/datamodeller/stroomtype#` (waardelijst, zie `waardelijsten/stroomtype.ttl`) |
+| `datatype` | `https://w3id.org/datamodeller/datatype#` (begrippen voor de datatypen van de app, alleen in het werkbestand en de configuratie, paragraaf 6) |
 | `dm` | `https://w3id.org/datamodeller#` (alleen in het werkbestand en de configuratie van de app, paragraaf 6) |
 
 In de voorbeelden staat `nora:` voor de NORA-dimensies; de echte IRI's zijn die van NORA zelf (PSA B32, open punt O1). `ex:` is een voorbeeldnamespace.
@@ -237,10 +238,11 @@ Het werkbestand houdt bij wat alleen de app nodig heeft om te bewerken.
 | `dm:formule` | afleidingsregel | Formule in rekenmachine-notatie |
 | `dm:voorwaarde` | kwaliteitseis | Voorwaarde in rekenmachine-notatie |
 | `dct:type` | kwaliteitseis | De gekozen soort controle: een begrip uit de catalogus van de app. Een standaardterm, maar alleen in het werkbestand, omdat de catalogus niet mee gaat in het pakket |
+| `dct:type` | attribuut | Het datatype dat de gebruiker koos (PSA 4.1), als begrip uit de lijst Datatypen van de app, zoals `datatype:Hoeveelheid`. Alleen als het pakket een ander datatype laat zien, zoals bij een Hoeveelheid zonder eenheid (dan Decimaal getal). Anders ontbreekt de term |
 | `dm:gegevensverzameling` | attribuut | De gegevensverzameling van een attribuut dat nog in geen shape van een stroom staat. Staat het in een shape, dan volgt de gegevensverzameling daaruit en ontbreekt de term |
 | `dm:bevestigdeZin` | kwaliteitseis | De teruggelezen zin die de gebruiker bevestigde ("Deze zin en het doel zeggen hetzelfde", PSA 8.5). Het vinkje staat aan zolang de huidige zin gelijk is. Een afleidingsregel heeft geen doel en dus geen vinkje |
 
-Waarom deze termen en waarom niet in het pakket: ADR 0006.
+Waarom deze termen en waarom niet in het pakket: ADR 0006; voor het datatype ADR 0018.
 
 ### 6.2 Configuratie van de app
 
