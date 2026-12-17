@@ -4,6 +4,7 @@
   test data, entered as a form per node.
 -->
 <script lang="ts">
+  import { tick } from 'svelte';
   import type { Id, Keuze, Melding, Testgeval, TestFormulier, TestgegevensInvoer, TestgevalInvoer, VerwachteMelding, Verwachting } from '../diensten';
   import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, naWijzigingOfTestRun, omgeving, type Navigatie } from './context';
@@ -122,6 +123,24 @@
     let n = 1;
     while (gegevens.knopen.some((k) => k.sleutel === `${begin}${n}`)) n++;
     gegevens.knopen.push({ sleutel: `${begin}${n}`, gegevensverzameling: gv, waarden: [] });
+  }
+  // DM-069: a copy of the chosen test data becomes new test data; the original stays as it is.
+  function kopieNaam(naam: string): string {
+    const bestaand = new Set((alleTestgegevens.waarde ?? []).map((t) => t.naam));
+    let n = 1;
+    let uit = `${naam} (kopie)`;
+    while (bestaand.has(uit)) uit = `${naam} (kopie ${++n})`;
+    return uit;
+  }
+  async function kopieer() {
+    const kopie: TestgegevensInvoer = { ...$state.snapshot(gegevens), naam: kopieNaam(gegevens.naam) };
+    gegevensId = null;
+    invoer.testgegevens = '';
+    gebruiktDoor = [];
+    gegevens = kopie;
+    o.meld(`Kopie ${kopie.naam}: pas de waarden aan. Bij Opslaan worden het nieuwe testgegevens.`);
+    await tick();
+    document.getElementById(veldId(V, 'gegevens-naam'))?.focus();
   }
   async function bewaarGegevens(): Promise<Id> {
     const v = $state.snapshot(gegevens);
@@ -296,6 +315,12 @@
         {#if gebruiktDoor.length > (id ? 1 : 0)}
           <p class="uitleg">Ook gebruikt door: {gebruiktDoor.filter((g) => g.id !== id).map((g) => g.naam).join(', ')}. Een wijziging geldt voor al deze testgevallen.</p>
         {/if}
+        {#if gegevensId && !alleenGegevens}
+          <p class="kopie">
+            <button type="button" onclick={kopieer}>Kopiëren als nieuwe testgegevens</button>
+            <span class="uitleg">Voor een variant: kopieer en pas één waarde aan. Deze testgegevens blijven dan zoals ze zijn.</span>
+          </p>
+        {/if}
         <div class="veld">
           <label for={veldId(V, 'gegevens-naam')}>Naam van de testgegevens</label>
           <input id={veldId(V, 'gegevens-naam')} type="text" bind:value={gegevens.naam} />
@@ -380,6 +405,10 @@
 {/if}
 
 <style>
+  .kopie .uitleg {
+    display: block;
+    margin-top: var(--app-ruimte-xs);
+  }
   .keuze {
     display: block;
   }

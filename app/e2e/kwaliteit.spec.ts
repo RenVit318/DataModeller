@@ -131,9 +131,11 @@ test('een voorbereide eis opent een ingevuld eisformulier en wordt een geldige e
   await foto(page, 'dm-065-4-ingevuld-formulier');
   await werkvlak(page).getByRole('button', { name: 'Opslaan' }).click();
   await expect(werkvlak(page).getByRole('heading', { level: 2, name: 'Kwaliteitseis Aantal decimalen' })).toBeVisible();
-  // Valid: the only blockers are the two test cases every new requirement still needs (PSA 4.6).
-  const blokkades = werkvlak(page).getByRole('region', { name: 'Meldingen' }).getByRole('listitem').filter({ hasText: 'Blokkade' });
-  await expect(blokkades).toHaveText([/geen testgeval dat moet falen/, /geen testgeval dat moet slagen/]);
+  // Valid: nothing is wrong; what is left are the two test cases every new requirement still
+  // needs (PSA 4.6), under "Nog te doen" since DM-050.
+  await expect(werkvlak(page).getByRole('region', { name: 'Meldingen', exact: true })).toHaveCount(0);
+  const teDoen = werkvlak(page).getByRole('region', { name: 'Nog te doen' }).getByRole('listitem');
+  await expect(teDoen).toHaveText([/geen testgeval dat moet falen.*nodig voor de export/, /geen testgeval dat moet slagen.*nodig voor de export/]);
 
   // Back on the Kwaliteit screen the new requirement counts and is listed.
   await nav(page).getByRole('link', { name: /^Kwaliteit/ }).click();
