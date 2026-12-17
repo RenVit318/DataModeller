@@ -1,0 +1,11 @@
+@prefix ex: <https://example.org/melkvee#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:b3
+    a ex:Melkveebedrijf ;
+    ex:aantal_melkkoeien 100 ;
+    ex:emissiefactor_ammoniak "13"^^xsd:decimal ;
+    ex:emissiefactor_methaan "126"^^xsd:decimal ;
+    ex:melkproductie "900000"^^xsd:decimal ;
+    ex:oppervlakte_cultuurgrond "50"^^xsd:decimal ;
+    ex:ubn "NL12345" .

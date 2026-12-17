@@ -73,6 +73,21 @@ describe('voorbeeld Diertransport', () => {
   });
 });
 
+describe('voorbeeld Melkvee-emissies (DM-063)', () => {
+  it('alle testgevallen geven de verwachte uitkomst', async () => {
+    const uitkomst = await draaiManifest(voorbeelden, 'melkvee-emissies/tests/manifest.ttl');
+    expect(uitkomst).toHaveLength(16);
+    expect(verslag(uitkomst)).toEqual([]);
+  });
+
+  it('leidt "niet vastgesteld" af via dct:requires over twee afleidingen heen', async () => {
+    const uitkomst = await draaiManifest(voorbeelden, 'melkvee-emissies/tests/manifest.ttl');
+    const geval = uitkomst.find((u) => u.naam === 'zonder-grond-wordt-de-ammoniakemissie-per-hectare-niet-berekend');
+    const nv = (geval?.gekregen?.nietVastgesteld ?? []).map((n) => `${n.eis.split('#')[1]} door ${n.door.map((d) => d.split('#')[1]).join(', ')}`);
+    expect(nv).toEqual(['eis-ammoniakemissie-per-hectare-plausibel door eis-oppervlakte-groter-dan-nul']);
+  });
+});
+
 describe('testsuite Soorten controle (DM-015)', () => {
   it('alle testgevallen geven de verwachte uitkomst', async () => {
     const uitkomst = await draaiManifest(voorbeelden, 'soorten-controle/tests/manifest.ttl');

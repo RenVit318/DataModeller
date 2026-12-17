@@ -1,0 +1,69 @@
+# Pakketgegevens, de gegevensdeelovereenkomst, het dataproduct en de stromen.
+# Gemaakt met de DataModeller.
+
+@prefix ex: <https://example.org/melkvee#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix odrl: <http://www.w3.org/ns/odrl/2/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix stroom: <https://w3id.org/datamodeller/stroomtype#> .
+
+ex:pakket-specificatie-emissie-kpi-melkvee
+    a dct:Standard ;
+    dct:title "Specificatie Emissie-KPI melkvee"@nl ;
+    dcat:version "1.0.0" ;
+    dct:creator ex:Datamodelleur ;
+    dct:hasPart <model.ttl> , <shapes-extern.ttl> , <shapes-output.ttl> , <shapes.ttl> , <tests/manifest.ttl> ;
+    dct:issued "2026-12-16"^^xsd:date .
+
+ex:gdo-specificatie-emissie-kpi-melkvee
+    a odrl:Agreement ;
+    odrl:assignee ex:Provincie ;
+    odrl:assigner ex:Melkveehouder ;
+    odrl:permission [
+        odrl:action odrl:use ;
+        odrl:target ex:dp-specificatie-emissie-kpi-melkvee
+    ] ;
+    odrl:uid ex:gdo-specificatie-emissie-kpi-melkvee .
+
+ex:dp-specificatie-emissie-kpi-melkvee
+    a dcat:Dataset ;
+    dct:title "Emissie-KPI melkveebedrijf"@nl ;
+    dct:conformsTo ex:Output-Melkveebedrijf , ex:pakket-specificatie-emissie-kpi-melkvee ;
+    dct:description "Per melkveebedrijf en rapportagejaar de ammoniakemissie per hectare en de methaanvoetafdruk per kg melk, berekend uit de jaaropgave en de emissiefactoren."@nl ;
+    dct:publisher ex:Melkveehouder ;
+    prov:wasDerivedFrom ex:stroom-jaaropgave-melkveebedrijf , ex:stroom-opvraging-emissiefactoren .
+
+ex:stroom-jaaropgave-melkveebedrijf
+    a dcat:Dataset ;
+    dct:title "Jaaropgave melkveebedrijf"@nl ;
+    dct:conformsTo ex:Herkomst-Melkveebedrijf ;
+    dct:description "De gegevens die de melkveehouder na afloop van het rapportagejaar opgeeft."@nl ;
+    dct:publisher ex:Melkveehouder ;
+    dct:type stroom:Bericht .
+
+ex:stroom-opvraging-emissiefactoren
+    a dcat:Dataset ;
+    dct:title "Opvraging emissiefactoren"@nl ;
+    dct:conformsTo ex:Extern-Melkveebedrijf ;
+    dct:description "Per bedrijf worden de emissiefactoren opgevraagd die horen bij het huisvestingssysteem en de diercategorie."@nl ;
+    dct:publisher ex:Emissieregistratie ;
+    dct:type stroom:Opvraging .
+
+ex:Datamodelleur
+    a foaf:Agent ;
+    foaf:name "Datamodelleur" .
+
+ex:Emissieregistratie
+    a foaf:Agent ;
+    foaf:name "Emissieregistratie" .
+
+ex:Melkveehouder
+    a foaf:Agent ;
+    foaf:name "Melkveehouder" .
+
+ex:Provincie
+    a foaf:Agent ;
+    foaf:name "Provincie" .

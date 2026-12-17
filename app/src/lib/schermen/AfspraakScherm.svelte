@@ -4,11 +4,13 @@
 -->
 <script lang="ts">
   import type { AfspraakInvoer, Id, Keuze, Verwijzing } from '../diensten';
+  import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving } from './context';
-  import { algemeen, bekijkBij, samen } from './formulier.svelte';
+  import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
   import { laadBij } from './laden.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
+  import NietOpgeslagen from './NietOpgeslagen.svelte';
   import Tekstveld from './Tekstveld.svelte';
   import Zin from './Zin.svelte';
 
@@ -51,29 +53,53 @@
   );
   const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, opgeslagenMeldingen));
 
-  async function opslaan(e: SubmitEvent) {
-    e.preventDefault();
+  /** Save the agreement and the output; false if it did not succeed. */
+  async function bewaar(): Promise<boolean> {
     try {
+      // A party typed but not yet added is added first, so it is not lost either.
+      if (nieuwePartij.trim() && !(await partijToevoegen())) return false;
       const r = await d.wijzigAfspraak($state.snapshot(invoer));
       const u = await d.zetOutput($state.snapshot(output));
+      wacht.opgeslagen();
       opgeslagenMeldingen = samen(r.meldingen, u.meldingen);
       o.meld(u.samenvatting || r.samenvatting);
       await laad();
+      return true;
     } catch (fout) {
       o.meld(foutTekst(fout));
+      return false;
     }
+  }
+  async function opslaan(e: SubmitEvent) {
+    e.preventDefault();
+    await bewaar();
   }
 
   let nieuwePartij = $state('');
-  async function partijToevoegen() {
+  const wacht = bewaakInvoer(o, {
+    wat: () => 'de afspraak',
+    invoer: () => ({ invoer, output, nieuwePartij }),
+    bewaar,
+    sleutel: 'afspraak',
+    plek: { scherm: 'afspraak' },
+    herstel: (v) => {
+      const c = v as { invoer: AfspraakInvoer; output: Id[]; nieuwePartij: string };
+      invoer = c.invoer;
+      output = c.output;
+      nieuwePartij = c.nieuwePartij;
+    },
+  });
+  async function partijToevoegen(): Promise<boolean> {
     const naam = nieuwePartij.trim();
-    if (!naam) return;
+    if (!naam) return true;
     try {
       const r = await d.maakPartij({ naam });
       nieuwePartij = '';
       o.meld(`Partij ${naam} toegevoegd. ${r.samenvatting}`);
+      return true;
     } catch (fout) {
       o.meld(foutTekst(fout));
+      return false;
     }
   }
 
@@ -82,8 +108,9 @@
   const metNaam = (lijst: Verwijzing[] | null) => lijst ?? [];
 </script>
 
-<section aria-labelledby="afspraak-kop">
+<section aria-labelledby="afspraak-kop" {@attach wacht.volg}>
   <h2 id="afspraak-kop" tabindex="-1">Afspraak</h2>
+  <ConceptMelding {wacht} />
   <div class="twee">
     <form onsubmit={opslaan} aria-labelledby="afspraak-kop">
       <Tekstveld label="Naam van de specificatie" bind:waarde={invoer.pakketTitel} vorm={V} veld="pakketTitel" {meldingen} />
@@ -120,7 +147,7 @@
 
       <Zin zin={voorbeeld.waarde?.zin || opgeslagenZin} />
       <Meldingenlijst meldingen={algemeen(meldingen, VELDEN)} />
-      <div class="knoppen"><button type="submit" class="hoofd">Opslaan</button></div>
+      <div class="knoppen"><button type="submit" class="hoofd">Opslaan</button><NietOpgeslagen gewijzigd={wacht.gewijzigd} /></div>
     </form>
 
     <section aria-labelledby="partijen-kop">
