@@ -3,7 +3,7 @@
   import type { Gegevensverzameling, GegevensverzamelingInvoer, Id, Melding } from '../diensten';
   import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
-  import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
+  import { algemeen, bekijkBij, bewaakInvoer, geraakteVelden, samen } from './formulier.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
   import NietOpgeslagen from './NietOpgeslagen.svelte';
   import Tekstveld from './Tekstveld.svelte';
@@ -34,10 +34,13 @@
     () => invoer,
     (v) => d.bekijkGegevensverzameling(v, id),
   );
-  const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, opgeslagen));
+  // DM-050: on a new form, messages show once their field was touched or the user saved.
+  const raak = geraakteVelden(() => !id);
+  const meldingen = $derived(raak.filter(samen(voorbeeld.waarde?.meldingen, opgeslagen)));
 
   /** Save the input; the id of the data collection, or null if it did not succeed. */
   async function bewaar(): Promise<Id | null> {
+    raak.alles();
     try {
       const v = $state.snapshot(invoer);
       const r = id ? await d.wijzigGegevensverzameling(id, v) : await d.maakGegevensverzameling(v);
@@ -76,7 +79,7 @@
   }
 </script>
 
-<section aria-labelledby="gv-kop" {@attach wacht.volg}>
+<section aria-labelledby="gv-kop" {@attach wacht.volg} {@attach raak.volg}>
   <h2 id="gv-kop" tabindex="-1">{id ? `Gegevensverzameling ${gv?.invoer.naam ?? ''}` : 'Nieuwe gegevensverzameling'}</h2>
   <ConceptMelding {wacht} />
   <p><a href="#gegevens" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'gegevens' }); }}>Alle gegevens</a></p>

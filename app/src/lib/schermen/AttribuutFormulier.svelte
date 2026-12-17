@@ -10,7 +10,7 @@
   import Afgeleid from './Afgeleid.svelte';
   import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
-  import { algemeen, bekijkBij, beschrevenDoor, bewaakInvoer, samen, veldId } from './formulier.svelte';
+  import { algemeen, bekijkBij, beschrevenDoor, bewaakInvoer, geraakteVelden, samen, veldId } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
   import { KANAAL, OORDELEN } from './labels';
   import { laadBij } from './laden.svelte';
@@ -93,10 +93,13 @@
     (v) => d.bekijkAttribuut(schoon(v), id),
   );
   let naamMeldingen = $state<Melding[]>([]);
-  const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, naamMeldingen, opgeslagen));
+  // DM-050: on a new form, messages show once their field was touched or the user saved.
+  const raak = geraakteVelden(() => !id);
+  const meldingen = $derived(raak.filter(samen(voorbeeld.waarde?.meldingen, naamMeldingen, opgeslagen)));
 
   /** Save the input; the id of the attribute, or null if it did not succeed. */
   async function bewaar(): Promise<Id | null> {
+    raak.alles();
     try {
       const v = schoon($state.snapshot(invoer));
       const r = id ? await d.wijzigAttribuut(id, v) : await d.maakAttribuut(v);
@@ -188,7 +191,7 @@
   const oordeelNaam = (x: Oordeel) => x;
 </script>
 
-<section aria-labelledby="attribuut-kop" {@attach wacht.volg}>
+<section aria-labelledby="attribuut-kop" {@attach wacht.volg} {@attach raak.volg}>
   <h2 id="attribuut-kop" tabindex="-1">{id ? `Attribuut ${attribuut?.invoer.naam ?? ''}` : 'Nieuw attribuut'}</h2>
   <ConceptMelding {wacht} />
   <p><a href="#gegevens" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'gegevens' }); }}>Alle gegevens</a></p>

@@ -34,3 +34,12 @@ export const VERWACHTING: Record<Verwachting['soort'], string> = {
 };
 
 export const KANAAL: Record<Kanaal, string> = { Bericht: 'Bericht', Opvraging: 'Opvraging', Deskundigenbeoordeling: 'Deskundigenbeoordeling' };
+
+/**
+ * DM-050: a message that something is still missing ("nog te doen", it goes away by going on
+ * with the work) as opposed to something that is wrong. Only how a message is shown depends
+ * on it; its judgement and whether it stops the export stay as the services say.
+ */
+const NOG_TE_DOEN_META = /^meta-(gegevensverzameling-(naam|definitie)|attribuut-(naam|definitie)|berekend-zonder-regel|overbodig|eis-(oordeel|dimensie|naam|doel|melding|testgeval-slaagt|testgeval-faalt)|regel-(naam|testgeval)|stroom-(uitgever|beschrijving|titel|shapes)|dataproduct-(titel|beschrijving|uitgever))-/;
+export const nogTeDoen = (m: { sleutel: string; tekst: string }): boolean =>
+  NOG_TE_DOEN_META.test(m.sleutel) || m.sleutel.startsWith('regel-zonder-attribuut-') || /\b(is leeg|heeft geen|nog niet bekend)\b|^Kies /.test(m.tekst);

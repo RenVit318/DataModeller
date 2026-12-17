@@ -7,7 +7,7 @@
   import Attribuutkeuze from './Attribuutkeuze.svelte';
   import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
-  import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
+  import { algemeen, bekijkBij, bewaakInvoer, geraakteVelden, samen } from './formulier.svelte';
   import { KANAAL } from './labels';
   import { laadBij } from './laden.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
@@ -59,10 +59,13 @@
     () => invoer,
     (v) => d.bekijkStroom(v, id),
   );
-  const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, opgeslagen));
+  // DM-050: on a new form, messages show once their field was touched or the user saved.
+  const raak = geraakteVelden(() => !id);
+  const meldingen = $derived(raak.filter(samen(voorbeeld.waarde?.meldingen, opgeslagen)));
 
   /** Save the input; the id of the stream, or null if it did not succeed. */
   async function bewaar(): Promise<Id | null> {
+    raak.alles();
     try {
       const v = $state.snapshot(invoer);
       const r = id ? await d.wijzigStroom(id, v) : await d.maakStroom(v);
@@ -129,7 +132,7 @@
   </section>
   <TabelStromenEnAttributen diensten={d} gaNaar={o.gaNaarPlek} />
 {:else}
-  <section aria-labelledby="stroom-kop" {@attach wacht.volg}>
+  <section aria-labelledby="stroom-kop" {@attach wacht.volg} {@attach raak.volg}>
     <h2 id="stroom-kop" tabindex="-1">{id ? `Stroom ${stroom?.invoer.naam ?? ''}` : 'Nieuwe stroom'}</h2>
     <ConceptMelding {wacht} />
     <p><a href="#stromen" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'stromen' }); }}>Alle stromen</a></p>

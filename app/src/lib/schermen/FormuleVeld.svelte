@@ -78,9 +78,18 @@
       actief = -1;
     }
   }
-  const fouten = $derived(analyse.waarde?.fouten ?? []);
+  // DM-050: an empty field has no live errors (its message shows once touched, from the form),
+  // and a message that says the same as a live error shows once.
+  const fouten = $derived(waarde.trim() ? (analyse.waarde?.fouten ?? []) : []);
+  const gelijk = (a: string) => a.trim().replace(/\.$/, '').toLocaleLowerCase('nl');
+  const overige = $derived(meldingen.filter((m) => m.plek.veld !== veld || !fouten.some((f) => gelijk(f.tekst) === gelijk(m.tekstBijVeld))));
+  /** "(bij “x”)" only when the text does not already name that part of the formula. */
+  const plek = (f: { tekst: string; begin: number; eind: number }) => {
+    const deel = waarde.slice(f.begin, f.eind);
+    return f.eind > f.begin && !f.tekst.includes(deel) ? ` (bij “${deel}”)` : '';
+  };
   const door = $derived(
-    [beschrevenDoor(meldingen, vorm, veld, uitleg ? `${id}-uitleg` : undefined), fouten.length ? `${id}-fouten` : ''].filter(Boolean).join(' ') || undefined,
+    [beschrevenDoor(overige, vorm, veld, uitleg ? `${id}-uitleg` : undefined), fouten.length ? `${id}-fouten` : ''].filter(Boolean).join(' ') || undefined,
   );
 </script>
 
@@ -126,11 +135,11 @@
   {#if fouten.length}
     <ul class="kaal fouten" id="{id}-fouten">
       {#each fouten as f, i (i)}
-        <li><OordeelLabel oordeel={f.oordeel} />: {f.tekst}{#if f.eind > f.begin} (bij “{waarde.slice(f.begin, f.eind)}”){/if}</li>
+        <li><OordeelLabel oordeel={f.oordeel} />: {f.tekst}{plek(f)}</li>
       {/each}
     </ul>
   {/if}
-  <VeldMeldingen {meldingen} {vorm} {veld} />
+  <VeldMeldingen meldingen={overige} {vorm} {veld} />
   {#if analyse.waarde?.zin}<p class="formulezin">{analyse.waarde.zin}</p>{/if}
   {#if analyse.waarde?.alleenSparql}
     <details>

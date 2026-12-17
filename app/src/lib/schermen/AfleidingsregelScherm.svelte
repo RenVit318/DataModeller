@@ -9,7 +9,7 @@
   import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, omgeving, type Navigatie } from './context';
   import FormuleVeld from './FormuleVeld.svelte';
-  import { algemeen, bekijkBij, bewaakInvoer, samen } from './formulier.svelte';
+  import { algemeen, bekijkBij, bewaakInvoer, geraakteVelden, samen } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
   import { laadBij } from './laden.svelte';
   import Meldingenlijst from './Meldingenlijst.svelte';
@@ -59,12 +59,15 @@
     () => invoer,
     (v) => d.bekijkAfleidingsregel(v, id),
   );
-  const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, opgeslagen));
+  // DM-050: on a new form, messages show once their field was touched or the user saved.
+  const raak = geraakteVelden(() => !id);
+  const meldingen = $derived(raak.filter(samen(voorbeeld.waarde?.meldingen, opgeslagen)));
   // Until the preview of the form is there, the stored derived data.
   const bron = $derived(voorbeeld.waarde ?? regel);
 
   /** Save the input; the id of the rule, or null if it did not succeed. */
   async function bewaar(): Promise<Id | null> {
+    raak.alles();
     try {
       const v = $state.snapshot(invoer);
       const r = id ? await d.wijzigAfleidingsregel(id, v) : await d.maakAfleidingsregel(v);
@@ -124,8 +127,8 @@
     {/if}
   </section>
 {:else}
-  <section aria-labelledby="regel-kop" {@attach wacht.volg}>
-    <h2 id="regel-kop" tabindex="-1">{id ? `Afleidingsregel ${regel?.invoer.naam ?? ''}` : 'Nieuwe afleidingsregel'}</h2>
+  <section aria-labelledby="regel-kop" {@attach wacht.volg} {@attach raak.volg}>
+    <h2 id="regel-kop" tabindex="-1">{id ? `Afleidingsregel ${regel ? regel.invoer.naam || 'zonder naam' : ''}` : 'Nieuwe afleidingsregel'}</h2>
     <ConceptMelding {wacht} />
     <p><a href="#afleidingsregels" onclick={(e) => { e.preventDefault(); o.gaNaar({ scherm: 'afleidingsregels' }); }}>Alle afleidingsregels</a></p>
     <div class="twee">

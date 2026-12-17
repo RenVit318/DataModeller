@@ -7,7 +7,7 @@
   import type { Id, Keuze, Melding, Testgeval, TestFormulier, TestgegevensInvoer, TestgevalInvoer, VerwachteMelding, Verwachting } from '../diensten';
   import ConceptMelding from './ConceptMelding.svelte';
   import { foutTekst, naWijzigingOfTestRun, omgeving, type Navigatie } from './context';
-  import { algemeen, bekijkBij, bewaakInvoer, samen, veldId } from './formulier.svelte';
+  import { algemeen, bekijkBij, bewaakInvoer, geraakteVelden, samen, veldId } from './formulier.svelte';
   import Keuzelijst from './Keuzelijst.svelte';
   import { UITKOMST_ICOON, VERWACHTING } from './labels';
   import { laadBij } from './laden.svelte';
@@ -72,7 +72,9 @@
     () => invoer,
     (v) => d.bekijkTestgeval(v, id),
   );
-  const meldingen = $derived(samen(voorbeeld.waarde?.meldingen, opgeslagen));
+  // DM-050: on a new form, messages show once their field was touched or the user saved.
+  const raak = geraakteVelden(() => !id);
+  const meldingen = $derived(raak.filter(samen(voorbeeld.waarde?.meldingen, opgeslagen)));
   const isRegel = $derived((onderwerpen.waarde ?? []).find((k) => k.id === invoer.onderwerp)?.naam.startsWith('Afleidingsregel') ?? false);
 
   // --- the form of the test data ------------------------------------------------------------
@@ -157,6 +159,7 @@
 
   /** Save the test data and the test case; the id of the test case, or null if it did not succeed. */
   async function bewaar(): Promise<Id | null> {
+    raak.alles();
     try {
       if (gegevens.knopen.length || gegevens.naam.trim()) await bewaarGegevens();
       const v = $state.snapshot(invoer);
@@ -266,7 +269,7 @@
     {/if}
   </section>
 {:else}
-  <section aria-labelledby="testgeval-kop" {@attach wacht.volg}>
+  <section aria-labelledby="testgeval-kop" {@attach wacht.volg} {@attach raak.volg}>
     <h2 id="testgeval-kop" tabindex="-1">
       {alleenGegevens ? `Testgegevens ${gegevens.naam}` : id ? `Testgeval ${testgeval?.invoer.naam ?? ''}` : 'Nieuw testgeval'}
     </h2>
