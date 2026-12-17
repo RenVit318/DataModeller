@@ -555,6 +555,36 @@ function parameterWaarde(p: CatalogusParameter, waarde: string | boolean, dataty
   }
 }
 
+const NUMERIEK = new Set(['integer', 'decimal', 'double', 'float', 'int', 'long', 'short', 'byte', 'nonNegativeInteger', 'positiveInteger', 'nonPositiveInteger', 'negativeInteger'].map((x) => NS.xsd + x));
+const JA = new Set(['ja', 'true', 'waar', '1']);
+const NEE = new Set(['nee', 'false', 'onwaar', '0']);
+
+/**
+ * A required or allowed value (sh:hasValue, sh:in) as typed, in the datatype of the tested
+ * attribute: SHACL compares term by term, so 3 for a decimal attribute must be 3 as decimal
+ * (DM-077). What does not fit stays as it was typed and gets a message from the metashape
+ * eis-waarde-datatype. Null: the attribute has no datatype; the caller decides.
+ */
+function waardeVoorAttribuut(tekst: string, datatype: string | undefined): RDF.Quad_Object | null {
+  if (!datatype) return null;
+  const lokaal = datatype.slice(NS.xsd.length);
+  if (datatype === NS.xsd + 'boolean') {
+    const w = tekst.trim().toLowerCase();
+    if (JA.has(w)) return getypt('true', 'boolean');
+    if (NEE.has(w)) return getypt('false', 'boolean');
+    return getypt(tekst, 'string');
+  }
+  if (datatype === NS.xsd + 'date' || datatype === NS.xsd + 'dateTime') return datumLiteral(tekst, datatype) ?? getypt(tekst, 'string');
+  if (NUMERIEK.has(datatype)) {
+    const getal = getalLiteral(tekst);
+    if (!getal) return getypt(tekst, 'string');
+    // A decimal number for a whole-number attribute stays decimal, so the message shows.
+    if (getal.datatype.value === NS.xsd + 'decimal' && datatype !== NS.xsd + 'decimal' && datatype !== NS.xsd + 'double' && datatype !== NS.xsd + 'float') return getal;
+    return getypt(getal.value, lokaal);
+  }
+  return datatype.startsWith(NS.xsd) ? getypt(tekst, lokaal) : null;
+}
+
 /** The stream a requirement belongs to (PSA 4.3, 5.3): by the stream type of its kind. */
 function stroomVoorEis(s: Specificatie, invoer: EisInvoer, typen: Kanaal[]): { iri: string; kanaal: Kanaal; naam: string } | null {
   const opgevraagd = Object.values(invoer.parameters).find((v): v is string => typeof v === 'string' && s.attributen.has(v));
@@ -641,7 +671,12 @@ function schrijfEis(s: Specificatie, id: string, invoer: EisInvoer): void {
     if (p.pad.startsWith(NS.dm)) continue;
     if (p.pad === NS.sh + 'in' && typeof w === 'string') {
       const leden = w.split(';').map((x) => x.trim()).filter(Boolean);
-      if (leden.length) zetLijst(s.spec, id, t('sh', 'in'), leden.map((x) => (s.attributen.has(x) || /^https?:/.test(x) ? iri(x) : getalLiteral(x) ?? getypt(x, 'string'))));
+      if (leden.length) zetLijst(s.spec, id, t('sh', 'in'), leden.map((x) => (s.attributen.has(x) || /^https?:/.test(x) ? iri(x) : waardeVoorAttribuut(x, datatype) ?? getalLiteral(x) ?? getypt(x, 'string'))));
+      continue;
+    }
+    if (p.pad === NS.sh + 'hasValue' && typeof w === 'string' && w.trim()) {
+      const x = w.trim();
+      voegToe(s.spec, id, t('sh', 'hasValue'), s.attributen.has(x) || /^https?:/.test(x) ? iri(x) : (waardeVoorAttribuut(x, datatype) ?? getalLiteral(x) ?? getypt(x, 'string')));
       continue;
     }
     for (const o of parameterWaarde(p, w, datatype)) voegToe(s.spec, id, iri(p.pad), o);

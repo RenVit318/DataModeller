@@ -292,7 +292,7 @@ meta:eis-grens-geen-getal a sh:NodeShape ;
             }""" ] .
 
 meta:eis-grens-datatype a sh:NodeShape ;
-    rdfs:comment "Een geldige grens die niet past bij het datatype van het getoetste attribuut, zoals een getal bij een datum of een grens bij een tekst. Alleen als de definitie van het attribuut een sh:datatype heeft. sh:resultPath is de parameter, sh:value de grens."@nl ;
+    rdfs:comment "Een geldige grens die niet past bij het datatype van het getoetste attribuut, zoals een getal bij een datum of een grens bij een tekst. Ook bij een attribuut zonder sh:datatype, zoals een verwijzing (sh:class) of een waarde uit een waardelijst (sh:in): daar past geen grens (DM-077). sh:resultPath is de parameter, sh:value de grens."@nl ;
     sh:targetClass dqv:Metric ;
     sh:severity sh:Warning ;
     sh:message "Deze grens past niet bij het datatype van het attribuut. Bij een getal hoort een getal als grens, bij een datum een datum; een tekst of ja/nee heeft geen grenzen."@nl ;
@@ -303,9 +303,10 @@ meta:eis-grens-datatype a sh:NodeShape ;
                 $this ?path ?value ;
                       sh:path ?attribuut .
                 FILTER (?path IN (sh:minInclusive, sh:maxInclusive, sh:minExclusive, sh:maxExclusive))
-                ?def sh:path ?attribuut ;
-                     sh:datatype ?datatype .
+                ?def sh:path ?attribuut .
                 FILTER NOT EXISTS { ?def a dqv:Metric }
+                FILTER EXISTS { ?def sh:datatype|sh:class|sh:in|sh:nodeKind ?beschreven }
+                OPTIONAL { ?def sh:datatype ?datatype }
                 BIND (IF(isLiteral(?value) && DATATYPE(?value) IN (xsd:integer, xsd:decimal, xsd:double, xsd:float, xsd:int, xsd:long, xsd:short, xsd:byte,
                     xsd:nonNegativeInteger, xsd:positiveInteger, xsd:nonPositiveInteger, xsd:negativeInteger,
                     xsd:unsignedLong, xsd:unsignedInt, xsd:unsignedShort, xsd:unsignedByte) &&
@@ -315,12 +316,35 @@ meta:eis-grens-datatype a sh:NodeShape ;
                      IF(isLiteral(?value) && DATATYPE(?value) = xsd:dateTime &&
                         REGEX(STR(?value), "^-?[0-9]{4,}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}([.][0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})?$"), "datumtijd",
                         "geen"))) AS ?soortWaarde)
-                BIND (IF(?datatype IN (xsd:integer, xsd:decimal, xsd:double, xsd:float, xsd:int, xsd:long, xsd:short, xsd:byte,
+                BIND (IF(!BOUND(?datatype), "anders", IF(?datatype IN (xsd:integer, xsd:decimal, xsd:double, xsd:float, xsd:int, xsd:long, xsd:short, xsd:byte,
                     xsd:nonNegativeInteger, xsd:positiveInteger, xsd:nonPositiveInteger, xsd:negativeInteger,
                     xsd:unsignedLong, xsd:unsignedInt, xsd:unsignedShort, xsd:unsignedByte), "getal",
                       IF(?datatype = xsd:date, "datum",
-                      IF(?datatype = xsd:dateTime, "datumtijd", "anders"))) AS ?soortAttribuut)
+                      IF(?datatype = xsd:dateTime, "datumtijd", "anders")))) AS ?soortAttribuut)
                 FILTER (?soortWaarde != "geen" && ?soortWaarde != ?soortAttribuut)
+            }""" ] .
+
+meta:eis-waarde-datatype a sh:NodeShape ;
+    rdfs:comment "Een vereiste of toegestane waarde (sh:hasValue, sh:in) die nooit gelijk kan zijn aan een waarde van het getoetste attribuut: SHACL vergelijkt term voor term, dus de waarde moet hetzelfde datatype hebben als de definitie (een 3 als geheel getal is niet gelijk aan 3 als decimaal getal), bij een waardelijst een begrip uit die lijst zijn en bij een verwijzing een IRI. Alleen als de definitie dat beschrijft (DM-077). sh:resultPath is de parameter, sh:value de waarde."@nl ;
+    sh:targetClass dqv:Metric ;
+    sh:severity sh:Warning ;
+    sh:message "Deze waarde past niet bij het attribuut, dus geen enkele waarde voldoet eraan. Bij ja/nee hoort ja of nee, bij een getal een getal, bij een datum een datum en bij een waardelijst een waarde uit die lijst."@nl ;
+    sh:sparql [
+        sh:prefixes meta:prefixen ;
+        sh:select """
+            SELECT DISTINCT $this ?path ?value WHERE {
+                { $this sh:hasValue ?value . BIND (sh:hasValue AS ?path) }
+                UNION
+                { $this sh:in/rdf:rest*/rdf:first ?value . BIND (sh:in AS ?path) }
+                $this sh:path ?attribuut .
+                ?def sh:path ?attribuut .
+                FILTER NOT EXISTS { ?def a dqv:Metric }
+                OPTIONAL { ?def sh:datatype ?datatype }
+                OPTIONAL { ?def sh:in ?lijst }
+                OPTIONAL { ?def sh:class ?klasse }
+                FILTER ((BOUND(?datatype) && !(isLiteral(?value) && DATATYPE(?value) = ?datatype)) ||
+                        (!BOUND(?datatype) && BOUND(?lijst) && NOT EXISTS { ?lijst rdf:rest*/rdf:first ?value }) ||
+                        (!BOUND(?datatype) && !BOUND(?lijst) && BOUND(?klasse) && !isIRI(?value)))
             }""" ] .
 
 meta:eis-grenzen-volgorde a sh:NodeShape ;
